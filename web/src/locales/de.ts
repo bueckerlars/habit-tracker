@@ -226,6 +226,8 @@ export const de: Messages = {
   takeHistory: 'Verlauf mitnehmen?',
   takeHistoryText:
     'Du hast diese Gewohnheit schon für dich verfolgt. Deine Einträge, Fotos, Reaktionen, Kommentare und Notizen können in die Gruppengewohnheit umziehen, die Zeit dazwischen zählt als Pause. Die Gruppe sieht dann auch deine früheren Einträge, aber nicht deine Notizen. Die persönliche Gewohnheit gibt es danach nicht mehr.',
+  historyDiffers:
+    'Rhythmus oder Ziel sind anders. Frühere Tage zählen dann nach denen der Gruppe, deine Serie kann sich also ändern.',
   startFresh: 'Neu anfangen',
   joinGroup: (name) => `„${name}“ beitreten?`,
   joinGroupText:

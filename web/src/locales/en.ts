@@ -225,6 +225,8 @@ export const en = {
   takeHistory: 'Take your history along?',
   takeHistoryText:
     'You have already tracked this habit on your own. Your entries, photos, reactions, comments and notes can move into the group habit; the time in between counts as a break. The group then sees your earlier entries, but not your notes. The personal habit is gone afterwards.',
+  historyDiffers:
+    'Schedule or goal are different. Past days will be counted by those of the group, so your streak can change.',
   startFresh: 'Start fresh',
   joinGroup: (name: string) => `Join “${name}”?`,
   joinGroupText:

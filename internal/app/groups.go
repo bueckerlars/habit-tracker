@@ -235,8 +235,12 @@ func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, er
 		if err != nil {
 			return
 		}
+		own, err := habitsWithArchive(tx, actor.UserID)
+		if err != nil {
+			return
+		}
 		for _, h := range habits {
-			gh, err := loadGroupHabit(tx, actor, h, d.Members)
+			gh, err := loadGroupHabit(tx, actor, own, h, d.Members)
 			if err != nil {
 				return d, err
 			}
@@ -259,14 +263,14 @@ func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, er
 	})
 }
 
-func loadGroupHabit(tx Tx, actor Actor, h domain.Habit, members []domain.Member) (GroupHabit, error) {
+func loadGroupHabit(tx Tx, actor Actor, own []domain.Habit, h domain.Habit, members []domain.Member) (GroupHabit, error) {
 	v, err := newHabitView(tx, actor, h)
 	if err != nil {
 		return GroupHabit{}, err
 	}
 	gh := GroupHabit{HabitView: v}
 	if !v.Joined && !v.Archived {
-		if gh.Previous, err = previousHabits(tx, actor, h); err != nil {
+		if gh.Previous, err = previousHabits(tx, actor, own, h); err != nil {
 			return gh, err
 		}
 	}

@@ -186,7 +186,7 @@ type Reminders interface {
 	SetTimeZone(userID int64, zone string) error
 	Reminder(habitID, userID int64) (at string, err error) // empty without one
 	SaveReminder(r domain.Reminder, at, handledOn string) error
-	MarkReminder(r domain.Reminder, day string) error // as handled on that day
+	MarkReminder(r domain.Reminder, day string) error // as handled on that day, unless its time was changed meanwhile
 	MoveReminder(fromHabitID, toHabitID, userID int64) error
 	RemoveReminder(habitID, userID int64) error
 	ReminderZones() ([]string, error) // time zones of everyone with a reminder

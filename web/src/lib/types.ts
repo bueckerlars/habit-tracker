@@ -156,6 +156,8 @@ export interface PreviousHabit {
   name: string
   emoji: string
   days: number
+  /** The group habit had another schedule or target on some of these days. */
+  differs: boolean
 }
 export interface GroupDetail extends Omit<Group, 'member_count'> {
   members: Member[]

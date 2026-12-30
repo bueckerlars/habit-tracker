@@ -148,6 +148,7 @@ func (a *App) Authenticate(ctx context.Context, s Session) (domain.User, error) 
 		used, err = tx.SessionUsed(s.ID)
 		return u, err
 	})
+	// shortcut: two devices in different zones that are used at once write on every change between them, note it per session if that ever slows things down
 	if err == nil && s.TimeZone != u.TimeZone && validZone(s.TimeZone) {
 		short, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 		defer cancel()

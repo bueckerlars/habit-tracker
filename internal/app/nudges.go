@@ -44,7 +44,7 @@ func (a *App) Nudge(ctx context.Context, actor Actor, groupID, userID int64) err
 			return
 		}
 		if !accepts || !open {
-			return "", domain.ErrCannotNudge // the same for both, so that nobody learns why
+			return "", domain.ErrCannotNudge // the group page does not offer it either
 		}
 		u, err := tx.User(actor.UserID)
 		if err != nil {

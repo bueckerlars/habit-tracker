@@ -205,7 +205,7 @@ func (t tx) MoveEntries(fromHabitID, toHabitID, userID int64) error {
 	if err := t.exec(`UPDATE entries SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID); err != nil {
 		return err
 	}
-	if err := t.exec(`UPDATE entry_changes SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID); err != nil {
+	if err := t.exec(`UPDATE OR REPLACE entry_changes SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID); err != nil {
 		return err
 	}
 	return t.exec(`UPDATE notes SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID)

@@ -59,11 +59,12 @@ func New(key []byte) (*Sender, error) {
 		Timeout: 10 * time.Second,
 		// No proxy from the environment: the check of the address would only see the proxy.
 		Transport: &http.Transport{
-			DialContext:         (&net.Dialer{Timeout: 5 * time.Second, Control: publicOnly}).DialContext,
-			TLSHandshakeTimeout: 5 * time.Second,
-			ForceAttemptHTTP2:   true,
-			MaxIdleConns:        20,
-			IdleConnTimeout:     time.Minute,
+			DialContext:            (&net.Dialer{Timeout: 5 * time.Second, Control: publicOnly}).DialContext,
+			TLSHandshakeTimeout:    5 * time.Second,
+			ForceAttemptHTTP2:      true,
+			MaxResponseHeaderBytes: 16 << 10,
+			MaxIdleConns:           20,
+			IdleConnTimeout:        time.Minute,
 		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
@@ -115,7 +116,7 @@ func (s *Sender) Send(ctx context.Context, p domain.Subscription, payload []byte
 	case response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusGone:
 		return domain.ErrNotFound
 	case response.StatusCode/100 != 2:
-		return fmt.Errorf("%s answered %s", endpoint.Host, response.Status)
+		return fmt.Errorf("%s answered %d", endpoint.Host, response.StatusCode) // the text could be of any length
 	}
 	return nil
 }

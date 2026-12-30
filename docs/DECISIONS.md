@@ -76,7 +76,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 - **Shared habits:** a user shares a personal habit with chosen groups, read-only, including its full history. Archiving hides it.
 - **Group habits:** defined by the owner for everyone. Members opt in; only entries from their join day onward count. They appear on the member's normal dashboard.
 - Leaving, being removed, or deletion of the group or group habit: members keep their entries as a personal, archived habit.
-- **Coming back:** whoever joins a group habit and still has that copy, or a personal habit of the same name, can take its history along. Everything moves into the group habit, the time in which the copy was archived becomes a break, and the copy is gone. The group then sees the earlier entries.
+- **Coming back:** whoever joins a group habit and still has that copy, or a personal habit of the same name, can take its history along. Everything moves into the group habit, the time in which the copy was archived becomes a break, and the copy is gone. The group then sees the earlier entries, and they count by the schedule and target of the group; the dialog says so if those differ.
 - The owner can archive and restore a group habit for everyone.
 - If an owner's account is deleted, the longest-standing member takes over; an empty group is deleted.
 

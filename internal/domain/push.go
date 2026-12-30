@@ -33,7 +33,10 @@ func (s Subscription) Check() error {
 }
 
 // Reminder belongs to one person's part in a habit.
-type Reminder struct{ HabitID, UserID int64 }
+type Reminder struct {
+	HabitID, UserID int64
+	At              string // time of day
+}
 
 // ClockFormat is how times of day are stored and exchanged; such strings sort by time.
 const ClockFormat = "15:04"

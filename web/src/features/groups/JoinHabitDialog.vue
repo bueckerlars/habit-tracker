@@ -36,6 +36,7 @@ const start = () => (props.previous.length ? (open.value = true) : choose())
         <span class="grid min-w-0 flex-1">
           <span class="truncate">{{ p.name }}</span>
           <span class="font-normal text-muted-foreground">{{ t('loggedDays', p.days) }}</span>
+          <span v-if="p.differs" class="font-normal whitespace-normal">{{ t('historyDiffers') }}</span>
         </span>
       </Button>
       <Button variant="ghost" :disabled="busy" @click="choose()">{{ t('startFresh') }}</Button>

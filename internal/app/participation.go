@@ -29,16 +29,13 @@ func (a *App) JoinHabit(ctx context.Context, actor Actor, id int64) error {
 // PreviousHabit is a personal habit whose history can move into a group habit.
 type PreviousHabit struct {
 	domain.Habit
-	Days int // with an entry
+	Days    int  // with an entry
+	Differs bool // on some of these days the group habit had another schedule or target
 }
 
 // previousHabits finds the copies the actor kept when leaving a group habit. Those
-// from before 0.6 or from an import are only known by their name.
-func previousHabits(tx Tx, actor Actor, h domain.Habit) (out []PreviousHabit, err error) {
-	own, err := habitsWithArchive(tx, actor.UserID)
-	if err != nil {
-		return nil, err
-	}
+// from before 0.6 or from an import are only known by their name. own are all habits of the actor.
+func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out []PreviousHabit, err error) {
 	for _, p := range own {
 		if p.Group != nil || p.OriginID != h.ID && !strings.EqualFold(p.Name, h.Name) {
 			continue
@@ -47,7 +44,21 @@ func previousHabits(tx Tx, actor Actor, h domain.Habit) (out []PreviousHabit, er
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, PreviousHabit{p, len(entries)})
+		before, err := tx.Rules(p.ID)
+		if err != nil {
+			return nil, err
+		}
+		after, err := tx.Rules(h.ID)
+		if err != nil {
+			return nil, err
+		}
+		differs := false
+		for day := range entries {
+			a, b := streak.RuleOn(before, day), streak.RuleOn(after, day)
+			a.From, b.From = "", ""
+			differs = differs || a != b
+		}
+		out = append(out, PreviousHabit{p, len(entries), differs})
 	}
 	return
 }
@@ -63,7 +74,11 @@ func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID int64
 		if v.Group == nil || v.Archived || v.Joined {
 			return domain.ErrForbidden
 		}
-		previous, err := previousHabits(tx, actor, v.Habit)
+		own, err := habitsWithArchive(tx, actor.UserID)
+		if err != nil {
+			return err
+		}
+		previous, err := previousHabits(tx, actor, own, v.Habit)
 		if err != nil {
 			return err
 		}
@@ -83,6 +98,10 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 	if err != nil {
 		return err
 	}
+	notes, err := tx.Notes(fromID, actor.UserID)
+	if err != nil {
+		return err
+	}
 	if err := addParticipant(tx, actor, toID); err != nil {
 		return err
 	}
@@ -93,6 +112,9 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 	to.JoinedOn = min(to.JoinedOn, from.JoinedOn)
 	for day := range entries {
 		to.JoinedOn = min(to.JoinedOn, day) // personal habits take entries from before they were created
+	}
+	for day := range notes {
+		to.JoinedOn = min(to.JoinedOn, day)
 	}
 	if err := tx.SaveParticipant(toID, to); err != nil {
 		return err

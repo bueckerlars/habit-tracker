@@ -41,7 +41,7 @@ func (t tx) SaveReminder(r domain.Reminder, at, handledOn string) error {
 }
 
 func (t tx) MarkReminder(r domain.Reminder, day string) error {
-	return t.exec(`UPDATE reminders SET handled_on = ? WHERE habit_id = ? AND user_id = ?`, day, r.HabitID, r.UserID)
+	return t.exec(`UPDATE reminders SET handled_on = ? WHERE habit_id = ? AND user_id = ? AND time = ?`, day, r.HabitID, r.UserID, r.At)
 }
 
 func (t tx) MoveReminder(fromHabitID, toHabitID, userID int64) error {
@@ -57,8 +57,8 @@ func (t tx) ReminderZones() ([]string, error) {
 }
 
 func (t tx) DueReminders(zone, from, until, day string, now time.Time) ([]domain.Reminder, error) {
-	return list(t, func(r *domain.Reminder) []any { return []any{&r.HabitID, &r.UserID} },
-		`SELECT r.habit_id, r.user_id FROM reminders r
+	return list(t, func(r *domain.Reminder) []any { return []any{&r.HabitID, &r.UserID, &r.At} },
+		`SELECT r.habit_id, r.user_id, r.time FROM reminders r
 		JOIN users u ON u.id = r.user_id
 		JOIN habits h ON h.id = r.habit_id
 		JOIN habit_members m ON m.habit_id = r.habit_id AND m.user_id = r.user_id

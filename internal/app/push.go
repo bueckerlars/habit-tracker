@@ -79,7 +79,9 @@ func (a *App) notify(userID int64, m Message) {
 	go func() {
 		a.pushes <- struct{}{}
 		defer func() { <-a.pushes }()
-		ctx := context.Background() // the request that caused it may be over; the adapter limits the time
+		// The request that caused it may be over. Devices that never answer must not hold up others for long.
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
 		all, err := a.subscriptions(ctx, userID)
 		if err != nil {
 			slog.Error("cannot load push subscriptions", "error", err)
