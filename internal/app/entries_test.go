@@ -1,6 +1,10 @@
 package app_test
 
 import (
+	"bytes"
+	"image"
+	"image/jpeg"
+	"strings"
 	"testing"
 
 	"habit-tracker/internal/app"
@@ -82,5 +86,86 @@ func TestReactionsStayWithTheEntry(t *testing.T) {
 	log(t, core, member, e.HabitID, e.Day)
 	if reactions(t, core, member, e) != 0 {
 		t.Error("the reaction survived its entry")
+	}
+}
+
+func TestComments(t *testing.T) {
+	core, owner, member, outsider, group := newGroup(t)
+	g, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
+	expect(t, err, nil)
+	expect(t, core.JoinHabit(t.Context(), member, g.ID), nil)
+	log(t, core, member, g.ID, member.Today)
+	log(t, core, owner, g.ID, owner.Today)
+	e := domain.EntryID{HabitID: g.ID, UserID: member.UserID, Day: member.Today}
+	comment := func(actor app.Actor, text string) error { return core.Comment(t.Context(), actor, e, text) }
+	comments := func(actor app.Actor) []domain.Comment {
+		t.Helper()
+		entry, err := core.Entry(t.Context(), actor, e)
+		expect(t, err, nil)
+		return entry.Comments
+	}
+
+	expect(t, comment(owner, " Nice! "), nil)
+	expect(t, comment(member, strings.Repeat("ü", 500)), nil)
+	expect(t, comment(owner, strings.Repeat("ü", 501)), domain.ErrInvalid)
+	expect(t, comment(owner, " \n"), domain.ErrInvalid)
+	expect(t, comment(outsider, "Hi"), domain.ErrNotFound)
+	all := comments(owner)
+	if len(all) != 2 || all[0].Text != "Nice!" || all[0].User.Username != "owner" || all[0].CreatedAt.IsZero() {
+		t.Fatalf("comments %+v", all)
+	}
+	if n := detail(t, core, owner, group).Habits[0].Participants[1].Comments; n != 2 {
+		t.Errorf("group page counts %d comments", n)
+	}
+
+	remove := func(actor app.Actor, e domain.EntryID, id int64) error {
+		return core.DeleteComment(t.Context(), actor, e, id)
+	}
+	other := e
+	other.UserID = owner.UserID
+	expect(t, remove(owner, other, all[1].ID), domain.ErrNotFound) // owning one entry gives no power over another
+	expect(t, remove(outsider, e, all[0].ID), domain.ErrNotFound)
+	expect(t, remove(owner, e, all[1].ID), domain.ErrForbidden) // not even as the group's owner
+	expect(t, remove(member, e, all[1].ID), nil)
+
+	_, err = core.SetDay(t.Context(), member, g.ID, e.Day, 0, false)
+	expect(t, err, domain.ErrEntryInUse)
+	expect(t, core.ArchiveHabit(t.Context(), owner, g.ID), nil)
+	expect(t, comment(owner, "Late"), domain.ErrForbidden)
+	expect(t, core.RestoreHabit(t.Context(), owner, g.ID), nil)
+
+	expect(t, core.LeaveHabit(t.Context(), member, g.ID), nil)
+	e.HabitID = archived(t, core, member)[0].ID
+	if len(comments(member)) != 1 {
+		t.Error("the comment did not move to the personal copy")
+	}
+	expect(t, remove(member, e, all[0].ID), nil) // someone else's, on an archived entry
+	if len(comments(member)) != 0 {
+		t.Error("the comment is still there")
+	}
+}
+
+func TestCommentsAcrossGroupsHideThePicture(t *testing.T) {
+	core, owner, member, outsider, first := newGroup(t)
+	g, err := core.CreateGroup(t.Context(), member, "Second")
+	expect(t, err, nil)
+	_, err = core.JoinGroup(t.Context(), outsider, g.JoinToken)
+	expect(t, err, nil)
+	var picture bytes.Buffer
+	expect(t, jpeg.Encode(&picture, image.NewGray(image.Rect(0, 0, 8, 8)), nil), nil)
+	_, err = core.SetAvatar(t.Context(), outsider, picture.Bytes())
+	expect(t, err, nil)
+
+	h := create(t, core, member, "Read").ID
+	log(t, core, member, h, member.Today)
+	expect(t, core.ShareHabit(t.Context(), member, h, []int64{first, g.ID}), nil)
+	e := domain.EntryID{HabitID: h, UserID: member.UserID, Day: member.Today}
+	expect(t, core.Comment(t.Context(), outsider, e, "Hi"), nil)
+	for actor, visible := range map[app.Actor]bool{owner: false, member: true, outsider: true} {
+		entry, err := core.Entry(t.Context(), actor, e)
+		expect(t, err, nil)
+		if len(entry.Comments) != 1 || (entry.Comments[0].User.Avatar != "") != visible {
+			t.Errorf("user %d sees %+v", actor.UserID, entry.Comments)
+		}
 	}
 }

@@ -61,6 +61,8 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("PUT /api/habits/{id}/days/{day}", setDay)
 	authed("GET /api/habits/{id}/entries/{user}/{day}", getEntry)
 	authed("PUT /api/habits/{id}/entries/{user}/{day}/reactions", setReaction)
+	authed("POST /api/habits/{id}/entries/{user}/{day}/comments", addComment)
+	authed("DELETE /api/habits/{id}/entries/{user}/{day}/comments/{comment}", deleteComment)
 	authed("PUT /api/habits/{id}/shares", setShares)
 	authed("POST /api/habits/{id}/membership", joinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)

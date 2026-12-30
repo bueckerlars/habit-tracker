@@ -11,11 +11,12 @@ import EntryDetails from './EntryDetails.vue'
 defineProps<{ habit: Progress; userId: number; username: string }>()
 /** The selected day; the dialog is open while it is set. */
 const day = defineModel<string>('day')
+defineEmits<{ changed: [] }>()
 </script>
 
 <template>
   <Dialog :open="!!day" @update:open="day = undefined">
-    <DialogContent>
+    <DialogContent class="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
         <DialogDescription>{{ username }}</DialogDescription>
@@ -38,6 +39,7 @@ const day = defineModel<string>('day')
         :user-id="userId"
         :day="day"
         :archived="habit.archived"
+        @changed="$emit('changed')"
       />
     </DialogContent>
   </Dialog>

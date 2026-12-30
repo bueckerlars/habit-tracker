@@ -10,6 +10,7 @@ import (
 type Entry struct {
 	Count     int
 	Reactions []domain.Reaction
+	Comments  []domain.Comment
 }
 
 // visibleEntry returns the habit and count of an entry the actor may see: their
@@ -53,9 +54,32 @@ func (a *App) Entry(ctx context.Context, actor Actor, id domain.EntryID) (Entry,
 		if _, e.Count, err = visibleEntry(tx, actor, id); err != nil {
 			return
 		}
-		e.Reactions, err = tx.Reactions(id)
+		if e.Reactions, err = tx.Reactions(id); err != nil {
+			return
+		}
+		if e.Comments, err = tx.Comments(id); err != nil {
+			return
+		}
+		for i := range e.Comments {
+			if err = hideAvatar(tx, actor, &e.Comments[i].User); err != nil {
+				return
+			}
+		}
 		return
 	})
+}
+
+// hideAvatar removes a picture that Avatar would refuse: comments can come from
+// people in other groups the habit is shared with.
+func hideAvatar(tx Tx, actor Actor, m *domain.Member) error {
+	if m.Avatar == "" || m.ID == actor.UserID {
+		return nil
+	}
+	common, err := tx.ShareGroup(actor.UserID, m.ID)
+	if err == nil && !common {
+		m.Avatar = ""
+	}
+	return err
 }
 
 // React adds or removes one of the actor's reactions. Archived habits accept no new ones.
@@ -78,11 +102,59 @@ func (a *App) React(ctx context.Context, actor Actor, id domain.EntryID, emoji s
 	})
 }
 
-// requireUnused protects what others attached to an entry from being deleted by accident.
+// Comment adds a comment of the actor. Archived habits accept no new ones.
+func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text string) error {
+	return a.run(ctx, func(tx Tx) error {
+		c := domain.Comment{User: domain.Member{ID: actor.UserID}, Text: text, CreatedAt: a.now()}
+		if err := c.Normalize(); err != nil {
+			return err
+		}
+		h, _, err := visibleEntry(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if h.Archived {
+			return domain.ErrForbidden
+		}
+		return tx.AddComment(id, c)
+	})
+}
+
+// DeleteComment is for the author and for whoever owns the entry.
+func (a *App) DeleteComment(ctx context.Context, actor Actor, id domain.EntryID, commentID int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		if _, _, err := visibleEntry(tx, actor, id); err != nil {
+			return err
+		}
+		comments, err := tx.Comments(id)
+		if err != nil {
+			return err
+		}
+		for _, c := range comments {
+			if c.ID != commentID {
+				continue
+			}
+			if actor.UserID != c.User.ID && actor.UserID != id.UserID {
+				return domain.ErrForbidden
+			}
+			return tx.DeleteComment(c.ID)
+		}
+		return domain.ErrNotFound
+	})
+}
+
+// requireUnused protects what is attached to an entry from being deleted by accident.
 func requireUnused(tx Tx, id domain.EntryID) error {
 	reactions, err := tx.Reactions(id)
-	if err == nil && len(reactions) > 0 {
-		err = domain.ErrEntryInUse
+	if err != nil {
+		return err
 	}
-	return err
+	comments, err := tx.Comments(id)
+	if err != nil {
+		return err
+	}
+	if len(reactions)+len(comments) > 0 {
+		return domain.ErrEntryInUse
+	}
+	return nil
 }

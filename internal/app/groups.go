@@ -12,6 +12,7 @@ type MemberProgress struct {
 	User      domain.Member
 	Habit     Progress
 	Reactions []domain.Reaction // to today's entry
+	Comments  int               // on today's entry
 }
 
 func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full bool) (mp MemberProgress, err error) {
@@ -19,7 +20,12 @@ func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full b
 	if mp.Habit, err = loadProgress(tx, actor, v, m.ID, full); err != nil {
 		return
 	}
-	mp.Reactions, err = tx.Reactions(domain.EntryID{HabitID: v.ID, UserID: m.ID, Day: actor.Today})
+	today := domain.EntryID{HabitID: v.ID, UserID: m.ID, Day: actor.Today}
+	if mp.Reactions, err = tx.Reactions(today); err != nil {
+		return
+	}
+	comments, err := tx.Comments(today)
+	mp.Comments = len(comments)
 	return
 }
 
