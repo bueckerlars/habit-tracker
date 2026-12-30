@@ -29,8 +29,9 @@ Self-hosted, for you and the people who keep you going.
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, shrunk in the browser and without their location
-- 🖼️ **Feed** with the latest photos from your groups, and what others left on your entries
-- 👏 **Reactions and comments** on the entries of others in your groups
+- 🖼️ **Feed** with the latest photos from your groups, to react and comment right there
+- 👏 **Reactions and comments** on the entries in your groups, with replies and likes
+- 🔔 **Notifications** page with what others left for you, each leading to the entry
 - 🙂 **Profiles** with a picture and a few words about you, visible to your groups
 - 📱 **Mobile and desktop** layouts, installable to the home screen
 - 🌍 **English and German**, light and dark
@@ -39,9 +40,10 @@ Self-hosted, for you and the people who keep you going.
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
 
 <div align="center">
-  <img src="docs/images/mobile-today.png" alt="Today on a phone" width="260">
-  <img src="docs/images/mobile-habit.png" alt="Habit details on a phone" width="260">
-  <img src="docs/images/mobile-group.png" alt="Group on a phone" width="260">
+  <img src="docs/images/mobile-today.png" alt="Today on a phone" width="200">
+  <img src="docs/images/mobile-feed.png" alt="Feed with a photo and comments on a phone" width="200">
+  <img src="docs/images/mobile-group.png" alt="Group on a phone" width="200">
+  <img src="docs/images/mobile-habit.png" alt="Habit details on a phone" width="200">
 </div>
 
 ## Quick start
@@ -156,7 +158,8 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [x] Comments
 - [x] Photos as proof for an entry
 - [x] A feed with the photos from your groups
-- [x] Hints about new reactions and comments
+- [x] Notifications about new reactions and comments
+- [x] Replies to comments and likes
 
 ## License
 
