@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Archive, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,11 @@ async function move(section: Progress[], index: number, offset: number) {
 
 <template>
   <PageHeader :title="t('today')" :subtitle="formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })">
+    <Button variant="ghost" size="lg" as-child
+      ><RouterLink to="/archive" :title="t('archive')"
+        ><Archive /> <span class="max-sm:sr-only">{{ t('archive') }}</span></RouterLink
+      ></Button
+    >
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
   </PageHeader>
   <EmptyState v-if="habits && !habits.length" :title="t('noHabits')" :text="t('noHabitsText')">

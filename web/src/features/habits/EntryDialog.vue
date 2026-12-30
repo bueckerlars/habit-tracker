@@ -35,6 +35,7 @@ defineEmits<{ changed: [] }>()
       <p>{{ habit.days[day ?? ''] ? `${t('count')}: ${habit.days[day!]!.count}` : t('nothing') }}</p>
       <EntryDetails
         v-if="day && habit.days[day]"
+        class="border-t pt-4"
         :habit-id="habit.id"
         :user-id="userId"
         :day="day"

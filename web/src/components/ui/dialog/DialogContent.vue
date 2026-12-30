@@ -12,6 +12,7 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui'
 import { Button } from '@/components/ui/button'
+import { t } from '@/lib/i18n'
 import DialogOverlay from './DialogOverlay.vue'
 
 defineOptions({
@@ -45,7 +46,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       >
         <Button variant="ghost" class="absolute top-2 right-2" size="icon-sm">
           <XIcon />
-          <span class="sr-only">Close</span>
+          <span class="sr-only">{{ t('close') }}</span>
         </Button>
       </DialogClose>
     </DialogContent>

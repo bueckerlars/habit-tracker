@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Crown, LogOut, MoreVertical, Pencil, Plus, RefreshCw, Trash2, UserMinus } from '@lucide/vue'
+import { Crown, LogOut, MoreVertical, Pencil, Plus, RefreshCw, Trash2, UserMinus, UserPlus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -9,12 +9,20 @@ import PageHeader from '@/components/PageHeader.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import HabitDialog from '@/features/habits/HabitDialog.vue'
 import HabitMenu from '@/features/habits/HabitMenu.vue'
 import { scheduleText } from '@/features/habits/format'
 import { api } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
@@ -26,6 +34,7 @@ const router = useRouter()
 const group = ref<GroupDetail>()
 const isOwner = computed(() => group.value?.owner_id === session.user?.id)
 const link = computed(() => `${location.origin}/join/${group.value?.join_token}`)
+const inviting = ref(false)
 const renaming = ref(false)
 const creating = ref(false)
 
@@ -48,12 +57,12 @@ async function change(method: string, action: string, body?: unknown) {
 }
 async function exit(method: string, action: string) {
   await api(method, path + action)
-  router.push('/groups')
+  await router.replace('/groups')
 }
-async function rename(name: string) {
+const [busy, rename] = useBusy(async (name: string) => {
   await change('PUT', '', { name })
   renaming.value = false
-}
+})
 async function join(id: number) {
   await api('POST', `/habits/${id}/membership`)
   await load()
@@ -62,14 +71,18 @@ async function join(id: number) {
 
 <template>
   <template v-if="group">
-    <PageHeader :title="group.name" :subtitle="t('memberCount', group.members.length)">
+    <PageHeader :title="group.name" :subtitle="t('memberCount', group.members.length)" back="/groups">
+      <Button v-if="isOwner" variant="outline" size="lg" @click="inviting = true"
+        ><UserPlus /> {{ t('invitePeople') }}</Button
+      >
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon" :aria-label="t('more')"><MoreVertical /></Button>
+          <Button variant="ghost" size="icon-lg" :aria-label="t('more')"><MoreVertical /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-48">
           <template v-if="isOwner">
             <DropdownMenuItem @select="renaming = true"><Pencil /> {{ t('rename') }}</DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
               @select="ask(t('deleteGroup'), t('deleteGroupText'), () => exit('DELETE', ''))"
@@ -87,7 +100,7 @@ async function join(id: number) {
 
     <div class="grid grid-cols-[minmax(0,1fr)] gap-8">
       <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <div class="flex items-end justify-between gap-3">
+        <div class="flex items-start justify-between gap-3">
           <div>
             <h2 class="text-lg font-semibold">{{ t('groupHabits') }}</h2>
             <p class="text-sm text-muted-foreground">{{ t('groupHabitsText') }}</p>
@@ -149,11 +162,9 @@ async function join(id: number) {
         </Card>
       </section>
 
-      <section class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+      <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <h2 class="text-lg font-semibold">{{ t('members') }}</h2>
         <Card>
-          <CardHeader
-            ><CardTitle>{{ t('members') }}</CardTitle></CardHeader
-          >
           <CardContent class="grid gap-2">
             <div v-for="m in group.members" :key="m.id" class="flex min-h-9 items-center gap-2">
               <UserAvatar :user="m" />
@@ -167,7 +178,7 @@ async function join(id: number) {
               <Badge v-if="m.id === group.owner_id" variant="secondary">{{ t('owner') }}</Badge>
               <DropdownMenu v-else-if="isOwner">
                 <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon" :aria-label="`${m.username}: ${t('more')}`"
+                  <Button variant="ghost" size="icon" class="-mr-2" :aria-label="`${m.username}: ${t('more')}`"
                     ><MoreVertical
                   /></Button>
                 </DropdownMenuTrigger>
@@ -176,6 +187,7 @@ async function join(id: number) {
                     @select="ask(t('makeOwner'), t('makeOwnerText'), () => change('PUT', '/owner', { user_id: m.id }))"
                     ><Crown /> {{ t('makeOwner') }}</DropdownMenuItem
                   >
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
                     @select="ask(t('removeMember'), m.username, () => change('DELETE', `/members/${m.id}`))"
@@ -186,25 +198,32 @@ async function join(id: number) {
             </div>
           </CardContent>
         </Card>
-        <Card v-if="isOwner">
-          <CardHeader>
-            <CardTitle>{{ t('joinLink') }}</CardTitle>
-            <CardDescription>{{ t('joinLinkText') }}</CardDescription>
-          </CardHeader>
-          <CardContent class="grid justify-items-start gap-3">
-            <CopyField :value="link" class="w-full" />
-            <Button
-              variant="ghost"
-              class="-ml-2.5"
-              @click="ask(t('newLinkTitle'), t('newLinkText'), () => change('POST', '/token'))"
-              ><RefreshCw /> {{ t('newLink') }}</Button
-            >
-          </CardContent>
-        </Card>
       </section>
     </div>
 
-    <NameDialog v-model:open="renaming" :title="t('rename')" :name="group.name" :action="t('save')" @save="rename" />
+    <Dialog v-model:open="inviting">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{{ t('invitePeople') }}</DialogTitle>
+          <DialogDescription>{{ t('joinLinkText') }}</DialogDescription>
+        </DialogHeader>
+        <CopyField :value="link" />
+        <Button
+          variant="ghost"
+          class="-ml-2.5 justify-self-start"
+          @click="ask(t('newLinkTitle'), t('newLinkText'), () => change('POST', '/token'))"
+          ><RefreshCw /> {{ t('newLink') }}</Button
+        >
+      </DialogContent>
+    </Dialog>
+    <NameDialog
+      v-model:open="renaming"
+      :title="t('rename')"
+      :name="group.name"
+      :action="t('save')"
+      :busy="busy"
+      @save="rename"
+    />
     <HabitDialog v-model:open="creating" :group-id="group.id" @saved="load" />
     <ConfirmDialog
       v-model:open="confirming"

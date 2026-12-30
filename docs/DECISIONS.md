@@ -85,8 +85,10 @@ Current streak, longest streak, total completed days, completion rate over the l
 
 - English and German, defaulting to the browser language.
 - Light, dark and system theme. Language and theme are remembered per device.
-- **Mobile:** bottom navigation, with the archive on the settings page, large check buttons, grids scroll sideways starting at today.
-- **Desktop:** sidebar with a menu for the account and the running version, habit cards with the full year visible.
+- **Navigation** is the same everywhere: Today, Feed and Groups, plus the user menu with the settings, the admin page, a switch for the dark theme and logging out. The archive is on the Today page, the running version at the end of the settings.
+- **Mobile:** bottom navigation, large check buttons and finger-sized controls, grids scroll sideways starting at today.
+- **Desktop:** sidebar, habit cards with the full year visible.
+- Archiving happens at once and can be undone from the message that follows.
 - Destructive actions always ask for confirmation, even small ones such as taking back a reaction.
 - Installable to the home screen. No reminders or push notifications.
 

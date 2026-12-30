@@ -86,6 +86,8 @@ const [busy, save] = useBusy(async () => {
               variant="ghost"
               size="icon"
               class="text-base"
+              :class="form.emoji === e && 'bg-muted'"
+              :aria-pressed="form.emoji === e"
               :aria-label="`${t('emoji')} ${e}`"
               @click="form.emoji = e"
               >{{ e }}</Button

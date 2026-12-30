@@ -130,6 +130,29 @@ test('the grid starts at today', async ({ page }) => {
   await expect(page.locator(`[data-day="${day(0)}"]`)).toBeInViewport()
 })
 
+test('archiving can be undone', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Run'))
+  await page.reload()
+  await menu(page, 'Run', 'Archive')
+  await expect(page.getByText('No habits yet')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('link', { name: /Run/ })).toBeVisible()
+})
+
+test('back returns to where I came from, or to the page above', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'POST', `/habits/${id}/archive`)
+  await navigate(page, 'Archive')
+  await page.getByRole('link', { name: /Run/ }).click()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page).toHaveURL(/\/archive$/)
+  // Opened directly there is no page to go back to.
+  const direct = await page.context().newPage()
+  await direct.goto(`/habits/${id}`)
+  await direct.getByRole('button', { name: 'Back' }).click()
+  await expect(direct).toHaveURL(/\/archive$/)
+})
+
 test('archive, restore and delete', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Run'))
   await page.reload()

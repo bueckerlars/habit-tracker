@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ArrowLeft, CalendarPlus, CalendarSearch } from '@lucide/vue'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { CalendarPlus, CalendarSearch } from '@lucide/vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import BackButton from '@/components/BackButton.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -20,7 +21,6 @@ import { scheduleText, streakText } from './format'
 
 // Shows my own habit, or read-only that of a group member.
 const { params, query } = useRoute()
-const router = useRouter()
 const habit = ref<Progress>()
 const username = ref('')
 const day = ref<string>()
@@ -57,11 +57,12 @@ const stats = computed(
       { label: t('rate'), value: `${habit.value.rate} %` },
     ],
 )
-const back = () => router.push(params.group ? `/groups/${params.group}` : habit.value?.archived ? '/archive' : '/')
+const above = computed(() => (params.group ? `/groups/${params.group}` : habit.value?.archived ? '/archive' : '/'))
+const backButton = useTemplateRef('backButton')
 </script>
 
 <template>
-  <Button variant="ghost" class="mb-3 -ml-2.5" @click="back"><ArrowLeft /> {{ t('back') }}</Button>
+  <BackButton ref="backButton" :to="above" />
   <div v-if="habit" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <header class="flex flex-wrap items-center gap-3">
       <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{
@@ -77,9 +78,9 @@ const back = () => router.push(params.group ? `/groups/${params.group}` : habit.
         </p>
       </div>
       <CheckControl v-if="editable" :habit="habit" @updated="habit = $event" />
-      <HabitMenu v-if="!params.user" :habit="habit" @changed="load" @removed="back" />
+      <HabitMenu v-if="!params.user" :habit="habit" @changed="load" @removed="backButton?.back()" />
     </header>
-    <p v-if="habit.description" class="whitespace-pre-line">{{ habit.description }}</p>
+    <p v-if="habit.description" class="text-sm whitespace-pre-line">{{ habit.description }}</p>
 
     <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Card v-for="s in stats" :key="s.label" size="sm">

@@ -15,7 +15,7 @@ onMounted(load)
 </script>
 
 <template>
-  <PageHeader :title="t('archive')" />
+  <PageHeader :title="t('archive')" back="/" />
   <EmptyState v-if="habits && !habits.length" :title="t('noArchive')" :text="t('noArchiveText')" />
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
     <HabitCard v-for="habit in habits" :key="habit.id" :habit="habit" @reload="load" />

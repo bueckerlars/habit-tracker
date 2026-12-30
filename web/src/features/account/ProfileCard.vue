@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -18,10 +18,14 @@ import type { User } from '@/lib/types'
 const props = defineProps<{ user: User }>()
 const username = ref(props.user.username)
 const description = ref(props.user.description)
+const changed = computed(() => username.value !== props.user.username || description.value !== props.user.description)
 const picker = useTemplateRef('picker')
 
 const [saving, save] = useBusy(async () => {
-  session.user = await api<User>('PUT', '/me/profile', { username: username.value, description: description.value })
+  const user = await api<User>('PUT', '/me/profile', { username: username.value, description: description.value })
+  session.user = user
+  username.value = user.username
+  description.value = user.description
   toast.success(t('saved'))
 })
 const [uploading, upload] = useBusy(async () => {
@@ -81,7 +85,7 @@ const [removing, removePicture] = useBusy(async () => {
           >
           <Textarea id="profile-description" v-model="description" maxlength="200" />
         </div>
-        <Button type="submit" class="justify-self-start" :disabled="saving">{{ t('save') }}</Button>
+        <Button type="submit" class="justify-self-start" :disabled="saving || !changed">{{ t('save') }}</Button>
       </form>
     </CardContent>
   </Card>
