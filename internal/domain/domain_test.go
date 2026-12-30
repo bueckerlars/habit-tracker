@@ -127,3 +127,43 @@ func TestCredentials(t *testing.T) {
 		}
 	}
 }
+
+func TestChallengeLimits(t *testing.T) {
+	const today = "2026-12-30"
+	daily, quit := streak.Rule{Kind: "daily", Target: 1}, streak.Rule{Kind: "quit", Target: 1}
+	tests := []struct {
+		name  string
+		c     Challenge
+		rule  streak.Rule
+		kept  string
+		valid bool
+	}{
+		{"every day of the period", Challenge{Kind: "everyone", From: today, Until: "2027-01-28", Target: 30}, daily, "", true},
+		{"more days than the period has", Challenge{Kind: "everyone", From: today, Until: "2027-01-28", Target: 31}, daily, "", false},
+		{"a huge number of days", Challenge{Kind: "everyone", From: today, Until: "2027-01-28", Target: 1 << 60}, daily, "", false},
+		{"366 days", Challenge{Kind: "together", From: today, Until: "2027-12-30", Target: 1}, daily, "", true},
+		{"367 days", Challenge{Kind: "together", From: today, Until: "2027-12-31", Target: 1}, daily, "", false},
+		{"31 days ago", Challenge{Kind: "together", From: "2026-11-29", Until: today, Target: 1}, daily, "", true},
+		{"32 days ago", Challenge{Kind: "together", From: "2026-11-28", Until: today, Target: 1}, daily, "", false},
+		{"32 days ago, but not new", Challenge{Kind: "together", From: "2026-11-28", Until: today, Target: 1}, daily, "2026-11-28", true},
+		{"ended yesterday", Challenge{Kind: "together", From: "2026-12-01", Until: "2026-12-29", Target: 1}, daily, "", false},
+		{"ends before it starts", Challenge{Kind: "together", From: "2027-01-02", Until: "2027-01-01", Target: 1}, daily, "", false},
+		{"no real day", Challenge{Kind: "together", From: today, Until: "2027-02-30", Target: 1}, daily, "", false},
+		{"in a far future", Challenge{Kind: "together", From: "9999-12-30", Until: "9999-12-31", Target: 1}, daily, "", false},
+		{"no target", Challenge{Kind: "together", From: today, Until: today}, daily, "", false},
+		{"highest sum", Challenge{Kind: "together", From: today, Until: today, Target: 1_000_000_000}, daily, "", true},
+		{"beyond the highest sum", Challenge{Kind: "together", From: today, Until: today, Target: 1_000_000_001}, daily, "", false},
+		{"unknown kind", Challenge{Kind: "race", From: today, Until: today, Target: 1}, daily, "", false},
+		{"sum of relapses", Challenge{Kind: "together", From: today, Until: today, Target: 1}, quit, "", false},
+		{"clean days", Challenge{Kind: "everyone", From: today, Until: today, Target: 1}, quit, "", true},
+		{"name full after trimming", Challenge{Kind: "together", Name: " " + strings.Repeat("ü", 60), From: today, Until: today, Target: 1}, daily, "", true},
+		{"name too long", Challenge{Kind: "together", Name: strings.Repeat("ü", 61), From: today, Until: today, Target: 1}, daily, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.c.Normalize(tt.rule, tt.kept, today); (err == nil) != tt.valid {
+				t.Errorf("error %v, want valid %v", err, tt.valid)
+			}
+		})
+	}
+}

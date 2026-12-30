@@ -146,7 +146,7 @@ export const de: Messages = {
   deleteHabit: 'Gewohnheit löschen?',
   deleteHabitText: 'Der gesamte Verlauf wird gelöscht. Das lässt sich nicht rückgängig machen.',
   deleteGroupHabitText:
-    'Sie wird für alle entfernt. Teilnehmende behalten ihren Verlauf als archivierte persönliche Gewohnheit.',
+    'Sie wird für alle entfernt. Teilnehmende behalten ihren Verlauf als archivierte persönliche Gewohnheit. Ziele und Challenges dazu werden gelöscht.',
   leaveHabit: 'Nicht mehr teilnehmen',
   leaveHabitText:
     'Dein Verlauf bleibt als archivierte persönliche Gewohnheit erhalten. Trittst du wieder bei, kannst du ihn mitnehmen.',
@@ -283,6 +283,44 @@ export const de: Messages = {
   newLink: 'Neuer Link',
   newLinkTitle: 'Neuen Link erstellen?',
   newLinkText: 'Der bisherige Link funktioniert dann nicht mehr.',
+  challenges: 'Ziele und Challenges',
+  challengesText: 'Was ihr bis zu einem bestimmten Tag schaffen wollt.',
+  newChallenge: 'Neues Ziel',
+  editChallenge: 'Ziel bearbeiten',
+  deleteChallenge: 'Dieses Ziel löschen?',
+  deleteChallengeText: 'Es verschwindet für alle. Eure Einträge bleiben erhalten.',
+  challengeHabit: 'Gemeinsame Gewohnheit',
+  challengeKind: 'Art des Ziels',
+  together: 'Gemeinsam',
+  togetherHint: 'Alles, was ihr eintragt, wird zusammengezählt.',
+  everyone: 'Jede Person',
+  everyoneHint: 'Alle erreichen für sich an einer Anzahl von Tagen das Tagesziel der Gewohnheit.',
+  everyoneQuitHint: 'Alle schaffen für sich eine Anzahl von Tagen ohne Rückfall.',
+  sharedGoal: 'Gemeinsames Ziel',
+  challenge: 'Challenge',
+  goalTarget: 'Ziel',
+  goalTargetHint: 'Für alle zusammen, über den ganzen Zeitraum.',
+  daysPerPerson: 'Tage pro Person',
+  daysPerPersonHint: (n) => (n === 1 ? 'Von 1 Tag in diesem Zeitraum.' : `Von ${n} Tagen in diesem Zeitraum.`),
+  daysEach: (n, of, quit) => `je ${n} von ${of} ${of === 1 ? 'Tag' : 'Tagen'}${quit ? ' ohne Rückfall' : ''}`,
+  times: () => 'Mal',
+  startsIn: (n) => (n === 1 ? 'beginnt morgen' : `beginnt in ${n} Tagen`),
+  daysLeft: (n) => (n === 1 ? 'letzter Tag' : `noch ${n} Tage`),
+  yourPart: (amount) => `Dein Beitrag: ${amount}`,
+  yourDays: 'Deine Tage',
+  contributors: (n) =>
+    n === 0
+      ? 'Noch hat niemand etwas beigetragen'
+      : n === 1
+        ? '1 Person hat beigetragen'
+        : `${n} Personen haben beigetragen`,
+  reachedTarget: 'Geschafft',
+  reachedTogether: 'Gemeinsam geschafft',
+  madeIt: (n, of) =>
+    n === of ? 'Alle haben es geschafft' : `${n} von ${of} ${n === 1 ? 'hat' : 'haben'} es geschafft`,
+  notReached: 'Diesmal nicht erreicht',
+  joinChallenge: 'Tritt der Gewohnheit bei, um mitzumachen.',
+  endedChallenges: (n) => `Beendet (${n})`,
   groupHabits: 'Gemeinsame Gewohnheiten',
   groupHabitsText: 'Alle, die mitmachen, verfolgen dieselbe Gewohnheit.',
   noGroupHabits: 'Noch keine gemeinsamen Gewohnheiten.',
@@ -483,6 +521,8 @@ export const de: Messages = {
   file_too_large: 'Das ist zu viel auf einmal. Wähle weniger Gewohnheiten aus.',
   too_many_habits: 'Du hast das Limit von 200 Gewohnheiten erreicht. Lösche zuerst archivierte.',
   too_many_breaks: 'Du hast das Limit von 200 Pausen erreicht. Lösche zuerst alte.',
+  too_many_challenges:
+    'Diese Gruppe hat das Limit von 20 gleichzeitigen Zielen und Challenges erreicht. Lösche zuerst eins.',
   too_many_comments: 'Dieser Eintrag hat das Limit von 500 Kommentaren erreicht.',
   too_many_photos: 'Du hast das Limit von 5000 Fotos erreicht. Entferne zuerst alte.',
   too_many_attempts: 'Zu viele Versuche. Versuche es in 15 Minuten wieder.',

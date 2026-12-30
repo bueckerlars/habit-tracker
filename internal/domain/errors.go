@@ -49,16 +49,17 @@ var (
 
 	ErrPush = Error{KindUnavailable, "push_failed"}
 
-	ErrTooManyHabits    = Error{KindConflict, "too_many_habits"}
-	ErrTooManyBreaks    = Error{KindConflict, "too_many_breaks"}
-	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
-	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
-	ErrChangeTooOld     = Error{KindInvalid, "change_too_old"}
-	ErrEntryInUse       = Error{KindConflict, "entry_in_use"}
-	ErrTooManyComments  = Error{KindConflict, "too_many_comments"}
-	ErrTooManyPhotos    = Error{KindConflict, "too_many_photos"}
-	ErrOwnerCannotLeave = Error{KindConflict, "owner_cannot_leave"}
-	ErrCannotNudge      = Error{KindConflict, "cannot_nudge"}
+	ErrTooManyHabits     = Error{KindConflict, "too_many_habits"}
+	ErrTooManyBreaks     = Error{KindConflict, "too_many_breaks"}
+	ErrTooManyChallenges = Error{KindConflict, "too_many_challenges"}
+	ErrArchiveFirst      = Error{KindConflict, "archive_first"}
+	ErrBeforeJoining     = Error{KindInvalid, "before_joining"}
+	ErrChangeTooOld      = Error{KindInvalid, "change_too_old"}
+	ErrEntryInUse        = Error{KindConflict, "entry_in_use"}
+	ErrTooManyComments   = Error{KindConflict, "too_many_comments"}
+	ErrTooManyPhotos     = Error{KindConflict, "too_many_photos"}
+	ErrOwnerCannotLeave  = Error{KindConflict, "owner_cannot_leave"}
+	ErrCannotNudge       = Error{KindConflict, "cannot_nudge"}
 
 	ErrInvalidFile  = Error{KindInvalid, "invalid_file"}
 	ErrNewerFile    = Error{KindInvalid, "newer_file"}

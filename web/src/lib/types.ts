@@ -225,9 +225,28 @@ export interface PreviousHabit {
   /** The unit is another one, or the group habit had another schedule or target on some of these days. */
   differs: boolean
 }
+export type GroupHabit = Habit & { participants: MemberProgress[]; previous: PreviousHabit[] }
+/** A shared goal (together) or a challenge (everyone) about a group habit. */
+export interface Challenge extends DayRange {
+  id: number
+  habit_id: number
+  kind: 'together' | 'everyone'
+  /** Empty = that of the habit. */
+  name: string
+  /** Together: the sum of all counts, everyone: days per person. */
+  target: number
+  /** Like the next two only of a shared goal. */
+  sum: number
+  own: number
+  contributors: number
+  /** Only of a challenge that has started, in the order of the members. */
+  people: { user: Member; days: number }[]
+}
 export interface GroupDetail extends Omit<Group, 'member_count'> {
   members: Member[]
-  habits: (Habit & { participants: MemberProgress[]; previous: PreviousHabit[] })[]
+  habits: GroupHabit[]
   shared: MemberProgress[]
+  /** Running, upcoming, then the latest that have ended. */
+  challenges: Challenge[]
   join_token?: string
 }
