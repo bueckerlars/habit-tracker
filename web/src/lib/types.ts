@@ -50,6 +50,8 @@ export interface Progress extends Habit {
   shares: number[]
   /** Address of the photo of today's entry or empty. */
   photo: string
+  /** Private text per day, only in the full history of my own habit and only if there are any. */
+  notes?: Record<string, string>
 }
 
 export interface Member {

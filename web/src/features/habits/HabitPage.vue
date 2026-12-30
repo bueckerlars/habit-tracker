@@ -16,6 +16,7 @@ import CheckControl from './CheckControl.vue'
 import DayDialog from './DayDialog.vue'
 import EntryDialog from './EntryDialog.vue'
 import HabitMenu from './HabitMenu.vue'
+import NoteList from './NoteList.vue'
 import YearGrid from './YearGrid.vue'
 import { scheduleText, streakText } from './format'
 
@@ -106,6 +107,7 @@ const backButton = useTemplateRef('backButton')
         </div>
         <YearGrid
           :days="habit.days"
+          :notes="habit.notes"
           :color="habit.color"
           :year="period === 'rolling' ? undefined : Number(period)"
           :interactive="editable ? 'all' : 'entries'"
@@ -128,6 +130,7 @@ const backButton = useTemplateRef('backButton')
         </div>
       </CardContent>
     </Card>
+    <NoteList v-if="habit.notes" :notes="habit.notes" @select="day = $event" />
     <EntryDialog
       v-if="!editable"
       v-model:day="day"

@@ -33,6 +33,12 @@ defineEmits<{ changed: [] }>()
         />
       </div>
       <p>{{ habit.days[day ?? ''] ? `${t('count')}: ${habit.days[day!]!.count}` : t('nothing') }}</p>
+      <div v-if="habit.notes?.[day ?? '']" class="grid gap-1">
+        <h3 class="text-sm font-medium">
+          {{ t('note') }} <span class="font-normal text-muted-foreground">({{ t('noteHint') }})</span>
+        </h3>
+        <p class="text-sm wrap-break-word whitespace-pre-line">{{ habit.notes[day!] }}</p>
+      </div>
       <EntryDetails
         v-if="day && habit.days[day]"
         class="border-t pt-4"

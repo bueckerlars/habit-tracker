@@ -59,6 +59,15 @@ func setDay(c *request) (any, error) {
 	return toProgress(p), err
 }
 
+func setNote(c *request) (any, error) {
+	in, err := decode[struct{ Text string }](c)
+	if err != nil {
+		return nil, err
+	}
+	p, err := c.app.SetNote(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Text)
+	return toProgress(p), err
+}
+
 func orderHabits(c *request) (any, error) {
 	in, err := decode[struct{ IDs []int64 }](c)
 	if err != nil {

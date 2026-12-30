@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
@@ -20,6 +21,7 @@ const emit = defineEmits<{ updated: [habit: Progress] }>()
 
 const full = ref<Progress>() // the list only knows the last year, but any day can be picked here
 const count = ref(0)
+const note = ref('')
 const confirming = ref(false)
 
 watch(day, async (value, old) => {
@@ -28,6 +30,7 @@ watch(day, async (value, old) => {
     full.value = await api<Progress>('GET', `/habits/${props.habit.id}`)
   }
   count.value = full.value?.days[day.value ?? '']?.count ?? 0
+  note.value = full.value?.notes?.[day.value ?? ''] ?? ''
 })
 
 async function refresh() {
@@ -35,14 +38,24 @@ async function refresh() {
 }
 
 async function save(discard: boolean) {
-  const body = { count: Number(count.value), discard }
+  // Closing the dialog during a request resets these.
+  const path = `/habits/${props.habit.id}/days/${day.value}`
+  const text = note.value
+  const noteChanged = text !== (full.value?.notes?.[day.value ?? ''] ?? '')
+  let updated: Progress
   try {
-    emit('updated', await api<Progress>('PUT', `/habits/${props.habit.id}/days/${day.value}`, body))
-    day.value = undefined
+    updated = await api<Progress>('PUT', path, { count: Number(count.value), discard })
   } catch (error) {
     if (!(error instanceof ApiError) || error.message !== 'entry_in_use') throw error
     confirming.value = true
+    return
   }
+  try {
+    if (noteChanged) updated = await api<Progress>('PUT', `${path}/note`, { text })
+  } finally {
+    emit('updated', updated) // the count is saved even if the note is not
+  }
+  day.value = undefined
 }
 </script>
 
@@ -97,9 +110,15 @@ async function save(discard: boolean) {
               @click="count++"
               ><Plus
             /></Button>
-            <Button type="submit" :disabled="!full">{{ t('save') }}</Button>
           </div>
         </div>
+        <div class="grid gap-2">
+          <Label for="note"
+            >{{ t('note') }} <span class="font-normal text-muted-foreground">({{ t('noteHint') }})</span></Label
+          >
+          <Textarea id="note" v-model="note" :disabled="!full" maxlength="1000" rows="2" />
+        </div>
+        <Button type="submit" class="sm:justify-self-end" :disabled="!full">{{ t('save') }}</Button>
       </form>
       <EntryDetails
         v-if="day && full?.days[day]"

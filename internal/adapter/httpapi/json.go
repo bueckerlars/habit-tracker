@@ -69,7 +69,8 @@ type progressJSON struct {
 	Days      map[string]dayJSON `json:"days"`
 	FirstDay  string             `json:"first_day"`
 	Shares    []int64            `json:"shares"`
-	Photo     string             `json:"photo"` // of today's entry, address or empty
+	Photo     string             `json:"photo"`           // of today's entry, address or empty
+	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
 }
 
 type groupJSON struct {
@@ -211,6 +212,7 @@ func toProgress(p app.Progress) progressJSON {
 		Days: days, FirstDay: p.FirstDay,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
+		Notes:  p.Notes,
 	}
 }
 

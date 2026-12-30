@@ -92,7 +92,10 @@ type Habits interface {
 
 	Entries(habitID, userID int64) (map[string]int, error)       // count per day
 	SetEntry(habitID, userID int64, day string, count int) error // 0 removes it
-	// MoveEntries keeps everything attached to the entries.
+	// Notes returns private texts per day. Only their author may get them.
+	Notes(habitID, userID int64) (map[string]string, error)
+	SetNote(habitID, userID int64, day, text string) error // an empty text removes it
+	// MoveEntries keeps everything attached to the entries and takes the notes along.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
 	Shares(habitID int64) (groupIDs []int64, err error)

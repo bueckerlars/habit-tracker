@@ -124,6 +124,47 @@ test('editing an old day shows its real count', async ({ page }) => {
   await expect(page.getByLabel('Count')).toHaveValue('6')
 })
 
+test('notes are saved with the count, but need no entry', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  for (let i = 1; i <= 10; i++)
+    await api(page, 'PUT', `/habits/${id}/days/${day(i)}/note`, { text: `Note from ${i} days ago` })
+  await page.reload()
+  const dialog = page.getByRole('dialog')
+
+  // only a note
+  await page.locator(`[data-day="${day(0)}"]`).click()
+  await dialog.getByLabel('Note').fill('Knee hurts')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  expect((await api(page, 'GET', `/habits/${id}`)).days).toEqual({})
+
+  // both, then without the entry
+  await page.goto(`/habits/${id}`)
+  for (const [button, opacity] of [
+    ['Add one', '1'],
+    ['Remove one', '0'],
+  ] as const) {
+    // prettier-ignore
+    await page.getByRole('button', { name: 'Today Knee hurts' }).click()
+    await expect(dialog.getByLabel('Note')).toHaveValue('Knee hurts')
+    await dialog.getByRole('button', { name: button }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', opacity)
+  }
+
+  await expect(page.getByText('Note from 9 days ago')).toBeVisible()
+  await expect(page.getByText('Note from 10 days ago')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show all 11 notes' }).click()
+  await expect(page.getByText('Note from 10 days ago')).toBeVisible()
+
+  await api(page, 'POST', `/habits/${id}/archive`)
+  await page.reload()
+  await page.getByRole('button', { name: 'Today Knee hurts' }).click()
+  await expect(dialog.getByText('Knee hurts')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
+})
+
 test('the grid starts at today', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Run'))
   await page.reload()

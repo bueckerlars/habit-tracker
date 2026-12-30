@@ -50,6 +50,15 @@ func (c *Comment) Normalize() error {
 	return nil
 }
 
+// NormalizeNote trims and validates a private note. An empty one is valid and means no note.
+func NormalizeNote(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if utf8.RuneCountInString(text) > 1000 {
+		return "", ErrInvalid
+	}
+	return text, nil
+}
+
 // Limits so that nobody fills the disk or slows down the pages of others.
 const (
 	MaxComments = 500  // per entry

@@ -20,9 +20,10 @@ type HabitView struct {
 type Progress struct {
 	HabitView
 	streak.Stats
-	FirstDay string       // first day that can be logged; empty for personal habits
-	Shares   []int64      // groups, only for the actor's own habits
-	Photo    domain.Photo // of today's entry
+	FirstDay string            // first day that can be logged; empty for personal habits
+	Shares   []int64           // groups, only for the actor's own habits
+	Photo    domain.Photo      // of today's entry
+	Notes    map[string]string // private texts per day, only for the actor's own full history
 }
 
 // viewHabit returns a habit the actor may see as participant or group member,
@@ -108,7 +109,11 @@ func ownProgress(tx Tx, actor Actor, id int64, full bool) (Progress, error) {
 	if err != nil {
 		return Progress{}, err
 	}
-	return loadProgress(tx, actor, v, actor.UserID, full)
+	p, err := loadProgress(tx, actor, v, actor.UserID, full)
+	if err == nil && full {
+		p.Notes, err = tx.Notes(v.ID, actor.UserID) // not in loadProgress, which also serves other people
+	}
+	return p, err
 }
 
 // Habit returns the actor's own progress with its full history.
@@ -277,6 +282,36 @@ func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, cou
 			}
 		}
 		if err = tx.SetEntry(v.ID, actor.UserID, day, count); err != nil {
+			return
+		}
+		return ownProgress(tx, actor, v.ID, true)
+	})
+}
+
+// SetNote saves the actor's private note for a day, with or without an entry. An
+// empty text deletes it, which is allowed even on archived habits.
+func (a *App) SetNote(ctx context.Context, actor Actor, id int64, day, text string) (Progress, error) {
+	return query(ctx, a, func(tx Tx) (p Progress, err error) {
+		if text, err = domain.NormalizeNote(text); err != nil {
+			return
+		}
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return
+		}
+		if !v.Joined {
+			return p, domain.ErrForbidden
+		}
+		if text != "" {
+			participant, err := tx.Participant(v.ID, actor.UserID)
+			if err != nil {
+				return p, err
+			}
+			if err := v.CheckEntry(participant, day, actor.Today, 0); err != nil {
+				return p, err
+			}
+		}
+		if err = tx.SetNote(v.ID, actor.UserID, day, text); err != nil {
 			return
 		}
 		return ownProgress(tx, actor, v.ID, true)

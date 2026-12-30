@@ -7,6 +7,8 @@ import type { Days } from '@/lib/types'
 const props = defineProps<{
   days: Days
   color: string
+  /** Text per day, the tooltip mentions that there is one. */
+  notes?: Record<string, string>
   /** Calendar year; without it the grid ends today. */
   year?: number
   /** Length of the rolling view; short grids keep their natural size. */
@@ -137,6 +139,7 @@ function onClick(event: MouseEvent) {
       >
         <b class="font-medium">{{ days[hover.day]?.count ? `${days[hover.day]!.count}×` : t('nothing') }}</b>
         · {{ formatDay(hover.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}
+        <template v-if="notes?.[hover.day]"> · {{ t('note') }}</template>
       </div>
     </Teleport>
   </div>
