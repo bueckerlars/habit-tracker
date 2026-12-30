@@ -26,7 +26,7 @@ import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
-import { t } from '@/lib/i18n'
+import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { GroupDetail } from '@/lib/types'
 import ChallengeSection from './ChallengeSection.vue'
@@ -54,6 +54,9 @@ async function load() {
   group.value = await api<GroupDetail>('GET', path)
 }
 watch([today, outdated], load, { immediate: true })
+watch([group, locale], () => {
+  if (group.value) document.title = `${group.value.name} · Habit Tracker`
+})
 
 async function change(method: string, action: string, body?: unknown) {
   await api(method, path + action, body)

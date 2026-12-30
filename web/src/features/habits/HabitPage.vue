@@ -11,7 +11,7 @@ import { api } from '@/lib/api'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { updateCopy } from '@/lib/copies'
-import { t } from '@/lib/i18n'
+import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { MemberProgress, Progress } from '@/lib/types'
 import CheckControl from './CheckControl.vue'
@@ -55,6 +55,9 @@ watch(
 )
 watch(habit, (h) => {
   if (h && !params.user) void updateCopy(h)
+})
+watch([habit, locale], () => {
+  if (habit.value) document.title = `${habit.value.name} · Habit Tracker`
 })
 onMounted(async () => {
   await load()

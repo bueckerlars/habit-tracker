@@ -1,3 +1,4 @@
+import { watch } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import AuthPage from './features/account/AuthPage.vue'
 import SettingsPage from './features/account/SettingsPage.vue'
@@ -11,6 +12,7 @@ import StatsPage from './features/habits/StatsPage.vue'
 import TodayPage from './features/habits/TodayPage.vue'
 import NotificationsPage from './features/groups/NotificationsPage.vue'
 import ReviewPage from './features/review/ReviewPage.vue'
+import { locale, t } from './lib/i18n'
 import { localPath } from './lib/next'
 import { session } from './lib/session'
 
@@ -48,4 +50,33 @@ router.beforeEach((to) => {
   if (user?.welcomed && to.path === '/welcome') return '/'
   // Not from /reset: its token must stay out of the query, which is sent to the server.
   if (user && !user.welcomed && !to.meta.public && to.path !== '/welcome') return { path: '/welcome', query }
+})
+
+const pageTitle = (path: string) => {
+  if (path === '/') return t('today')
+  if (path === '/archive') return t('archive')
+  if (path === '/stats') return t('stats')
+  if (path.startsWith('/review/')) return t('stats')
+  if (path === '/feed') return t('feed')
+  if (path === '/notifications') return t('news')
+  if (path === '/groups' || path.startsWith('/groups/')) return t('groups')
+  if (path.startsWith('/settings') || path === '/admin') return t('settings')
+  if (path === '/login') return t('loginTitle')
+  if (path === '/register') return t('register')
+  if (path === '/reset') return t('resetTitle')
+  if (path === '/welcome') return t('setupTitle')
+  return ''
+}
+
+function syncTitle() {
+  const title = pageTitle(router.currentRoute.value.path)
+  document.title = title ? `${title} · Habit Tracker` : 'Habit Tracker'
+}
+
+router.afterEach(syncTitle)
+watch(locale, () => {
+  const path = router.currentRoute.value.path
+  // Habit and group pages set the title from the loaded name.
+  if (/^\/habits\//.test(path) || /^\/groups\/[^/]+/.test(path)) return
+  syncTitle()
 })
