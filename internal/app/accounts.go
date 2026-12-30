@@ -151,7 +151,9 @@ func (a *App) Authenticate(ctx context.Context, s Session) (domain.User, error) 
 		return u, err
 	}
 	// Also lists sessions from before there was a list.
-	if err := a.SaveSession(ctx, s); errors.Is(err, domain.ErrLoginRequired) {
+	short, cancel := context.WithTimeout(ctx, 500*time.Millisecond) // an import or a slow disk must not hold up reading
+	defer cancel()
+	if err := a.SaveSession(short, s); errors.Is(err, domain.ErrLoginRequired) {
 		return domain.User{}, err
 	} else if err != nil {
 		slog.Warn("cannot note the use of a session", "error", err) // no reason to refuse the request

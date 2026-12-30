@@ -129,12 +129,27 @@ func TestLoggingOutDevices(t *testing.T) {
 	for i := range domain.MaxDevices {
 		start(admin, fmt.Sprint("script", i), u.TokenVersion, 24*time.Hour)
 	}
-	if ids := listed(t, core, first); len(ids) != domain.MaxDevices || slices.Contains(ids, "first") {
+	if ids := listed(t, core, first); len(ids) != domain.MaxDevices {
 		t.Errorf("%d listed", len(ids))
 	}
 	_, err = core.Authenticate(t.Context(), first)
 	expect(t, err, nil)
 	if ids := listed(t, core, first); len(ids) != domain.MaxDevices || ids[0] != "first" {
 		t.Errorf("%d listed, first is %s", len(ids), ids[0])
+	}
+}
+
+func TestOnlySomeSessionsAreListed(t *testing.T) {
+	core, _ := newApp(t)
+	actor := register(t, core, "admin")
+	sessions := make([]app.Session, domain.MaxDevices+5)
+	for i := range sessions {
+		sessions[i] = app.Session{ID: fmt.Sprint(i), UserID: actor.UserID, TokenVersion: 1, ExpiresAt: time.Date(2027, 1, 30, 0, 0, 0, 0, time.UTC)}
+		expect(t, core.SaveSession(t.Context(), sessions[i]), nil)
+	}
+	devices, err := core.Devices(t.Context(), sessions[0])
+	expect(t, err, nil)
+	if len(devices) != domain.MaxDevices || devices[0].SessionID != "0" {
+		t.Errorf("%d devices, first %+v", len(devices), devices[0])
 	}
 }

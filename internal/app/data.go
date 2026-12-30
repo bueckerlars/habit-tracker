@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"time"
 
 	"habit-tracker/internal/domain"
 	"habit-tracker/internal/domain/streak"
@@ -39,6 +40,14 @@ func habitsWithArchive(tx Tx, userID int64) ([]domain.Habit, error) {
 	}
 	archived, err := tx.HabitsOf(userID, true)
 	return append(active, archived...), err
+}
+
+// Transfer runs work that holds someone's whole history in memory. Only one runs at a time.
+func (a *App) Transfer(ctx context.Context, work func() error) (err error) {
+	if busy := a.transfers.do(ctx, func() { err = work() }); busy != nil {
+		return busy
+	}
+	return
 }
 
 // Export returns the actor's own data, without anything that others wrote.
@@ -108,14 +117,17 @@ func (a *App) OwnPhotos(ctx context.Context, actor Actor) ([]OwnPhoto, error) {
 }
 
 // Import adds habits as new personal ones after the existing ones: all of them or
-// none. Breaks for all habits are added unless the same one exists.
+// none. Breaks for all habits are added unless one with the same start exists: it may
+// have been ended since the export.
 func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
+	// The file can come from a place where it is already tomorrow.
+	latest := a.now().UTC().Add(14 * time.Hour).Format(streak.DayFormat)
 	// Checked before the transaction, which keeps others from writing.
 	if len(data.Habits) == 0 {
 		return domain.ErrInvalidFile
 	}
 	for i := range data.Habits {
-		if data.Habits[i].normalize(actor.Today) != nil {
+		if data.Habits[i].normalize(actor.Today, latest) != nil {
 			return domain.ErrInvalidFile
 		}
 	}
@@ -132,7 +144,7 @@ func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
 			return err
 		}
 		addBreak := func(habitID int64, p streak.Pause) error {
-			if habitID == 0 && slices.ContainsFunc(breaks, func(b domain.Break) bool { return b.HabitID == 0 && b.Pause == p }) {
+			if habitID == 0 && slices.ContainsFunc(breaks, func(b domain.Break) bool { return b.HabitID == 0 && b.Start == p.Start }) {
 				return nil
 			}
 			until := ""
@@ -197,9 +209,9 @@ func importHabit(tx Tx, p domain.Participant, d HabitData) (id int64, err error)
 
 // normalize validates a habit from outside and turns it into a personal one.
 // Breaks are checked when they are added.
-func (d *HabitData) normalize(today string) error {
+func (d *HabitData) normalize(today, latest string) error {
 	d.Group = nil
-	logged := func(day string) bool { return streak.ValidDay(day) && day >= domain.FirstDay && day <= today }
+	logged := func(day string) bool { return streak.ValidDay(day) && day >= domain.FirstDay && day <= latest }
 
 	if len(d.Rules) == 0 || len(d.Rules) > domain.MaxRules || len(d.Pauses) > domain.MaxPauses {
 		return domain.ErrInvalid

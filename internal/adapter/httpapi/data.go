@@ -171,23 +171,36 @@ func (c *request) download(suffix, contentType string, write func(io.Writer) err
 	return download{"habit-tracker-" + c.actor.Today + suffix, contentType, write}
 }
 
-func exportJSON(c *request) (any, error) {
+// exportAs prepares the whole file, so that a slow client does not keep others waiting for their turn.
+func (c *request) exportAs(suffix, contentType string, write func(io.Writer, app.Data) error) (any, error) {
 	c.extendDeadline()
-	data, err := c.app.Export(c.r.Context(), c.actor)
-	return c.download(".json", "application/json", func(w io.Writer) error {
+	var file bytes.Buffer
+	err := c.app.Transfer(c.r.Context(), func() error {
+		data, err := c.app.Export(c.r.Context(), c.actor)
+		if err != nil {
+			return err
+		}
+		return write(&file, data)
+	})
+	return c.download(suffix, contentType, func(w io.Writer) error {
+		_, err := file.WriteTo(w)
+		return err
+	}), err
+}
+
+func exportJSON(c *request) (any, error) {
+	return c.exportAs(".json", "application/json", func(w io.Writer, data app.Data) error {
 		e := json.NewEncoder(w)
 		e.SetEscapeHTML(false)
 		return e.Encode(fileJSON{
 			Format: fileFormat, Version: fileVersion, ExportedOn: c.actor.Today,
 			Breaks: mapAll(data.Breaks, toFileRange), Habits: mapAll(data.Habits, toFileHabit),
 		})
-	}), err
+	})
 }
 
 func exportCSV(c *request) (any, error) {
-	c.extendDeadline()
-	data, err := c.app.Export(c.r.Context(), c.actor)
-	return c.download(".csv", "text/csv; charset=utf-8", func(w io.Writer) error { return writeCSV(w, data.Habits) }), err
+	return c.exportAs(".csv", "text/csv; charset=utf-8", func(w io.Writer, data app.Data) error { return writeCSV(w, data.Habits) })
 }
 
 // writeCSV writes a line for each day with an entry or a note.
@@ -212,12 +225,19 @@ func writeCSV(w io.Writer, habits []app.HabitData) error {
 	return out.Error()
 }
 
-// plainCell keeps spreadsheets from running a text as a formula.
+// plainCell keeps spreadsheets from running a text as a formula. Some split
+// cells at a semicolon or a tab as well, so what follows those counts as a start.
 func plainCell(text string) string {
-	if text != "" && strings.ContainsRune("=+-@\t\r", rune(text[0])) {
-		return "'" + text
+	var out strings.Builder
+	start := true
+	for _, r := range text {
+		if start && strings.ContainsRune("=+-@\t\r", r) {
+			out.WriteByte('\'')
+		}
+		out.WriteRune(r)
+		start = strings.ContainsRune(";,\t\r\n", r)
 	}
-	return text
+	return out.String()
 }
 
 func exportPhotos(c *request) (any, error) {
@@ -265,18 +285,25 @@ const maxImportBody = 32 << 20
 // importFile takes an exported file that the browser reduced to the chosen habits.
 func importFile(c *request) (any, error) {
 	c.extendDeadline()
-	var in fileJSON
-	if err := json.NewDecoder(c.r.Body).Decode(&in); err != nil {
-		if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
-			return nil, domain.ErrFileTooLarge
-		}
+	body, err := io.ReadAll(c.r.Body) // before it is our turn, because uploads can be slow
+	if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
+		return nil, domain.ErrFileTooLarge
+	} else if err != nil {
 		return nil, domain.ErrInvalidFile
+	}
+	return nil, c.app.Transfer(c.r.Context(), func() error { return c.importData(body) })
+}
+
+func (c *request) importData(body []byte) error {
+	var in fileJSON
+	if json.Unmarshal(body, &in) != nil {
+		return domain.ErrInvalidFile
 	}
 	if in.Format != fileFormat || in.Version < 1 {
-		return nil, domain.ErrInvalidFile
+		return domain.ErrInvalidFile
 	}
 	if in.Version > fileVersion {
-		return nil, domain.ErrNewerFile
+		return domain.ErrNewerFile
 	}
-	return nil, c.app.Import(c.r.Context(), c.actor, app.Data{Breaks: mapAll(in.Breaks, fileRange.pause), Habits: mapAll(in.Habits, fileHabit.data)})
+	return c.app.Import(c.r.Context(), c.actor, app.Data{Breaks: mapAll(in.Breaks, fileRange.pause), Habits: mapAll(in.Habits, fileHabit.data)})
 }

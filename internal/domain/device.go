@@ -1,7 +1,6 @@
 package domain
 
-// MaxDevices is how many devices are listed per user. Others stay logged in
-// and return to the list when they are used.
+// MaxDevices is how many devices are listed per user. Others stay logged in.
 const MaxDevices = 100
 
 // Device is where a user is logged in.

@@ -103,23 +103,23 @@ func TestImportRejectsBrokenData(t *testing.T) {
 		"unknown schedule":      func(d *app.HabitData) { d.Rules[0].Kind = "hourly" },
 		"bad earlier rule":      func(d *app.HabitData) { d.Rules[0].Target = 0 },
 		"rules on the same day": func(d *app.HabitData) { d.Rules[0].From, d.Rules[1].From = "", domain.FirstDay },
-		"rule in the future":    func(d *app.HabitData) { d.Rules[1].From = "2026-12-31" },
+		"rule in the future":    func(d *app.HabitData) { d.Rules[1].From = "2027-01-01" },
 		"too many rules":        func(d *app.HabitData) { d.Rules = make([]streak.Rule, domain.MaxRules+1) },
 		"too many pauses":       func(d *app.HabitData) { d.Pauses = make([]streak.Pause, domain.MaxPauses+1) },
-		"pause in the future":   func(d *app.HabitData) { d.Pauses = pause("2026-12-31", "") },
+		"pause in the future":   func(d *app.HabitData) { d.Pauses = pause("2027-01-01", "") },
 		"pause without a day":   func(d *app.HabitData) { d.Pauses = pause("", "") },
 		"pause twice": func(d *app.HabitData) {
 			d.Pauses = append(pause("2026-12-01", "2026-12-02"), pause("2026-12-01", "")...)
 		},
 		"break backwards":      func(d *app.HabitData) { d.Breaks = pause("2026-12-02", "2026-12-01") },
-		"joined in the future": func(d *app.HabitData) { d.JoinedOn = "2026-12-31" },
-		"future entry":         func(d *app.HabitData) { d.Entries = map[string]int{"2026-12-31": 1} },
+		"joined in the future": func(d *app.HabitData) { d.JoinedOn = "2027-01-01" },
+		"future entry":         func(d *app.HabitData) { d.Entries = map[string]int{"2027-01-01": 1} },
 		"ancient entry":        func(d *app.HabitData) { d.Entries = map[string]int{"1999-12-31": 1} },
 		"no date":              func(d *app.HabitData) { d.Entries = map[string]int{"2026-02-30": 1} },
 		"empty entry":          func(d *app.HabitData) { d.Entries = map[string]int{"2026-12-30": 0} },
 		"huge entry":           func(d *app.HabitData) { d.Entries = map[string]int{"2026-12-30": domain.MaxCount + 1} },
 		"long note":            func(d *app.HabitData) { d.Notes = map[string]string{"2026-12-30": strings.Repeat("ü", 1001)} },
-		"note in the future":   func(d *app.HabitData) { d.Notes = map[string]string{"2026-12-31": "x"} },
+		"note in the future":   func(d *app.HabitData) { d.Notes = map[string]string{"2027-01-01": "x"} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			// The habit before it is fine and must not stay either.
@@ -166,5 +166,23 @@ func TestImportFixesTheArchive(t *testing.T) {
 	}
 	if p := data.Habits[1].Pauses; !slices.Equal(p, []streak.Pause{{Start: "2026-12-30"}}) {
 		t.Errorf("archived: %v", p)
+	}
+}
+
+func TestImportOfAnOlderFile(t *testing.T) {
+	core, _ := newApp(t)
+	actor := register(t, core, "admin")
+	create(t, core, actor, "Run")
+	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-01", ""), nil)
+	data := export(t, core, actor)
+	expect(t, core.EndBreak(t.Context(), actor, breaksOf(t, core, actor)[0].ID), nil)
+	data.Habits[0].Entries = map[string]int{"2026-12-31": 1} // logged where it is already tomorrow
+	expect(t, core.Import(t.Context(), actor, data), nil)
+	habits, err := core.Habits(t.Context(), actor, false)
+	expect(t, err, nil)
+	for _, h := range habits {
+		if h.Paused || !h.Due {
+			t.Errorf("a break that is over came back: %+v", h.Stats)
+		}
 	}
 }

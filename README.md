@@ -93,13 +93,13 @@ The app refuses to start with an invalid value and names each one. Registration 
 
 **Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 
-**Backup:** set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. The newest 7 are kept. Other files in the folder are left alone.
+**Backup:** set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. The newest 7 are kept. Other files in the folder are left alone. Every installation needs a folder of its own.
 
 A backup on the same disk does not help when that disk fails. Mount a folder from another disk into the container, writable for user 1000, and use its path there, or copy the backups elsewhere regularly. They contain password hashes and the key that signs sessions, so keep them private.
 
 To back up by hand, stop the app and copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
 
-To restore a backup, stop the app, delete `habits.db-wal` and `habits.db-shm` if they exist, replace `habits.db` with the backup, and start the app again. This discards everything since the backup. With Compose:
+To restore a backup, stop the app, delete `habits.db-wal` and `habits.db-shm` if they exist, replace `habits.db` with the backup, and start the app again. This discards everything since the backup, also logouts and new passwords: afterwards, use “Log out all others” in the settings if a device was lost, and repeat password changes. With Compose:
 
 ```sh
 docker compose stop

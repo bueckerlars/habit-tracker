@@ -12,6 +12,7 @@ import (
 const (
 	usedInterval = time.Hour // how exactly the last use is known
 	maxUserAgent = 300
+	keptSessions = 1000 // per user; one that is dropped writes itself back on its next request
 )
 
 // SaveSession lists a session among the devices of its user, or notes that it was used.
@@ -28,13 +29,16 @@ func (a *App) SaveSession(ctx context.Context, s Session) error {
 		if err := tx.SaveSession(s, a.now()); err != nil {
 			return err
 		}
-		return tx.TrimSessions(s.UserID, domain.MaxDevices)
+		return tx.TrimSessions(s.UserID, keptSessions)
 	})
 }
 
 // Devices returns where the user of a session is logged in, starting with that session.
 func (a *App) Devices(ctx context.Context, s Session) ([]domain.Device, error) {
-	return view(ctx, a, func(tx Tx) ([]domain.Device, error) { return tx.Devices(s.UserID, s.ID, a.now()) })
+	return view(ctx, a, func(tx Tx) ([]domain.Device, error) {
+		devices, err := tx.Devices(s.UserID, s.ID, a.now())
+		return devices[:min(len(devices), domain.MaxDevices)], err
+	})
 }
 
 func (a *App) LogoutDevice(ctx context.Context, s Session, id int64) error {
