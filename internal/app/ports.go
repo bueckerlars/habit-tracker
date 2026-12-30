@@ -83,6 +83,12 @@ type Habits interface {
 	Pauses(habitID int64) ([]streak.Pause, error) // oldest first
 	SavePause(habitID int64, p streak.Pause) error
 
+	Breaks(userID int64) ([]domain.Break, error) // latest first
+	AddBreak(userID int64, b domain.Break) error
+	DeleteBreak(id int64) error
+	MoveBreaks(fromHabitID, toHabitID, userID int64) error // only those for this one habit
+	RemoveBreaks(habitID, userID int64) error              // only those for this one habit
+
 	Participant(habitID, userID int64) (domain.Participant, error)
 	Participants(habitID int64) ([]domain.Participant, error)
 	SaveParticipant(habitID int64, p domain.Participant) error

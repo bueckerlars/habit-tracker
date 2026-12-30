@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { Archive, Plus } from '@lucide/vue'
+import { Archive, Pause, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { today } from '@/lib/clock'
 import { formatDay, t } from '@/lib/i18n'
-import type { Progress } from '@/lib/types'
+import type { Break, Progress } from '@/lib/types'
+import BreakDialog from './BreakDialog.vue'
 import HabitCard from './HabitCard.vue'
 import HabitDialog from './HabitDialog.vue'
+import { isRunning } from './format'
 
 const habits = ref<Progress[]>()
 const creating = ref(false)
+const pausing = ref(false)
+const allPaused = computed(() => !!habits.value?.length && habits.value.every((h) => h.paused))
 
 async function load() {
   habits.value = await api<Progress[]>('GET', '/habits')
@@ -28,6 +33,18 @@ const sections = computed(() => [
 function update(habit: Progress) {
   habits.value = habits.value?.map((h) => (h.id === habit.id ? habit : h))
 }
+
+/** Ends the break for all habits, or without one those of the single habits. */
+const [ending, endBreak] = useBusy(async () => {
+  const running = (await api<Break[]>('GET', '/breaks')).filter((b) => isRunning(b, today.value))
+  const forAll = running.filter((b) => !b.habit_id)
+  const listed = running.filter((b) => habits.value?.some((h) => h.id === b.habit_id))
+  try {
+    for (const b of forAll.length ? forAll : listed) await api('POST', `/breaks/${b.id}/end`)
+  } finally {
+    await load()
+  }
+})
 
 /** Swaps places with the neighbor in the same section. */
 async function move(section: Progress[], index: number, offset: number) {
@@ -47,8 +64,15 @@ async function move(section: Progress[], index: number, offset: number) {
         ><Archive /> <span class="max-sm:sr-only">{{ t('archive') }}</span></RouterLink
       ></Button
     >
+    <Button v-if="habits?.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
+      ><Pause /> <span class="max-sm:sr-only">{{ t('break') }}</span></Button
+    >
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
   </PageHeader>
+  <div v-if="allPaused" class="mb-6 flex items-center justify-between gap-3 rounded-xl border p-4">
+    <p>{{ t('allPaused') }}</p>
+    <Button variant="outline" :disabled="ending" @click="endBreak">{{ t('endBreak') }}</Button>
+  </div>
   <EmptyState v-if="habits && !habits.length" :title="t('noHabits')" :text="t('noHabitsText')">
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
   </EmptyState>
@@ -69,4 +93,5 @@ async function move(section: Progress[], index: number, offset: number) {
     </section>
   </template>
   <HabitDialog v-model:open="creating" @saved="load" />
+  <BreakDialog v-model:open="pausing" @changed="load" />
 </template>

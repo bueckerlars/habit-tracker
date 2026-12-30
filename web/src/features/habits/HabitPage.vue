@@ -55,7 +55,7 @@ const stats = computed(
       { label: t('currentStreak'), value: streakText(habit.value.rule, habit.value.current) },
       { label: t('longestStreak'), value: streakText(habit.value.rule, habit.value.longest) },
       { label: t('totalDays'), value: habit.value.total },
-      { label: t('rate'), value: `${habit.value.rate} %` },
+      { label: t('rate'), value: habit.value.rate < 0 ? '–' : `${habit.value.rate} %` },
     ],
 )
 const above = computed(() => (params.group ? `/groups/${params.group}` : habit.value?.archived ? '/archive' : '/'))
@@ -73,6 +73,7 @@ const backButton = useTemplateRef('backButton')
         <h1 class="text-2xl font-semibold tracking-tight wrap-break-word">{{ habit.name }}</h1>
         <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Badge v-if="username" variant="secondary">{{ username }}</Badge>
+          <Badge v-if="habit.paused" variant="secondary">{{ t('paused') }}</Badge>
           <Badge v-if="habit.archived" variant="secondary">{{ t('archive') }}</Badge>
           <Badge v-if="habit.group_name" variant="secondary">{{ habit.group_name }}</Badge>
           {{ scheduleText(habit.rule) }}
@@ -108,6 +109,7 @@ const backButton = useTemplateRef('backButton')
         <YearGrid
           :days="habit.days"
           :notes="habit.notes"
+          :breaks="habit.breaks"
           :color="habit.color"
           :year="period === 'rolling' ? undefined : Number(period)"
           :interactive="editable ? 'all' : 'entries'"
@@ -127,6 +129,10 @@ const backButton = useTemplateRef('backButton')
             :style="{ opacity: `${o}%` }"
           />
           {{ t('moreScale') }}
+          <template v-if="habit.breaks.length">
+            <span class="ml-3 size-3 rounded-[3px] border border-foreground/25" />
+            {{ t('paused') }}
+          </template>
         </div>
       </CardContent>
     </Card>

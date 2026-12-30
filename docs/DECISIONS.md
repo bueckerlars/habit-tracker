@@ -45,12 +45,17 @@ Agreed on 2026-12-30, before the first line of code.
 ### Breaks
 
 - A break is a range of days, for one habit or for all habits of a person, in the past or planned ahead. It can be open-ended and has no reason to fill in.
-- It never breaks a streak and does not lower the 30-day rate. Habits on a break are not due but can still be logged, and what is logged counts.
-- It belongs to a person: in group habits it only applies to whoever takes it. Everyone who sees the habit sees that it is paused.
+- It never breaks a streak and does not lower the 30-day rate. Habits on a break are not due but can still be logged, and what is logged counts. The rate shows a dash if nothing was expected.
+- A person can have up to 200 breaks.
+- It belongs to a person: in group habits it only applies to whoever takes it. Everyone who sees the habit sees that it is paused and which past days were, but no plans and no end date.
 
 ### Notes
 
 - One note of up to 1000 characters per habit and day, with or without an entry. Only its author ever sees it, also in groups and shared habits. It is not part of the entry, so removing the entry keeps it.
+
+### Templates
+
+- Ten ready habits to start from, in the guided start and when creating a habit. They only fill in the form.
 
 ### Today list
 

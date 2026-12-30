@@ -42,7 +42,8 @@ const day = ref<string>()
               <span class="flex items-center gap-1 text-foreground" :title="t('currentStreak')"
                 ><Flame class="size-3.5" /> {{ streakText(habit.rule, habit.current) }}</span
               >
-              <span>{{
+              <span v-if="habit.paused">{{ t('paused') }}</span>
+              <span v-else>{{
                 habit.rule.kind === 'weekly' && !habit.archived
                   ? t('thisWeek', habit.week_done, habit.rule.times)
                   : scheduleText(habit.rule)
@@ -71,6 +72,7 @@ const day = ref<string>()
       </div>
       <YearGrid
         :days="habit.days"
+        :breaks="habit.breaks"
         :color="habit.color"
         :interactive="habit.archived ? undefined : 'all'"
         @select="day = $event"

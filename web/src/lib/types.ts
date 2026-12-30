@@ -37,14 +37,31 @@ export interface Habit {
   joined: boolean
 }
 
+/** Both days are included. */
+export interface DayRange {
+  from: string
+  /** Empty = open-ended. */
+  until: string
+}
+export interface Break extends DayRange {
+  id: number
+  /** 0 = all habits. */
+  habit_id: number
+}
+
 export type Days = Record<string, { count: number; level: number }>
 
 export interface Progress extends Habit {
   current: number
   longest: number
   total: number
+  /** -1 if nothing was expected in the last 30 days. */
   rate: number
   due: boolean
+  /** On a break today. */
+  paused: boolean
+  /** Up to today. */
+  breaks: DayRange[]
   week_done: number
   done_today: boolean
   days: Days

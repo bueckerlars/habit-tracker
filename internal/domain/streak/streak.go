@@ -15,6 +15,12 @@ func ValidDay(d string) bool {
 	return err == nil
 }
 
+// AddDays returns the day n days after a valid day d.
+func AddDays(d string, n int) string {
+	t, _ := time.Parse(DayFormat, d)
+	return t.AddDate(0, 0, n).Format(DayFormat)
+}
+
 // Rule is a schedule and target in force from a given day.
 type Rule struct {
 	From     string
@@ -48,6 +54,9 @@ func Change(rules []Rule, next Rule, day string) []Rule {
 // Pause covers [Start, End); an empty End means it is still running.
 type Pause struct{ Start, End string }
 
+// Covers reports whether day d lies in the pause.
+func (p Pause) Covers(d string) bool { return d >= p.Start && (p.End == "" || d < p.End) }
+
 type Day struct {
 	Count int
 	Level int // 1-4, 4 = target reached
@@ -58,8 +67,9 @@ type Stats struct {
 	Current   int
 	Longest   int
 	Total     int
-	Rate      int // percent, last 30 days
+	Rate      int // percent, last 30 days; -1 if nothing was expected
 	Due       bool
+	Paused    bool // today lies in a pause
 	WeekDone  int
 	DoneToday bool
 	Days      map[string]Day
@@ -67,7 +77,7 @@ type Stats struct {
 
 func paused(pauses []Pause, d string) bool {
 	for _, p := range pauses {
-		if d >= p.Start && (p.End == "" || d < p.End) {
+		if p.Covers(d) {
 			return true
 		}
 	}
@@ -101,8 +111,9 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 
 	var weekDone, segmentDone int // segment = the part of the week under a weekly rule
 	var expected, achieved float64
-	var segmentExpected float64 // the segment's share of the weekly goal inside the 30 days
-	wholeWeek := false          // the week ran under one rule without pauses, so it can break the streak
+	// The segment's share of the weekly goal inside the 30 days, with and without paused days.
+	var segmentShare, segmentExpected float64
+	wholeWeek := false // the week ran under one rule without pauses, so it can break the streak
 	i := 0
 	var date []byte // reused, because a string for each day of many years would be slow
 	for d := first; !d.After(last); d = d.Add(24 * time.Hour) {
@@ -110,7 +121,7 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 		isToday := d.Equal(last)
 		weekday := (int(d.Weekday()) + 6) % 7
 		if weekday == 0 {
-			weekDone, segmentDone, segmentExpected, weekCounted, wholeWeek = 0, 0, 0, false, true
+			weekDone, segmentDone, segmentShare, segmentExpected, weekCounted, wholeWeek = 0, 0, 0, 0, false, true
 		}
 		for i+1 < len(rules) && rules[i+1].From <= string(date) {
 			i++
@@ -137,14 +148,17 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 			weekDone++
 		}
 
-		inWindow := !d.Before(windowStart) && !isPaused
+		inWindow := !d.Before(windowStart)
 		scheduled := r.Kind == "daily" || r.Kind == "weekdays" && r.Weekdays>>weekday&1 == 1
 		if r.Kind == "weekly" {
 			if done {
 				segmentDone++
 			}
 			if inWindow {
-				segmentExpected += float64(r.Times) / 7
+				segmentShare += float64(r.Times) / 7
+				if !isPaused {
+					segmentExpected += float64(r.Times) / 7
+				}
 			}
 			changesTomorrow := i+1 < len(rules) && rules[i+1].Kind != "weekly" &&
 				rules[i+1].From == d.AddDate(0, 0, 1).Format(DayFormat)
@@ -156,10 +170,11 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 					reset()
 				}
 				if met || !isToday { // an open week does not lower the rate
-					expected += segmentExpected
-					achieved += segmentExpected * min(1, float64(weekDone)/float64(r.Times))
+					got := segmentShare * min(1, float64(weekDone)/float64(r.Times))
+					achieved += got
+					expected += max(got, segmentExpected) // a pause lowers what is expected, never what was done
 				}
-				segmentDone, segmentExpected = 0, 0 // another weekly part can follow in the same week
+				segmentDone, segmentShare, segmentExpected = 0, 0, 0 // another weekly part can follow in the same week
 			}
 		} else if scheduled {
 			if done {
@@ -167,7 +182,7 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 			} else if !isToday && !isPaused {
 				reset()
 			}
-			if inWindow && (done || !isToday) {
+			if inWindow && (done || !isToday && !isPaused) {
 				expected++
 				if done {
 					achieved++
@@ -186,6 +201,8 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 				}
 				s.Due = before < r.Times
 			}
+			s.Paused = isPaused
+			s.Due = s.Due && !isPaused
 		}
 	}
 
@@ -193,6 +210,7 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 	if rules[i].Kind == "weekly" {
 		s.Current, s.Longest = runWeeks, bestWeeks
 	}
+	s.Rate = -1
 	if expected > 0 {
 		s.Rate = int(math.Round(100 * achieved / expected))
 	}

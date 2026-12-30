@@ -26,6 +26,8 @@ Self-hosted, for you and the people who keep you going.
 
 - 🟩 **Year grids** like GitHub's activity graph, one per habit, with shades for partial progress
 - 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past, and archiving pauses a streak.
+- 🏖️ **Breaks** for holidays and sick days, for one habit or all of them, also afterwards
+- 📝 **Private notes** for a day that only you can see
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, shrunk in the browser and without their location
@@ -160,7 +162,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [x] A feed with the photos from your groups
 - [x] Notifications about new reactions and comments
 - [x] Replies to comments and likes
-- [ ] 0.4: a guided start, templates, breaks for holidays and sick days, private notes
+- [x] A guided start, templates, breaks for holidays and sick days, private notes
 - [ ] 0.5: export and import, automatic backups, a list of your devices
 - [ ] 0.6: reminders by push notification, checking off while offline, nudges in groups
 - [ ] 0.7: habits to quit, units and steps, times of day and categories
