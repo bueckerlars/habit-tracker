@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"bytes"
+	"image/jpeg"
 	"slices"
 	"strings"
 	"time"
@@ -41,6 +43,26 @@ func (c *Comment) Normalize() error {
 	c.Text = strings.TrimSpace(c.Text)
 	if c.Text == "" || utf8.RuneCountInString(c.Text) > 500 {
 		return ErrInvalid
+	}
+	return nil
+}
+
+// MaxPhotoBytes is the size of the largest photo.
+const MaxPhotoBytes = 1 << 20
+
+const maxPhotoSide = 1600
+
+// Photo is the picture of an entry, without the image itself.
+type Photo struct {
+	Entry   EntryID
+	Version string // identifies the current image and is empty without one
+}
+
+// CheckPhoto accepts JPEG pictures of a limited size. The browser shrinks and converts them before.
+func CheckPhoto(image []byte) error {
+	config, err := jpeg.DecodeConfig(bytes.NewReader(image))
+	if err != nil || len(image) > MaxPhotoBytes || max(config.Width, config.Height) > maxPhotoSide {
+		return ErrInvalidImage
 	}
 	return nil
 }

@@ -48,6 +48,8 @@ export interface Progress extends Habit {
   days: Days
   first_day: string
   shares: number[]
+  /** Address of the photo of today's entry or empty. */
+  photo: string
 }
 
 export interface Member {
@@ -68,6 +70,8 @@ export interface Comment {
 }
 export interface Entry {
   count: number
+  /** Address or empty. */
+  photo: string
   reactions: Reaction[]
   comments: Comment[]
 }

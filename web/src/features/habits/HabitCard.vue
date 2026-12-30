@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { Flame, Share2, Users } from '@lucide/vue'
+import { Camera, Flame, Share2, Users } from '@lucide/vue'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Card, CardContent } from '@/components/ui/card'
+import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
+import { session } from '@/lib/session'
 import type { Progress } from '@/lib/types'
 import CheckControl from './CheckControl.vue'
 import DayDialog from './DayDialog.vue'
 import HabitMenu from './HabitMenu.vue'
+import PhotoButton from './PhotoButton.vue'
 import YearGrid from './YearGrid.vue'
 import { scheduleText, streakText } from './format'
 
@@ -66,6 +69,23 @@ const day = ref<string>()
         :interactive="habit.archived ? undefined : 'all'"
         @select="day = $event"
       />
+      <template v-if="habit.days[today] && !habit.archived">
+        <button
+          v-if="habit.photo"
+          type="button"
+          class="justify-self-start rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          @click="day = today"
+        >
+          <img :src="habit.photo" :alt="`${habit.name}: ${t('photo')}`" class="size-20 rounded-lg object-cover" />
+        </button>
+        <PhotoButton
+          v-else
+          :path="`/habits/${habit.id}/entries/${session.user!.id}/${today}`"
+          class="justify-self-start"
+          @changed="$emit('reload')"
+          ><Camera /> {{ t('addPhoto') }}</PhotoButton
+        >
+      </template>
       <DayDialog v-model:day="day" :habit="habit" @updated="$emit('updated', $event)" />
     </CardContent>
   </Card>

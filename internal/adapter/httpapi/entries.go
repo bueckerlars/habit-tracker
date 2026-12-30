@@ -1,6 +1,10 @@
 package httpapi
 
-import "habit-tracker/internal/domain"
+import (
+	"fmt"
+
+	"habit-tracker/internal/domain"
+)
 
 func (c *request) entryID() domain.EntryID {
 	return domain.EntryID{HabitID: c.pathID("id"), UserID: c.pathID("user"), Day: c.r.PathValue("day")}
@@ -32,4 +36,32 @@ func addComment(c *request) (any, error) {
 
 func deleteComment(c *request) (any, error) {
 	return nil, c.app.DeleteComment(c.r.Context(), c.actor, c.entryID(), c.pathID("comment"))
+}
+
+// maxPhotoBody fits the largest photo as base64 in JSON.
+const maxPhotoBody = domain.MaxPhotoBytes*4/3 + 1<<10
+
+// photoURL changes with the photo, so browsers can keep each one forever.
+func photoURL(p domain.Photo) string {
+	if p.Version == "" {
+		return ""
+	}
+	return fmt.Sprintf("/api/habits/%d/entries/%d/%s/photo?v=%s", p.Entry.HabitID, p.Entry.UserID, p.Entry.Day, p.Version)
+}
+
+func getPhoto(c *request) (any, error) {
+	image, err := c.app.Photo(c.r.Context(), c.actor, c.entryID())
+	return jpegImage(image), err
+}
+
+func setPhoto(c *request) (any, error) {
+	in, err := decode[struct{ Image []byte }](c) // base64 in JSON
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.SetPhoto(c.r.Context(), c.actor, c.entryID(), in.Image)
+}
+
+func removePhoto(c *request) (any, error) {
+	return nil, c.app.RemovePhoto(c.r.Context(), c.actor, c.entryID())
 }

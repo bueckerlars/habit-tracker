@@ -169,3 +169,52 @@ func TestCommentsAcrossGroupsHideThePicture(t *testing.T) {
 		}
 	}
 }
+
+func TestPhotos(t *testing.T) {
+	core, owner, member, _, group := newGroup(t)
+	encode := func(side int) []byte {
+		var b bytes.Buffer
+		expect(t, jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, side, 8)), nil), nil)
+		return b.Bytes()
+	}
+	h := create(t, core, member, "Read").ID
+	e := domain.EntryID{HabitID: h, UserID: member.UserID, Day: member.Today}
+	set := func(actor app.Actor, image []byte) error { return core.SetPhoto(t.Context(), actor, e, image) }
+	see := func(actor app.Actor) error {
+		_, err := core.Photo(t.Context(), actor, e)
+		return err
+	}
+
+	expect(t, set(member, encode(8)), domain.ErrNotFound) // a photo alone does not log the day
+	log(t, core, member, h, member.Today)
+	expect(t, set(member, encode(1601)), domain.ErrInvalidImage)
+	expect(t, set(member, append(encode(8), make([]byte, 1<<20)...)), domain.ErrInvalidImage)
+	expect(t, set(member, encode(1600)), nil)
+	before, err := core.Entry(t.Context(), member, e)
+	expect(t, err, nil)
+	expect(t, set(member, encode(8)), nil)
+	after, err := core.Entry(t.Context(), member, e)
+	expect(t, err, nil)
+	if before.Photo.Version == "" || after.Photo.Version == before.Photo.Version {
+		t.Errorf("versions %q and %q", before.Photo.Version, after.Photo.Version)
+	}
+
+	expect(t, see(owner), domain.ErrNotFound)
+	expect(t, core.ShareHabit(t.Context(), member, h, []int64{group}), nil)
+	expect(t, see(owner), nil)
+	expect(t, set(owner, encode(8)), domain.ErrForbidden)
+	expect(t, core.RemovePhoto(t.Context(), owner, e), domain.ErrForbidden)
+	if s := detail(t, core, owner, group).Shared; s[0].Habit.Photo.Version != after.Photo.Version {
+		t.Error("the group page does not show the photo")
+	}
+
+	_, err = core.SetDay(t.Context(), member, h, e.Day, 0, false)
+	expect(t, err, domain.ErrEntryInUse)
+	_, err = core.SetDay(t.Context(), member, h, e.Day, 5, false)
+	expect(t, err, nil)
+	expect(t, see(member), nil)
+	expect(t, core.ArchiveHabit(t.Context(), member, h), nil)
+	expect(t, set(member, encode(8)), domain.ErrForbidden)
+	expect(t, core.RemovePhoto(t.Context(), member, e), nil)
+	expect(t, see(member), domain.ErrNotFound)
+}

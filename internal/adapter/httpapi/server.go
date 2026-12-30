@@ -19,7 +19,7 @@ type Server struct {
 func New(a *app.App, updates *app.Updates, secret []byte, config Config, frontend http.Handler) http.Handler {
 	s := &Server{a, updates, secret, config}
 	mux := http.NewServeMux()
-	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(h)) }
+	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(h, maxBody)) }
 	authed := func(pattern string, h handler) { public(pattern, requireUser(h)) }
 
 	public("GET /api/status", getStatus)
@@ -63,6 +63,9 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("PUT /api/habits/{id}/entries/{user}/{day}/reactions", setReaction)
 	authed("POST /api/habits/{id}/entries/{user}/{day}/comments", addComment)
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/comments/{comment}", deleteComment)
+	authed("GET /api/habits/{id}/entries/{user}/{day}/photo", getPhoto)
+	mux.HandleFunc("PUT /api/habits/{id}/entries/{user}/{day}/photo", s.serve(requireUser(setPhoto), maxPhotoBody))
+	authed("DELETE /api/habits/{id}/entries/{user}/{day}/photo", removePhoto)
 	authed("PUT /api/habits/{id}/shares", setShares)
 	authed("POST /api/habits/{id}/membership", joinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)

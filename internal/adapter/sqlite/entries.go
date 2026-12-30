@@ -49,3 +49,22 @@ func (t tx) AddComment(e domain.EntryID, c domain.Comment) error {
 }
 
 func (t tx) DeleteComment(id int64) error { return t.exec(`DELETE FROM comments WHERE id = ?`, id) }
+
+func (t tx) Photo(e domain.EntryID) (domain.Photo, error) {
+	version, err := get(t, column[string],
+		`SELECT coalesce((SELECT version FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?), '')`, e.HabitID, e.UserID, e.Day)
+	return domain.Photo{Entry: e, Version: version}, err
+}
+
+func (t tx) PhotoImage(e domain.EntryID) ([]byte, error) {
+	return get(t, column[[]byte], `SELECT image FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
+}
+
+func (t tx) SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error {
+	return t.exec(`INSERT OR REPLACE INTO photos (habit_id, user_id, day, version, created_at, image) VALUES (?, ?, ?, ?, ?, ?)`,
+		p.Entry.HabitID, p.Entry.UserID, p.Entry.Day, p.Version, createdAt.Unix(), image)
+}
+
+func (t tx) DeletePhoto(e domain.EntryID) error {
+	return t.exec(`DELETE FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
+}

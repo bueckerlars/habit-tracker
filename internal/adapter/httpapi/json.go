@@ -69,6 +69,7 @@ type progressJSON struct {
 	Days      map[string]dayJSON `json:"days"`
 	FirstDay  string             `json:"first_day"`
 	Shares    []int64            `json:"shares"`
+	Photo     string             `json:"photo"` // of today's entry, address or empty
 }
 
 type groupJSON struct {
@@ -99,6 +100,7 @@ type commentJSON struct {
 
 type entryJSON struct {
 	Count     int            `json:"count"`
+	Photo     string         `json:"photo"` // address or empty
 	Reactions []reactionJSON `json:"reactions"`
 	Comments  []commentJSON  `json:"comments"`
 }
@@ -174,6 +176,7 @@ func toProgress(p app.Progress) progressJSON {
 		Due: p.Due, WeekDone: p.WeekDone, DoneToday: p.DoneToday,
 		Days: days, FirstDay: p.FirstDay,
 		Shares: append([]int64{}, p.Shares...),
+		Photo:  photoURL(p.Photo),
 	}
 }
 
@@ -190,7 +193,7 @@ func toComment(c domain.Comment) commentJSON {
 }
 
 func toEntry(e app.Entry) entryJSON {
-	return entryJSON{e.Count, mapAll(e.Reactions, toReaction), mapAll(e.Comments, toComment)}
+	return entryJSON{e.Count, photoURL(e.Photo), mapAll(e.Reactions, toReaction), mapAll(e.Comments, toComment)}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
