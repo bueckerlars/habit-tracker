@@ -12,6 +12,7 @@ const (
 	KindNotFound
 	KindConflict
 	KindTooManyRequests
+	KindUnavailable
 )
 
 // Error is a failure the user can do something about. The frontend translates its code.
@@ -28,6 +29,7 @@ var (
 	ErrInvalid       = Error{KindInvalid, "invalid_input"}
 	ErrBadLink       = Error{KindInvalid, "invalid_link"}
 	ErrLoginRequired = Error{KindUnauthenticated, "login_required"}
+	ErrBusy          = Error{KindUnavailable, "server_busy"}
 	ErrWrongClock    = Error{KindInvalid, "wrong_clock"}
 
 	ErrLogin              = Error{KindUnauthenticated, "wrong_credentials"}

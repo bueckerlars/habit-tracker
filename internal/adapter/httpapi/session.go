@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"crypto/rand"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"time"
 
+	"habit-tracker/internal/app"
 	"habit-tracker/internal/domain"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -13,9 +16,10 @@ import (
 
 const cookieName = "session"
 
-type SessionConfig struct {
-	Lifetime     time.Duration
-	SecureCookie SecureCookie
+type Config struct {
+	SessionLifetime time.Duration
+	SecureCookie    SecureCookie
+	TrustedProxies  []netip.Prefix // whose X-Forwarded-For header counts
 }
 
 // SecureCookie decides whether browsers send the session cookie over HTTPS only.
@@ -34,7 +38,7 @@ type claims struct {
 
 func (c *request) setCookie(value string, maxAge int) {
 	https := c.r.TLS != nil || c.r.Header.Get("X-Forwarded-Proto") == "https"
-	mode := c.session.SecureCookie
+	mode := c.config.SecureCookie
 	http.SetCookie(c.w, &http.Cookie{
 		Name: cookieName, Value: value, Path: "/", MaxAge: maxAge, HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
@@ -44,11 +48,12 @@ func (c *request) setCookie(value string, maxAge int) {
 
 func (c *request) startSession(u domain.User) error {
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{u.TokenVersion, jwt.RegisteredClaims{
+		ID:        rand.Text(),
 		Subject:   strconv.FormatInt(u.ID, 10),
-		ExpiresAt: jwt.NewNumericDate(time.Now().Add(c.session.Lifetime)),
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(c.config.SessionLifetime)),
 	}}).SignedString(c.secret)
 	if err == nil {
-		c.setCookie(token, int(c.session.Lifetime.Seconds()))
+		c.setCookie(token, int(c.config.SessionLifetime.Seconds()))
 	}
 	return err
 }
@@ -64,15 +69,16 @@ func (c *request) authenticate() error {
 	var cl claims
 	_, err = jwt.ParseWithClaims(cookie.Value, &cl, func(*jwt.Token) (any, error) { return c.secret, nil },
 		jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired())
-	if err != nil {
+	if err != nil || cl.ID == "" {
 		return nil //nolint:nilerr // an invalid token means not signed in
 	}
 	id, _ := strconv.ParseInt(cl.Subject, 10, 64) // 0 never exists
-	u, err := c.app.Authenticate(c.r.Context(), id, cl.Version)
+	session := app.Session{ID: cl.ID, UserID: id, TokenVersion: cl.Version, ExpiresAt: cl.ExpiresAt.Time}
+	u, err := c.app.Authenticate(c.r.Context(), session)
 	if errors.Is(err, domain.ErrLoginRequired) {
 		return nil
 	}
-	c.user, c.actor.UserID = u, u.ID
+	c.user, c.session, c.actor.UserID = u, session, u.ID
 	return err
 }
 

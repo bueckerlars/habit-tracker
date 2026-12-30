@@ -175,3 +175,19 @@ func TestSharing(t *testing.T) {
 	expect(t, err, nil)
 	expect(t, core.ShareHabit(t.Context(), owner, g.ID, []int64{id}), domain.ErrForbidden)
 }
+
+func TestRemovedMembersCannotRejoin(t *testing.T) {
+	core, owner, member, outsider, id := newGroup(t)
+	link := detail(t, core, owner, id).JoinToken
+	_, err := core.JoinGroup(t.Context(), outsider, link)
+	expect(t, err, nil)
+	expect(t, core.RemoveMember(t.Context(), outsider, id, outsider.UserID), nil)
+	if detail(t, core, owner, id).JoinToken != link {
+		t.Error("the link must stay when someone leaves on their own")
+	}
+	expect(t, core.RemoveMember(t.Context(), owner, id, member.UserID), nil)
+	_, err = core.JoinGroup(t.Context(), member, link)
+	expect(t, err, domain.ErrBadLink)
+	_, err = core.JoinGroup(t.Context(), outsider, detail(t, core, owner, id).JoinToken)
+	expect(t, err, nil)
+}

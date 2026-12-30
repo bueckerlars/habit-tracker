@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/netip"
+	"strings"
 	"time"
 
 	"habit-tracker/internal/adapter/httpapi"
@@ -19,7 +21,7 @@ type config struct {
 	databasePath string
 	logLevel     slog.Level
 	logFormat    string
-	session      httpapi.SessionConfig
+	http         httpapi.Config
 }
 
 // loadConfig reads the environment through getenv and reports all invalid
@@ -45,14 +47,31 @@ func loadConfig(getenv func(string) string) (c config, err error) {
 	if parseErr != nil || lifetime < time.Minute {
 		invalid("SESSION_LIFETIME", "a duration of at least 1m, such as 24h")
 	}
-	c.session.Lifetime = lifetime
-	c.session.SecureCookie = httpapi.SecureCookie(get("SESSION_COOKIE_SECURE", string(httpapi.SecureAuto)))
-	switch c.session.SecureCookie {
+	c.http.SessionLifetime = lifetime
+	c.http.SecureCookie = httpapi.SecureCookie(get("SESSION_COOKIE_SECURE", string(httpapi.SecureAuto)))
+	switch c.http.SecureCookie {
 	case httpapi.SecureAuto, httpapi.SecureAlways, httpapi.SecureNever:
 	default:
 		invalid("SESSION_COOKIE_SECURE", "auto, always or never")
 	}
+
+	for _, value := range strings.FieldsFunc(get("TRUSTED_PROXIES", ""), func(r rune) bool { return r == ',' || r == ' ' }) {
+		proxy, parseErr := parseNetwork(value)
+		if parseErr != nil {
+			invalid("TRUSTED_PROXIES", "IP addresses or networks separated by commas, such as 172.16.0.0/12")
+			break
+		}
+		c.http.TrustedProxies = append(c.http.TrustedProxies, proxy)
+	}
 	return c, err
+}
+
+// parseNetwork reads a network, or a single address as a network of its own.
+func parseNetwork(s string) (netip.Prefix, error) {
+	if ip, err := netip.ParseAddr(s); err == nil {
+		return netip.PrefixFrom(ip, ip.BitLen()), nil
+	}
+	return netip.ParsePrefix(s)
 }
 
 func (c config) logger(w io.Writer) *slog.Logger {

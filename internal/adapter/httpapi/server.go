@@ -9,14 +9,14 @@ import (
 )
 
 type Server struct {
-	app     *app.App
-	secret  []byte // signs session tokens
-	session SessionConfig
+	app    *app.App
+	secret []byte // signs session tokens
+	config Config
 }
 
 // New returns the complete web app. Everything outside /api/ goes to frontend.
-func New(a *app.App, secret []byte, session SessionConfig, frontend http.Handler) http.Handler {
-	s := &Server{a, secret, session}
+func New(a *app.App, secret []byte, config Config, frontend http.Handler) http.Handler {
+	s := &Server{a, secret, config}
 	mux := http.NewServeMux()
 	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(h)) }
 	authed := func(pattern string, h handler) { public(pattern, requireUser(h)) }

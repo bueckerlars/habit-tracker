@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"runtime"
 	"time"
 
 	"habit-tracker/internal/domain"
@@ -15,13 +16,14 @@ type App struct {
 	store     Store
 	hasher    Hasher
 	now       func() time.Time
-	limiter   loginLimiter
+	limiter   limiter
+	hashing   slots // password hashing must leave processors for everything else
 	dummyHash string
 }
 
 func New(store Store, hasher Hasher, now func() time.Time) (*App, error) {
 	dummyHash, err := hasher.Hash("dummy password")
-	return &App{store: store, hasher: hasher, now: now, dummyHash: dummyHash}, err
+	return &App{store: store, hasher: hasher, now: now, dummyHash: dummyHash, hashing: make(slots, max(1, runtime.GOMAXPROCS(0)/2))}, err
 }
 
 // Actor is the signed-in user of a use case and the date on their device.

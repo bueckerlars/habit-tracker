@@ -182,6 +182,7 @@ export const en = {
   registration_closed: 'Registration is closed.',
   invalid_username: 'This username is not allowed.',
   username_taken: 'This username is taken.',
+  server_busy: 'The server is busy. Try again in a moment.',
   too_many_attempts: 'Too many attempts. Try again in 15 minutes.',
   archive_first: 'Archive the habit first.',
   before_joining: 'You can only log days since you joined.',

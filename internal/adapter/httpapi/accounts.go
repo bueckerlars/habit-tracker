@@ -11,6 +11,8 @@ func getStatus(c *request) (any, error) {
 	return result, err
 }
 
+func (c *request) clientIP() string { return clientIP(c.r, c.config.TrustedProxies) }
+
 // signIn answers a successful registration, login or reset.
 func (c *request) signIn(u domain.User, err error) (any, error) {
 	if err != nil {
@@ -24,7 +26,7 @@ func register(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.signIn(c.app.Register(c.r.Context(), in.Username, in.Password, in.Invite))
+	return c.signIn(c.app.Register(c.r.Context(), c.clientIP(), in.Username, in.Password, in.Invite))
 }
 
 func login(c *request) (any, error) {
@@ -32,7 +34,7 @@ func login(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.signIn(c.app.Login(c.r.Context(), in.Username, in.Password))
+	return c.signIn(c.app.Login(c.r.Context(), c.clientIP(), in.Username, in.Password))
 }
 
 func resetPassword(c *request) (any, error) {
@@ -40,10 +42,15 @@ func resetPassword(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.signIn(c.app.ResetPassword(c.r.Context(), in.Token, in.Password))
+	return c.signIn(c.app.ResetPassword(c.r.Context(), c.clientIP(), in.Token, in.Password))
 }
 
 func logout(c *request) (any, error) {
+	if c.user.ID != 0 {
+		if err := c.app.Logout(c.r.Context(), c.session); err != nil {
+			return nil, err
+		}
+	}
 	c.endSession()
 	return nil, nil
 }
@@ -68,7 +75,8 @@ func deleteMe(c *request) (any, error) {
 	if err := c.app.DeleteOwnAccount(c.r.Context(), c.actor, in.Password); err != nil {
 		return nil, err
 	}
-	return logout(c)
+	c.endSession()
+	return nil, nil
 }
 
 func getAdmin(c *request) (any, error) {

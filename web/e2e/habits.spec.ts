@@ -14,6 +14,18 @@ test('create a habit, check it off and undo', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Read.*0 days/ })).toBeVisible()
 })
 
+test('a double click creates only one habit', async ({ page }) => {
+  await page.route('**/api/habits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'New habit' }).first().click()
+  await page.getByLabel('Name').fill('Read')
+  await page.getByRole('button', { name: 'Create' }).dblclick()
+  await expect(page.getByRole('link', { name: /Read/ })).toBeVisible()
+  expect(await api(page, 'GET', '/habits')).toHaveLength(1)
+})
+
 test('fast taps are all counted, even on a slow connection', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Water', { target: 8 }))
   await page.reload()

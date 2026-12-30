@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -16,10 +17,11 @@ import (
 // request is one API request with the user who sent it.
 type request struct {
 	*Server
-	w     http.ResponseWriter
-	r     *http.Request
-	user  domain.User // empty without a valid session
-	actor app.Actor
+	w       http.ResponseWriter
+	r       *http.Request
+	user    domain.User // empty without a valid session
+	session app.Session
+	actor   app.Actor
 }
 
 // handler returns the value to send as JSON.
@@ -32,6 +34,7 @@ var statusByKind = map[domain.Kind]int{
 	domain.KindNotFound:        http.StatusNotFound,
 	domain.KindConflict:        http.StatusConflict,
 	domain.KindTooManyRequests: http.StatusTooManyRequests,
+	domain.KindUnavailable:     http.StatusServiceUnavailable,
 }
 
 func (s *Server) serve(h handler) http.HandlerFunc {
@@ -44,6 +47,8 @@ func (s *Server) serve(h handler) http.HandlerFunc {
 		case errors.As(err, &known):
 			status = statusByKind[known.Kind]
 			writeJSON(w, status, map[string]string{"error": known.Code})
+		case errors.Is(err, context.Canceled):
+			status = 499 // the client is gone; nginx uses this code too
 		case err != nil:
 			slog.Error("request failed", "route", r.Pattern, "error", err)
 			status = http.StatusInternalServerError

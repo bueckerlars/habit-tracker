@@ -24,10 +24,10 @@ type client struct {
 }
 
 func newServer(t *testing.T) *client {
-	return newServerWith(t, SessionConfig{Lifetime: time.Hour, SecureCookie: SecureAuto})
+	return newServerWith(t, Config{SessionLifetime: time.Hour, SecureCookie: SecureAuto})
 }
 
-func newServerWith(t *testing.T, session SessionConfig) *client {
+func newServerWith(t *testing.T, config Config) *client {
 	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +37,7 @@ func newServerWith(t *testing.T, session SessionConfig) *client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &client{t: t, h: New(core, []byte("test secret"), session, http.NotFoundHandler())}
+	return &client{t: t, h: New(core, []byte("test secret"), config, http.NotFoundHandler())}
 }
 
 type obj = map[string]any

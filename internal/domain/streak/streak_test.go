@@ -268,3 +268,17 @@ func TestWeeklyRate(t *testing.T) {
 		})
 	}
 }
+
+// Two weekly parts in one week must not count the first one twice.
+func TestWeeklyTwiceInOneWeek(t *testing.T) {
+	weekly := func(from string) Rule { return Rule{From: from, Kind: "weekly", Times: 2, Target: 1} }
+	daily := func(from string) Rule { return Rule{From: from, Kind: "daily", Target: 1} }
+	entries := map[string]int{}
+	for _, d := range []string{"07", "08", "09", "10", "11", "12", "13"} {
+		entries["2026-12-"+d] = 1
+	}
+	rules := []Rule{weekly("2026-12-07"), daily("2026-12-09"), weekly("2026-12-11"), daily("2026-12-14")}
+	if s := Compute(rules, nil, entries, "2026-12-07", "2026-12-14"); s.Current != 7 || s.Longest != 7 || s.Rate != 100 {
+		t.Errorf("current %d, longest %d, rate %d, want 7, 7, 100", s.Current, s.Longest, s.Rate)
+	}
+}

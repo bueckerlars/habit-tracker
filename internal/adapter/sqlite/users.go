@@ -49,6 +49,18 @@ func (t tx) DeleteReset(userID int64) error {
 	return t.exec(`DELETE FROM password_resets WHERE user_id = ?`, userID)
 }
 
+func (t tx) RevokeSession(id string, expiresAt time.Time) error {
+	return t.exec(`INSERT OR IGNORE INTO revoked_sessions VALUES (?, ?)`, id, expiresAt.Unix())
+}
+
+func (t tx) SessionRevoked(id string) (bool, error) {
+	return get(t, column[bool], `SELECT EXISTS (SELECT 1 FROM revoked_sessions WHERE id = ?)`, id)
+}
+
+func (t tx) DeleteExpiredSessions(now time.Time) error {
+	return t.exec(`DELETE FROM revoked_sessions WHERE expires_at <= ?`, now.Unix())
+}
+
 func (t tx) RegistrationMode() (domain.RegistrationMode, error) {
 	return get(t, column[domain.RegistrationMode], `SELECT CASE WHEN EXISTS (SELECT 1 FROM users)
 		THEN coalesce((SELECT value FROM settings WHERE key = 'registration'), ?) ELSE ? END`,
@@ -68,13 +80,12 @@ func (t tx) AddInvite(tokenHash string, expiresAt time.Time) error {
 	return t.exec(`INSERT INTO invites (token_hash, expires_at) VALUES (?, ?)`, tokenHash, expiresAt.Unix())
 }
 
-func (t tx) UseInvite(tokenHash string, now time.Time) (bool, error) {
-	res, err := t.sql.ExecContext(t.ctx, `DELETE FROM invites WHERE token_hash = ? AND expires_at > ?`, tokenHash, now.Unix())
-	if err != nil {
-		return false, err
-	}
-	n, err := res.RowsAffected()
-	return n == 1, err
+func (t tx) InviteValid(tokenHash string, now time.Time) (bool, error) {
+	return get(t, column[bool], `SELECT EXISTS (SELECT 1 FROM invites WHERE token_hash = ? AND expires_at > ?)`, tokenHash, now.Unix())
+}
+
+func (t tx) DeleteInviteByToken(tokenHash string) error {
+	return t.exec(`DELETE FROM invites WHERE token_hash = ?`, tokenHash)
 }
 
 func (t tx) DeleteInvite(id int64) error { return t.exec(`DELETE FROM invites WHERE id = ?`, id) }

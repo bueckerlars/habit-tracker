@@ -2,7 +2,9 @@ package main
 
 import (
 	"log/slog"
+	"net/netip"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -18,13 +20,13 @@ func load(env map[string]string) (config, error) {
 func TestConfigDefaults(t *testing.T) {
 	want := config{
 		listenAddr: ":8080", databasePath: "habits.db", logLevel: slog.LevelInfo, logFormat: "text",
-		session: httpapi.SessionConfig{Lifetime: 30 * 24 * time.Hour, SecureCookie: httpapi.SecureAuto},
+		http: httpapi.Config{SessionLifetime: 30 * 24 * time.Hour, SecureCookie: httpapi.SecureAuto},
 	}
-	if c, err := load(nil); err != nil || c != want {
+	if c, err := load(nil); err != nil || !reflect.DeepEqual(c, want) {
 		t.Errorf("got %+v, %v", c, err)
 	}
 	// Compose passes variables without a value as empty strings.
-	if c, err := load(map[string]string{"HABIT_TRACKER_LOG_LEVEL": "", "HABIT_TRACKER_LISTEN_ADDR": ""}); err != nil || c != want {
+	if c, err := load(map[string]string{"HABIT_TRACKER_LOG_LEVEL": "", "HABIT_TRACKER_LISTEN_ADDR": ""}); err != nil || !reflect.DeepEqual(c, want) {
 		t.Errorf("empty values: got %+v, %v", c, err)
 	}
 }
@@ -35,14 +37,17 @@ func TestConfigFromEnvironment(t *testing.T) {
 		"HABIT_TRACKER_DATABASE_PATH":         "/tmp/x.db",
 		"HABIT_TRACKER_LOG_LEVEL":             "debug",
 		"HABIT_TRACKER_LOG_FORMAT":            "json",
+		"HABIT_TRACKER_TRUSTED_PROXIES":       "172.16.0.0/12, 10.0.0.1,::1",
 		"HABIT_TRACKER_SESSION_LIFETIME":      "24h",
 		"HABIT_TRACKER_SESSION_COOKIE_SECURE": "always",
 	})
 	want := config{
 		listenAddr: "127.0.0.1:9000", databasePath: "/tmp/x.db", logLevel: slog.LevelDebug, logFormat: "json",
-		session: httpapi.SessionConfig{Lifetime: 24 * time.Hour, SecureCookie: httpapi.SecureAlways},
+		http: httpapi.Config{SessionLifetime: 24 * time.Hour, SecureCookie: httpapi.SecureAlways, TrustedProxies: []netip.Prefix{
+			netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("10.0.0.1/32"), netip.MustParsePrefix("::1/128"),
+		}},
 	}
-	if err != nil || c != want {
+	if err != nil || !reflect.DeepEqual(c, want) {
 		t.Errorf("got %+v, %v", c, err)
 	}
 }
@@ -51,6 +56,7 @@ func TestConfigReportsEveryInvalidValue(t *testing.T) {
 	env := map[string]string{
 		"HABIT_TRACKER_LOG_LEVEL":             "loud",
 		"HABIT_TRACKER_LOG_FORMAT":            "xml",
+		"HABIT_TRACKER_TRUSTED_PROXIES":       "proxy.local",
 		"HABIT_TRACKER_SESSION_LIFETIME":      "30", // the unit is missing
 		"HABIT_TRACKER_SESSION_COOKIE_SECURE": "yes",
 	}
@@ -98,7 +104,7 @@ func TestConfigIsDocumented(t *testing.T) {
 		}
 	}
 	delete(documented, "HABIT_TRACKER_DATABASE_PATH") // shows the default of the image
-	if c, err := load(documented); err != nil || c != defaults {
+	if c, err := load(documented); err != nil || !reflect.DeepEqual(c, defaults) {
 		t.Errorf("the examples are not the defaults: %+v, %v", c, err)
 	}
 }
