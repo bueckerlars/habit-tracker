@@ -1,0 +1,212 @@
+<script setup lang="ts">
+import { Crown, LogOut, MoreVertical, Pencil, Plus, RefreshCw, Trash2, UserMinus } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import CopyField from '@/components/CopyField.vue'
+import NameDialog from '@/components/NameDialog.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import HabitDialog from '@/features/habits/HabitDialog.vue'
+import HabitMenu from '@/features/habits/HabitMenu.vue'
+import { scheduleText } from '@/features/habits/format'
+import { api } from '@/lib/api'
+import { today } from '@/lib/clock'
+import { t } from '@/lib/i18n'
+import { session } from '@/lib/session'
+import type { GroupDetail } from '@/lib/types'
+import MemberRow from './MemberRow.vue'
+
+const path = `/groups/${useRoute().params.id}`
+const router = useRouter()
+const group = ref<GroupDetail>()
+const isOwner = computed(() => group.value?.owner_id === session.user?.id)
+const link = computed(() => `${location.origin}/join/${group.value?.join_token}`)
+const renaming = ref(false)
+const creating = ref(false)
+
+// One confirmation dialog for all destructive actions on this page.
+const confirming = ref(false)
+const question = ref({ title: '', text: '', run: async () => {} })
+function ask(title: string, text: string, run: () => Promise<void>) {
+  question.value = { title, text, run }
+  confirming.value = true
+}
+
+async function load() {
+  group.value = await api<GroupDetail>('GET', path)
+}
+watch(today, load, { immediate: true })
+
+async function change(method: string, action: string, body?: unknown) {
+  await api(method, path + action, body)
+  await load()
+}
+async function exit(method: string, action: string) {
+  await api(method, path + action)
+  router.push('/groups')
+}
+async function rename(name: string) {
+  await change('PUT', '', { name })
+  renaming.value = false
+}
+async function join(id: number) {
+  await api('POST', `/habits/${id}/membership`)
+  await load()
+}
+</script>
+
+<template>
+  <template v-if="group">
+    <PageHeader :title="group.name" :subtitle="t('memberCount', group.members.length)">
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button variant="ghost" size="icon" :aria-label="t('more')"><MoreVertical /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-48">
+          <template v-if="isOwner">
+            <DropdownMenuItem @select="renaming = true"><Pencil /> {{ t('rename') }}</DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              @select="ask(t('deleteGroup'), t('deleteGroupText'), () => exit('DELETE', ''))"
+              ><Trash2 /> {{ t('deleteGroup') }}</DropdownMenuItem
+            >
+          </template>
+          <DropdownMenuItem
+            v-else
+            @select="ask(t('leaveGroup'), t('leaveGroupText'), () => exit('DELETE', `/members/${session.user!.id}`))"
+            ><LogOut /> {{ t('leaveGroup') }}</DropdownMenuItem
+          >
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </PageHeader>
+
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-8">
+      <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold">{{ t('groupHabits') }}</h2>
+            <p class="text-sm text-muted-foreground">{{ t('groupHabitsText') }}</p>
+          </div>
+          <Button v-if="isOwner" variant="outline" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
+        </div>
+        <p
+          v-if="!group.habits.length"
+          class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+        >
+          {{ t('noGroupHabits') }}
+        </p>
+        <Card v-for="h in group.habits" :key="h.id" :class="h.archived && 'opacity-70'">
+          <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl"
+                >{{ h.emoji }}</span
+              >
+              <div class="min-w-0 flex-1">
+                <h3 class="truncate text-base font-medium">{{ h.name }}</h3>
+                <p class="text-xs text-muted-foreground">{{ scheduleText(h.rule) }}</p>
+              </div>
+              <Badge v-if="h.archived" variant="secondary">{{ t('archive') }}</Badge>
+              <Button v-else-if="!h.joined" @click="join(h.id)">{{ t('join') }}</Button>
+              <HabitMenu :habit="h" @changed="load" @removed="load" />
+            </div>
+            <p v-if="h.description" class="whitespace-pre-line">{{ h.description }}</p>
+            <MemberRow v-for="p in h.participants" :key="p.user.id" :entry="p" :group-id="group.id" />
+          </CardContent>
+        </Card>
+      </section>
+
+      <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div>
+          <h2 class="text-lg font-semibold">{{ t('sharedHabits') }}</h2>
+          <p class="text-sm text-muted-foreground">{{ t('sharedHabitsText') }}</p>
+        </div>
+        <p
+          v-if="!group.shared.length"
+          class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+        >
+          {{ t('noShared') }}
+        </p>
+        <Card v-for="s in group.shared" :key="s.habit.id">
+          <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl"
+                >{{ s.habit.emoji }}</span
+              >
+              <div class="min-w-0">
+                <h3 class="truncate text-base font-medium">{{ s.habit.name }}</h3>
+                <p class="text-xs text-muted-foreground">{{ scheduleText(s.habit.rule) }}</p>
+              </div>
+            </div>
+            <MemberRow :entry="s" :group-id="group.id" />
+          </CardContent>
+        </Card>
+      </section>
+
+      <section class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader
+            ><CardTitle>{{ t('members') }}</CardTitle></CardHeader
+          >
+          <CardContent class="grid gap-1">
+            <div v-for="m in group.members" :key="m.id" class="flex min-h-9 items-center gap-2">
+              <span class="min-w-0 flex-1 truncate"
+                >{{ m.username }}
+                <span v-if="m.id === session.user?.id" class="text-muted-foreground">({{ t('you') }})</span></span
+              >
+              <Badge v-if="m.id === group.owner_id" variant="secondary">{{ t('owner') }}</Badge>
+              <DropdownMenu v-else-if="isOwner">
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="icon" :aria-label="`${m.username}: ${t('more')}`"
+                    ><MoreVertical
+                  /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-52">
+                  <DropdownMenuItem
+                    @select="ask(t('makeOwner'), t('makeOwnerText'), () => change('PUT', '/owner', { user_id: m.id }))"
+                    ><Crown /> {{ t('makeOwner') }}</DropdownMenuItem
+                  >
+                  <DropdownMenuItem
+                    variant="destructive"
+                    @select="ask(t('removeMember'), m.username, () => change('DELETE', `/members/${m.id}`))"
+                    ><UserMinus /> {{ t('removeMember') }}</DropdownMenuItem
+                  >
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </CardContent>
+        </Card>
+        <Card v-if="isOwner">
+          <CardHeader>
+            <CardTitle>{{ t('joinLink') }}</CardTitle>
+            <CardDescription>{{ t('joinLinkText') }}</CardDescription>
+          </CardHeader>
+          <CardContent class="grid justify-items-start gap-3">
+            <CopyField :value="link" class="w-full" />
+            <Button
+              variant="ghost"
+              class="-ml-2.5"
+              @click="ask(t('newLinkTitle'), t('newLinkText'), () => change('POST', '/token'))"
+              ><RefreshCw /> {{ t('newLink') }}</Button
+            >
+          </CardContent>
+        </Card>
+      </section>
+    </div>
+
+    <NameDialog v-model:open="renaming" :title="t('rename')" :name="group.name" :action="t('save')" @save="rename" />
+    <HabitDialog v-model:open="creating" :group-id="group.id" @saved="load" />
+    <ConfirmDialog
+      v-model:open="confirming"
+      :title="question.title"
+      :text="question.text"
+      :action="question.title.replace('?', '')"
+      @confirm="question.run()"
+    />
+  </template>
+</template>

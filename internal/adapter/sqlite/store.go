@@ -1,0 +1,124 @@
+// Package sqlite implements app.Store. It only stores and finds things; rules
+// and access checks belong to the core.
+package sqlite
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"embed"
+	"errors"
+	"io/fs"
+
+	"habit-tracker/internal/app"
+	"habit-tracker/internal/domain"
+
+	"github.com/pressly/goose/v3"
+	_ "modernc.org/sqlite" // database driver
+)
+
+//go:embed migrations/*.sql
+var migrations embed.FS
+
+type Store struct{ db *sql.DB }
+
+var _ app.Store = (*Store)(nil)
+
+// Open opens the database and migrates it to the latest version.
+func Open(ctx context.Context, path string) (*Store, error) {
+	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
+	if err != nil {
+		return nil, err
+	}
+	// shortcut: transactions run one at a time, use a read pool if many users are active at once
+	db.SetMaxOpenConns(1)
+	if err := migrate(ctx, db); err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+	return &Store{db}, nil
+}
+
+func migrate(ctx context.Context, db *sql.DB) error {
+	files, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		return err
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, db, files)
+	if err != nil {
+		return err
+	}
+	_, err = provider.Up(ctx)
+	return err
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+// SessionSecret returns the key that signs sessions, created on first use.
+func (s *Store) SessionSecret(ctx context.Context) (secret []byte, err error) {
+	if _, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO settings VALUES ('jwt_secret', ?)`, rand.Text()); err != nil {
+		return
+	}
+	err = s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'jwt_secret'`).Scan(&secret)
+	return
+}
+
+func (s *Store) InTx(ctx context.Context, work func(app.Tx) error) error {
+	sqlTx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = sqlTx.Rollback() }() // does nothing after a commit
+	if err := work(tx{ctx, sqlTx}); err != nil {
+		return err
+	}
+	return sqlTx.Commit()
+}
+
+// tx implements app.Tx, spread over the files of this package.
+type tx struct {
+	ctx context.Context
+	sql *sql.Tx
+}
+
+// exec runs a statement whose result does not matter.
+func (t tx) exec(query string, args ...any) error {
+	_, err := t.sql.ExecContext(t.ctx, query, args...)
+	return err
+}
+
+func (t tx) insert(query string, args ...any) (int64, error) {
+	res, err := t.sql.ExecContext(t.ctx, query, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+// get loads a single row and turns "no rows" into domain.ErrNotFound.
+func get[T any](t tx, fields func(*T) []any, query string, args ...any) (item T, err error) {
+	err = t.sql.QueryRowContext(t.ctx, query, args...).Scan(fields(&item)...)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = domain.ErrNotFound
+	}
+	return
+}
+
+func list[T any](t tx, fields func(*T) []any, query string, args ...any) ([]T, error) {
+	rows, err := t.sql.QueryContext(t.ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []T
+	for rows.Next() {
+		var item T
+		if err := rows.Scan(fields(&item)...); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+// column scans rows with a single value.
+func column[T any](v *T) []any { return []any{v} }

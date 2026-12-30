@@ -1,0 +1,64 @@
+// The JSON the API sends; mirrors internal/adapter/httpapi/json.go.
+
+export interface User {
+  id: number
+  username: string
+  is_admin: boolean
+}
+export type Registration = 'setup' | 'open' | 'closed' | 'invite'
+export interface Rule {
+  kind: 'daily' | 'weekdays' | 'weekly'
+  weekdays: number
+  times: number
+  target: number
+}
+
+export interface Habit {
+  id: number
+  group_id: number | null
+  group_name: string
+  name: string
+  description: string
+  emoji: string
+  color: string
+  archived: boolean
+  rule: Rule
+  can_edit: boolean
+  joined: boolean
+}
+
+export type Days = Record<string, { count: number; level: number }>
+
+export interface Progress extends Habit {
+  current: number
+  longest: number
+  total: number
+  rate: number
+  due: boolean
+  week_done: number
+  done_today: boolean
+  days: Days
+  first_day: string
+  shares: number[]
+}
+
+export interface Member {
+  id: number
+  username: string
+}
+export interface MemberProgress {
+  user: Member
+  habit: Progress
+}
+export interface Group {
+  id: number
+  name: string
+  owner_id: number
+  member_count: number
+}
+export interface GroupDetail extends Omit<Group, 'member_count'> {
+  members: Member[]
+  habits: (Habit & { participants: MemberProgress[] })[]
+  shared: MemberProgress[]
+  join_token?: string
+}

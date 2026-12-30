@@ -1,0 +1,45 @@
+// Package domain holds the entities and rules of the app. It knows nothing
+// about storage, HTTP or any other technology.
+package domain
+
+// Kind is the category of an error.
+type Kind int
+
+const (
+	KindInvalid Kind = iota
+	KindUnauthenticated
+	KindForbidden
+	KindNotFound
+	KindConflict
+	KindTooManyRequests
+)
+
+// Error is a failure the user can do something about. The frontend translates its code.
+type Error struct {
+	Kind Kind
+	Code string
+}
+
+func (e Error) Error() string { return e.Code }
+
+var (
+	ErrNotFound      = Error{KindNotFound, "not_found"}
+	ErrForbidden     = Error{KindForbidden, "forbidden"}
+	ErrInvalid       = Error{KindInvalid, "invalid_input"}
+	ErrBadLink       = Error{KindInvalid, "invalid_link"}
+	ErrLoginRequired = Error{KindUnauthenticated, "login_required"}
+	ErrWrongClock    = Error{KindInvalid, "wrong_clock"}
+
+	ErrLogin              = Error{KindUnauthenticated, "wrong_credentials"}
+	ErrPassword           = Error{KindForbidden, "wrong_password"}
+	ErrTooManyAttempts    = Error{KindTooManyRequests, "too_many_attempts"}
+	ErrRegistrationClosed = Error{KindForbidden, "registration_closed"}
+	ErrInvalidUsername    = Error{KindInvalid, "invalid_username"}
+	ErrUsernameTaken      = Error{KindConflict, "username_taken"}
+	ErrPasswordLength     = Error{KindInvalid, "password_length"}
+	ErrLastAdmin          = Error{KindConflict, "last_admin"}
+
+	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
+	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
+	ErrOwnerCannotLeave = Error{KindConflict, "owner_cannot_leave"}
+)

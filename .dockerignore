@@ -1,0 +1,11 @@
+.git
+.env*
+.github
+docs
+**/node_modules
+web/dist
+web/e2e
+web/playwright-report
+web/test-results
+*.db*
+/habit-tracker

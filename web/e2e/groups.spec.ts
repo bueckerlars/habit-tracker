@@ -1,0 +1,68 @@
+import { api, expect, habit, menu, navigate, password, register, secondPage, test } from './fixtures'
+
+test('track together, share a habit and leave with the history', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+
+  await navigate(page, 'Groups')
+  await page.getByRole('button', { name: 'New group' }).first().click()
+  await page.getByLabel('Name').fill('Morning crew')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await page.getByRole('button', { name: 'New habit' }).click()
+  await page.getByLabel('Name').fill('Meditate')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible()
+  const link = await page.getByRole('textbox', { name: 'Copy' }).inputValue()
+
+  // A new user keeps the join link through registration.
+  const anna = await secondPage(browser, baseURL)
+  await anna.goto(link)
+  await anna.getByRole('link', { name: 'Create account' }).click()
+  await anna.getByLabel('Username').fill('anna')
+  await anna.getByLabel('Password').fill(password)
+  await anna.getByRole('button', { name: 'Create account' }).click()
+  await expect(anna.getByRole('heading', { name: 'Join “Morning crew”?' })).toBeVisible()
+  await anna.getByRole('button', { name: 'Join' }).click()
+  await expect(anna.getByRole('heading', { name: 'Morning crew' })).toBeVisible()
+  await expect(anna.getByText('Join link')).toHaveCount(0)
+
+  await anna.getByRole('button', { name: 'Join' }).click()
+  await expect(anna.getByRole('link', { name: /anna \(you\)/ })).toBeVisible()
+  await api(anna, 'POST', '/habits', habit('Guitar'))
+  await navigate(anna, 'Today')
+  await anna.getByRole('button', { name: 'Meditate: Mark as done' }).click()
+  await menu(anna, 'Guitar', 'Share')
+  await anna.getByRole('switch', { name: 'Morning crew' }).click()
+  await anna.getByRole('button', { name: 'Save' }).click()
+  await expect(anna.getByRole('dialog')).toBeHidden()
+
+  // The owner sees both, but cannot change anything of it.
+  await page.reload()
+  await expect(page.getByRole('link', { name: /anna.*Done today/ })).toBeVisible()
+  await page.getByRole('link', { name: /anna.*Open today/ }).click()
+  await expect(page.getByRole('heading', { name: 'Guitar' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit a day' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /More actions/ })).toHaveCount(0)
+
+  await navigate(anna, 'Groups')
+  await anna.getByRole('link', { name: /Morning crew/ }).click()
+  await anna.getByRole('button', { name: 'More actions', exact: true }).click()
+  await anna.getByRole('menuitem', { name: 'Leave group' }).click()
+  await anna.getByRole('alertdialog').getByRole('button', { name: 'Leave group' }).click()
+  await expect(anna.getByText('No groups yet')).toBeVisible()
+  await navigate(anna, 'Archive')
+  await expect(anna.getByRole('link', { name: /Meditate.*1 day/ })).toBeVisible()
+})
+
+test('a renewed join link replaces the old one', async ({ page }) => {
+  await register(page, 'lars')
+  const { id } = await api(page, 'POST', '/groups', { name: 'Runners' })
+  await page.goto(`/groups/${id}`)
+  const link = page.getByRole('textbox', { name: 'Copy' })
+  const old = await link.inputValue()
+  await page.getByRole('button', { name: 'New link' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Create a new link' }).click()
+  await expect(link).not.toHaveValue(old)
+  await page.goto(old)
+  await expect(page.getByText('This link is invalid or has expired.')).toBeVisible()
+})

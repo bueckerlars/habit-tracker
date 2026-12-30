@@ -1,0 +1,183 @@
+package sqlite
+
+import (
+	"database/sql"
+
+	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
+)
+
+// selectHabit loads habits with their latest rule and their group, if any.
+const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.archived,
+		r.effective_from, r.kind, r.weekdays, r.times, r.target,
+		g.id, coalesce(g.name, ''), coalesce(g.owner_id, 0)
+	FROM habits h
+	JOIN habit_rules r ON r.habit_id = h.id
+		AND r.effective_from = (SELECT max(effective_from) FROM habit_rules WHERE habit_id = h.id)
+	LEFT JOIN groups g ON g.id = h.group_id `
+
+type habitRow struct {
+	domain.Habit
+	groupID sql.NullInt64
+	group   domain.HabitGroup
+}
+
+func (r *habitRow) fields() []any {
+	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Archived}, ruleFields(&r.Rule)...),
+		&r.groupID, &r.group.Name, &r.group.OwnerID)
+}
+
+func (r habitRow) habit() domain.Habit {
+	if r.groupID.Valid {
+		r.group.ID = r.groupID.Int64
+		r.Group = &r.group
+	}
+	return r.Habit
+}
+
+func ruleFields(r *streak.Rule) []any {
+	return []any{&r.From, &r.Kind, &r.Weekdays, &r.Times, &r.Target}
+}
+
+func (t tx) Habit(id int64) (domain.Habit, error) {
+	row, err := get(t, (*habitRow).fields, selectHabit+`WHERE h.id = ?`, id)
+	return row.habit(), err
+}
+
+func (t tx) habits(where string, args ...any) ([]domain.Habit, error) {
+	rows, err := list(t, (*habitRow).fields, selectHabit+where, args...)
+	out := make([]domain.Habit, len(rows))
+	for i, r := range rows {
+		out[i] = r.habit()
+	}
+	return out, err
+}
+
+func (t tx) HabitsOf(userID int64, archived bool) ([]domain.Habit, error) {
+	return t.habits(`JOIN habit_members m ON m.habit_id = h.id
+		WHERE m.user_id = ? AND h.archived = ? ORDER BY m.position, h.id`, userID, archived)
+}
+
+func (t tx) HabitsOfGroup(groupID int64) ([]domain.Habit, error) {
+	return t.habits(`WHERE h.group_id = ? ORDER BY h.archived, h.id`, groupID)
+}
+
+func (t tx) SharedHabits(groupID, userID int64) ([]domain.Habit, error) {
+	return t.habits(`JOIN habit_shares s ON s.habit_id = h.id JOIN habit_members m ON m.habit_id = h.id
+		WHERE s.group_id = ? AND m.user_id = ? AND NOT h.archived ORDER BY m.position, h.id`, groupID, userID)
+}
+
+func (t tx) AddHabit(h domain.Habit) (int64, error) {
+	var groupID *int64
+	if h.Group != nil {
+		groupID = &h.Group.ID
+	}
+	return t.insert(`INSERT INTO habits (group_id, name, description, emoji, color, archived) VALUES (?, ?, ?, ?, ?, ?)`,
+		groupID, h.Name, h.Description, h.Emoji, h.Color, h.Archived)
+}
+
+func (t tx) UpdateHabit(h domain.Habit) error {
+	return t.exec(`UPDATE habits SET name = ?, description = ?, emoji = ?, color = ?, archived = ? WHERE id = ?`,
+		h.Name, h.Description, h.Emoji, h.Color, h.Archived, h.ID)
+}
+
+func (t tx) DeleteHabit(id int64) error { return t.exec(`DELETE FROM habits WHERE id = ?`, id) }
+
+func (t tx) DeletePersonalHabits(userID int64) error {
+	return t.exec(`DELETE FROM habits WHERE group_id IS NULL AND id IN (SELECT habit_id FROM habit_members WHERE user_id = ?)`, userID)
+}
+
+func (t tx) Rules(habitID int64) ([]streak.Rule, error) {
+	return list(t, ruleFields, `SELECT effective_from, kind, weekdays, times, target FROM habit_rules WHERE habit_id = ? ORDER BY effective_from`, habitID)
+}
+
+func (t tx) SetRules(habitID int64, rules []streak.Rule) error {
+	if err := t.exec(`DELETE FROM habit_rules WHERE habit_id = ?`, habitID); err != nil {
+		return err
+	}
+	for _, r := range rules {
+		if err := t.exec(`INSERT INTO habit_rules VALUES (?, ?, ?, ?, ?, ?)`, habitID, r.From, r.Kind, r.Weekdays, r.Times, r.Target); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t tx) Pauses(habitID int64) ([]streak.Pause, error) {
+	return list(t, func(p *streak.Pause) []any { return []any{&p.Start, &p.End} },
+		`SELECT start_on, coalesce(end_on, '') FROM habit_pauses WHERE habit_id = ? ORDER BY start_on`, habitID)
+}
+
+func (t tx) SavePause(habitID int64, p streak.Pause) error {
+	return t.exec(`INSERT OR REPLACE INTO habit_pauses VALUES (?, ?, nullif(?, ''))`, habitID, p.Start, p.End)
+}
+
+func participantFields(p *domain.Participant) []any {
+	return []any{&p.UserID, &p.JoinedOn, &p.Position}
+}
+
+func (t tx) Participant(habitID, userID int64) (domain.Participant, error) {
+	return get(t, participantFields, `SELECT user_id, joined_on, position FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+}
+
+func (t tx) Participants(habitID int64) ([]domain.Participant, error) {
+	return list(t, participantFields, `SELECT user_id, joined_on, position FROM habit_members WHERE habit_id = ?`, habitID)
+}
+
+func (t tx) SaveParticipant(habitID int64, p domain.Participant) error {
+	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position) VALUES (?, ?, ?, ?)`,
+		habitID, p.UserID, p.JoinedOn, p.Position)
+}
+
+func (t tx) RemoveParticipant(habitID, userID int64) error {
+	return t.exec(`DELETE FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+}
+
+func (t tx) LastPosition(userID int64) (int, error) {
+	return get(t, column[int], `SELECT coalesce(max(position), 0) FROM habit_members WHERE user_id = ?`, userID)
+}
+
+func (t tx) Entries(habitID, userID int64) (map[string]int, error) {
+	type entry struct {
+		day   string
+		count int
+	}
+	rows, err := list(t, func(e *entry) []any { return []any{&e.day, &e.count} },
+		`SELECT day, count FROM entries WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+	entries := make(map[string]int, len(rows))
+	for _, e := range rows {
+		entries[e.day] = e.count
+	}
+	return entries, err
+}
+
+func (t tx) SetEntry(habitID, userID int64, day string, count int) error {
+	if count == 0 {
+		return t.exec(`DELETE FROM entries WHERE habit_id = ? AND user_id = ? AND day = ?`, habitID, userID, day)
+	}
+	return t.exec(`INSERT OR REPLACE INTO entries VALUES (?, ?, ?, ?)`, habitID, userID, day, count)
+}
+
+func (t tx) MoveEntries(fromHabitID, toHabitID, userID int64) error {
+	return t.exec(`UPDATE entries SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID)
+}
+
+func (t tx) Shares(habitID int64) ([]int64, error) {
+	return list(t, column[int64], `SELECT group_id FROM habit_shares WHERE habit_id = ?`, habitID)
+}
+
+func (t tx) SetShares(habitID int64, groupIDs []int64) error {
+	if err := t.exec(`DELETE FROM habit_shares WHERE habit_id = ?`, habitID); err != nil {
+		return err
+	}
+	for _, g := range groupIDs {
+		if err := t.exec(`INSERT OR IGNORE INTO habit_shares VALUES (?, ?)`, habitID, g); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t tx) RemoveShares(groupID, userID int64) error {
+	return t.exec(`DELETE FROM habit_shares WHERE group_id = ? AND habit_id IN (SELECT habit_id FROM habit_members WHERE user_id = ?)`, groupID, userID)
+}

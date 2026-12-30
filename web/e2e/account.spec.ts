@@ -1,0 +1,101 @@
+import { api, expect, navigate, password, register, secondPage, test } from './fixtures'
+
+test('the first account becomes admin and closes registration', async ({ page, browser, baseURL }) => {
+  await page.goto('/groups')
+  await expect(page.getByText('The first account becomes the administrator.')).toBeVisible()
+  await register(page, 'lars')
+  await navigate(page, 'Admin')
+  await expect(page.getByRole('combobox', { name: 'Registration' })).toHaveText('Closed')
+
+  const visitor = await secondPage(browser, baseURL)
+  await visitor.goto('/')
+  await expect(visitor.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await expect(visitor.getByRole('link', { name: 'Create account' })).toBeHidden()
+})
+
+test('an invite link works exactly once', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await navigate(page, 'Admin')
+  await page.getByRole('combobox', { name: 'Registration' }).click()
+  await page.getByRole('option', { name: 'With invite' }).click()
+  await page.getByRole('button', { name: 'New invite' }).click()
+  const link = await page.getByRole('dialog').getByRole('textbox').inputValue()
+
+  const anna = await secondPage(browser, baseURL)
+  await register(anna, 'anna', link)
+  await expect(anna.getByRole('link', { name: 'Admin' })).toHaveCount(0)
+
+  const late = await secondPage(browser, baseURL)
+  await late.goto(link)
+  await late.getByLabel('Username').fill('late')
+  await late.getByLabel('Password').fill(password)
+  await late.getByRole('button', { name: 'Create account' }).click()
+  await expect(late.getByText('This link is invalid or has expired.')).toBeVisible()
+})
+
+test('login returns to the requested page and changing the password signs out other devices', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await register(page, 'lars')
+  const phone = await secondPage(browser, baseURL)
+  await phone.goto('/settings')
+  await phone.getByLabel('Username').fill('LARS')
+  await phone.getByLabel('Password').fill('wrong')
+  await phone.getByRole('button', { name: 'Log in' }).click()
+  await expect(phone.getByText('Wrong username or password.')).toBeVisible()
+  await phone.getByLabel('Password').fill(password)
+  await phone.getByRole('button', { name: 'Log in' }).click()
+  await expect(phone.getByRole('heading', { name: 'Settings' })).toBeVisible()
+
+  await phone.getByLabel('Current password').fill(password)
+  await phone.getByLabel('New password').fill('password2')
+  await phone.getByRole('button', { name: 'Change password' }).click()
+  await expect(phone.getByText('Password changed.')).toBeVisible()
+
+  await navigate(page, 'Groups')
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await navigate(phone, 'Groups')
+  await expect(phone.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
+})
+
+test('an admin deletes a user', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+  await register(await secondPage(browser, baseURL), 'anna')
+  await navigate(page, 'Admin')
+  await page.getByRole('button', { name: 'anna: More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Delete user' }).click()
+  await page.getByRole('alertdialog', { name: 'Delete user: anna' }).getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('anna')).toHaveCount(0)
+})
+
+test('language and theme are remembered', async ({ page }) => {
+  await register(page, 'lars')
+  await navigate(page, 'Settings')
+  await page.getByLabel('Theme').click()
+  await page.getByRole('option', { name: 'Dark' }).click()
+  await page.getByLabel('Language').click()
+  await page.getByRole('option', { name: 'Deutsch' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+})
+
+test('no page is wider than the screen', async ({ page }) => {
+  await register(page, 'lars')
+  const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenpflege'
+  const { id } = await api(page, 'POST', '/habits', { name: long, emoji: '🧢', color: 'blue', rule: { kind: 'daily', target: 1000 } }) // prettier-ignore
+  const group = await api(page, 'POST', '/groups', { name: long })
+  await api(page, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+  await page.evaluate(() => localStorage.setItem('locale', 'de'))
+  for (const path of ['/', `/habits/${id}`, '/groups', `/groups/${group.id}`, '/archive', '/settings', '/admin']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) // prettier-ignore
+    expect(overflow, path).toBe(0)
+  }
+})

@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { api } from '@/lib/api'
+import { t, weekdayName } from '@/lib/i18n'
+import type { Habit, Rule } from '@/lib/types'
+
+/** Edits `habit`, or creates one, in the group if given. */
+const props = defineProps<{ habit?: Habit; groupId?: number }>()
+const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ saved: [] }>()
+
+const colors = ['green', 'teal', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow']
+const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️', '🎸', '🧹', '🚭', '🌱']
+
+const form = ref({ name: '', description: '', emoji: '', color: '' })
+const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
+
+watch(
+  open,
+  () => {
+    const h = props.habit
+    form.value = {
+      name: h?.name ?? '',
+      description: h?.description ?? '',
+      emoji: h?.emoji ?? '💪',
+      color: h?.color ?? 'green',
+    }
+    rule.value = {
+      kind: h?.rule.kind ?? 'daily',
+      weekdays: h?.rule.weekdays || 0b11111,
+      times: h?.rule.times || 3,
+      target: h?.rule.target ?? 1,
+    }
+  },
+  { immediate: true },
+)
+
+async function save() {
+  const body = { ...form.value, rule: rule.value }
+  if (props.habit) await api('PUT', `/habits/${props.habit.id}`, body)
+  else await api('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
+  open.value = false
+  emit('saved')
+}
+</script>
+
+<template>
+  <Dialog v-model:open="open">
+    <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <form class="grid gap-5" @submit.prevent="save">
+        <DialogHeader>
+          <DialogTitle>{{ habit ? t('editHabit') : t('newHabit') }}</DialogTitle>
+          <DialogDescription :class="!habit && 'sr-only'">{{
+            habit ? t('ruleHint') : t('schedule')
+          }}</DialogDescription>
+        </DialogHeader>
+        <div class="grid grid-cols-[1fr_4.5rem] gap-3">
+          <div class="grid gap-2">
+            <Label for="name">{{ t('name') }}</Label>
+            <Input id="name" v-model="form.name" required maxlength="60" />
+          </div>
+          <div class="grid gap-2">
+            <Label for="emoji">{{ t('emoji') }}</Label>
+            <Input id="emoji" v-model="form.emoji" required maxlength="16" class="text-center" />
+          </div>
+          <div class="col-span-2 flex flex-wrap gap-1">
+            <Button
+              v-for="e in emojis"
+              :key="e"
+              type="button"
+              variant="ghost"
+              size="icon"
+              class="text-base"
+              :aria-label="`${t('emoji')} ${e}`"
+              @click="form.emoji = e"
+              >{{ e }}</Button
+            >
+          </div>
+        </div>
+        <div class="grid gap-2">
+          <Label for="description"
+            >{{ t('description') }} <span class="font-normal text-muted-foreground">({{ t('optional') }})</span></Label
+          >
+          <Textarea id="description" v-model="form.description" maxlength="500" rows="2" />
+        </div>
+        <fieldset class="grid gap-2">
+          <legend class="mb-2 text-sm font-medium">{{ t('color') }}</legend>
+          <div class="flex flex-wrap gap-2.5">
+            <label v-for="c in colors" :key="c" class="cursor-pointer" :class="`habit-${c}`">
+              <input v-model="form.color" type="radio" name="color" :value="c" :aria-label="c" class="peer sr-only" />
+              <span
+                class="block size-7 rounded-full bg-(--habit) ring-offset-2 ring-offset-popover peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring"
+              />
+            </label>
+          </div>
+        </fieldset>
+        <div class="grid gap-2">
+          <Label for="schedule">{{ t('schedule') }}</Label>
+          <Select v-model="rule.kind">
+            <SelectTrigger id="schedule" class="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="k in ['daily', 'weekdays', 'weekly'] as const" :key="k" :value="k">{{
+                t(k)
+              }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <ToggleGroup
+            v-if="rule.kind === 'weekdays'"
+            type="multiple"
+            variant="outline"
+            class="w-full"
+            :aria-label="t('weekdays')"
+            :model-value="[0, 1, 2, 3, 4, 5, 6].filter((i) => (rule.weekdays >> i) & 1).map(String)"
+            @update:model-value="rule.weekdays = ($event as string[]).reduce((sum, i) => sum | (1 << Number(i)), 0)"
+          >
+            <ToggleGroupItem
+              v-for="i in 7"
+              :key="i"
+              :value="String(i - 1)"
+              class="min-w-0 flex-1 px-0 data-[state=on]:bg-primary! data-[state=on]:text-primary-foreground!"
+              >{{ weekdayName(i - 1) }}</ToggleGroupItem
+            >
+          </ToggleGroup>
+          <template v-if="rule.kind === 'weekly'">
+            <Label for="times" class="mt-1">{{ t('timesPerWeek') }}</Label>
+            <Input id="times" v-model.number="rule.times" type="number" min="1" max="7" required />
+          </template>
+        </div>
+        <div class="grid gap-2">
+          <Label for="target">{{ t('target') }}</Label>
+          <Input id="target" v-model.number="rule.target" type="number" min="1" max="1000" required />
+          <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
+        </div>
+        <DialogFooter>
+          <Button type="submit" :disabled="rule.kind === 'weekdays' && !rule.weekdays">{{
+            habit ? t('save') : t('create')
+          }}</Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+</template>

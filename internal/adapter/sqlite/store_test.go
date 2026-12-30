@@ -1,0 +1,116 @@
+package sqlite
+
+import (
+	"bytes"
+	"database/sql"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/pressly/goose/v3"
+
+	"habit-tracker/internal/app"
+	"habit-tracker/internal/domain"
+)
+
+func open(t *testing.T, path string) *Store {
+	t.Helper()
+	s, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func addUser(tx app.Tx) error {
+	_, err := tx.AddUser(domain.User{Username: "anna", PasswordHash: "x", TokenVersion: 1})
+	return err
+}
+
+func countUsers(t *testing.T, s *Store) (n int) {
+	t.Helper()
+	if err := s.db.QueryRowContext(t.Context(), `SELECT count(*) FROM users`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return
+}
+
+func TestReopeningKeepsData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	s := open(t, path)
+	secret, err := s.SessionSecret(t.Context())
+	if err != nil || len(secret) < 16 {
+		t.Fatalf("secret %q, error %v", secret, err)
+	}
+	if err := s.InTx(t.Context(), addUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Copying the file is a valid backup only if nothing is left in the write-ahead log.
+	if _, err := os.Stat(path + "-wal"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("write-ahead log still exists: %v", err)
+	}
+
+	s = open(t, path)
+	again, err := s.SessionSecret(t.Context())
+	if err != nil || !bytes.Equal(secret, again) {
+		t.Error("a new secret after a restart would sign everyone out")
+	}
+	if countUsers(t, s) != 1 {
+		t.Error("user is gone")
+	}
+}
+
+func TestFailedWorkIsRolledBack(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "test.db"))
+	failure := errors.New("later step failed")
+	err := s.InTx(t.Context(), func(tx app.Tx) error {
+		if err := addUser(tx); err != nil {
+			return err
+		}
+		return failure
+	})
+	if !errors.Is(err, failure) || countUsers(t, s) != 0 {
+		t.Errorf("error %v, users %d", err, countUsers(t, s))
+	}
+}
+
+func TestDatabaseRejectsBrokenReferences(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "test.db"))
+	err := s.InTx(t.Context(), func(tx app.Tx) error { return tx.SetEntry(1, 1, "2026-12-30", 1) })
+	if err == nil {
+		t.Error("foreign keys are off")
+	}
+}
+
+// Every migration must be reversible.
+func TestMigrationsDownAndUp(t *testing.T) {
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	files, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, db, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.DownTo(t.Context(), 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}

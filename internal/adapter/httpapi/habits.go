@@ -1,0 +1,75 @@
+package httpapi
+
+func listHabits(c *request) (any, error) {
+	habits, err := c.app.Habits(c.r.Context(), c.actor, c.r.URL.Query().Get("archived") == "1")
+	return mapAll(habits, toProgress), err
+}
+
+func getHabit(c *request) (any, error) {
+	p, err := c.app.Habit(c.r.Context(), c.actor, c.pathID("id"))
+	return toProgress(p), err
+}
+
+func createHabit(c *request) (any, error) {
+	in, err := decode[detailsJSON](c)
+	if err != nil {
+		return nil, err
+	}
+	p, err := c.app.CreateHabit(c.r.Context(), c.actor, in.details())
+	return toProgress(p), err
+}
+
+func updateHabit(c *request) (any, error) {
+	in, err := decode[detailsJSON](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.UpdateHabit(c.r.Context(), c.actor, c.pathID("id"), in.details())
+}
+
+func deleteHabit(c *request) (any, error) {
+	return nil, c.app.DeleteHabit(c.r.Context(), c.actor, c.pathID("id"))
+}
+
+func archiveHabit(c *request) (any, error) {
+	return nil, c.app.ArchiveHabit(c.r.Context(), c.actor, c.pathID("id"))
+}
+
+func restoreHabit(c *request) (any, error) {
+	return nil, c.app.RestoreHabit(c.r.Context(), c.actor, c.pathID("id"))
+}
+
+func joinHabit(c *request) (any, error) {
+	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.pathID("id"))
+}
+
+func leaveHabit(c *request) (any, error) {
+	return nil, c.app.LeaveHabit(c.r.Context(), c.actor, c.pathID("id"))
+}
+
+func setDay(c *request) (any, error) {
+	in, err := decode[struct{ Count int }](c)
+	if err != nil {
+		return nil, err
+	}
+	p, err := c.app.SetDay(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Count)
+	return toProgress(p), err
+}
+
+func orderHabits(c *request) (any, error) {
+	in, err := decode[struct{ IDs []int64 }](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.ReorderHabits(c.r.Context(), c.actor, in.IDs)
+}
+
+func setShares(c *request) (any, error) {
+	in, err := decode[struct {
+		GroupIDs []int64 `json:"group_ids"`
+	}](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.ShareHabit(c.r.Context(), c.actor, c.pathID("id"), in.GroupIDs)
+}

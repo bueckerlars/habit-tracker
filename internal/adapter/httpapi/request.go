@@ -1,0 +1,102 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+
+	"habit-tracker/internal/app"
+	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
+)
+
+// request is one API request with the user who sent it.
+type request struct {
+	*Server
+	w     http.ResponseWriter
+	r     *http.Request
+	user  domain.User // empty without a valid session
+	actor app.Actor
+}
+
+// handler returns the value to send as JSON.
+type handler func(c *request) (any, error)
+
+var statusByKind = map[domain.Kind]int{
+	domain.KindInvalid:         http.StatusBadRequest,
+	domain.KindUnauthenticated: http.StatusUnauthorized,
+	domain.KindForbidden:       http.StatusForbidden,
+	domain.KindNotFound:        http.StatusNotFound,
+	domain.KindConflict:        http.StatusConflict,
+	domain.KindTooManyRequests: http.StatusTooManyRequests,
+}
+
+func (s *Server) serve(h handler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		start, status := time.Now(), http.StatusOK
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		result, err := s.handle(w, r, h)
+		var known domain.Error
+		switch {
+		case errors.As(err, &known):
+			status = statusByKind[known.Kind]
+			writeJSON(w, status, map[string]string{"error": known.Code})
+		case err != nil:
+			slog.Error("request failed", "route", r.Pattern, "error", err)
+			status = http.StatusInternalServerError
+			writeJSON(w, status, map[string]string{"error": "server_error"})
+		default:
+			writeJSON(w, status, result)
+		}
+		// The route instead of the path, which can contain a join token.
+		slog.Debug("request", "route", r.Pattern, "status", status, "duration", time.Since(start))
+	}
+}
+
+func (s *Server) handle(w http.ResponseWriter, r *http.Request, h handler) (any, error) {
+	today, err := clientToday(r)
+	if err != nil {
+		return nil, err
+	}
+	c := &request{Server: s, w: w, r: r, actor: app.Actor{Today: today}}
+	if err := c.authenticate(); err != nil {
+		return nil, err
+	}
+	return h(c)
+}
+
+// clientToday reads the device's date, which must exist somewhere on earth right now.
+func clientToday(r *http.Request) (string, error) {
+	now := time.Now().UTC()
+	d := r.Header.Get("X-Today")
+	if d == "" {
+		return now.Format(streak.DayFormat), nil
+	}
+	if !streak.ValidDay(d) || d < now.Add(-12*time.Hour).Format(streak.DayFormat) || d > now.Add(14*time.Hour).Format(streak.DayFormat) {
+		return "", domain.ErrWrongClock
+	}
+	return d, nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v) // the client is gone, nobody to tell
+}
+
+// decode reads the request body as JSON.
+func decode[T any](c *request) (in T, err error) {
+	if json.NewDecoder(c.r.Body).Decode(&in) != nil {
+		err = domain.ErrInvalid
+	}
+	return
+}
+
+func (c *request) pathID(name string) int64 {
+	id, _ := strconv.ParseInt(c.r.PathValue(name), 10, 64) // 0 never exists
+	return id
+}

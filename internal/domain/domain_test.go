@@ -1,0 +1,117 @@
+package domain
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"habit-tracker/internal/domain/streak"
+)
+
+func TestDetailsLimits(t *testing.T) {
+	tests := []struct {
+		name  string
+		edit  func(*Details)
+		valid bool
+	}{
+		{"unchanged", func(*Details) {}, true},
+		{"name counts characters, not bytes", func(d *Details) { d.Name = strings.Repeat("ü", 60) }, true},
+		{"name too long", func(d *Details) { d.Name = strings.Repeat("ü", 61) }, false},
+		{"name only spaces", func(d *Details) { d.Name = " \t " }, false},
+		{"name exactly full after trimming", func(d *Details) { d.Name = " " + strings.Repeat("x", 60) + " " }, true},
+		{"description full", func(d *Details) { d.Description = strings.Repeat("ß", 500) }, true},
+		{"description too long", func(d *Details) { d.Description = strings.Repeat("ß", 501) }, false},
+		{"emoji of several code points", func(d *Details) { d.Emoji = "👩🏽‍👩🏽‍👧🏽‍👦🏽" }, true},
+		{"no emoji", func(d *Details) { d.Emoji = "" }, false},
+		{"unknown color", func(d *Details) { d.Color = "Green" }, false},
+		{"target 0", func(d *Details) { d.Rule.Target = 0 }, false},
+		{"target 1000", func(d *Details) { d.Rule.Target = 1000 }, true},
+		{"target 1001", func(d *Details) { d.Rule.Target = 1001 }, false},
+		{"unknown schedule", func(d *Details) { d.Rule.Kind = "monthly" }, false},
+		{"no weekday", func(d *Details) { d.Rule = streak.Rule{Kind: "weekdays", Target: 1} }, false},
+		{"all weekdays", func(d *Details) { d.Rule = streak.Rule{Kind: "weekdays", Weekdays: 127, Target: 1} }, true},
+		{"an eighth weekday", func(d *Details) { d.Rule = streak.Rule{Kind: "weekdays", Weekdays: 128, Target: 1} }, false},
+		{"0 times per week", func(d *Details) { d.Rule = streak.Rule{Kind: "weekly", Target: 1} }, false},
+		{"7 times per week", func(d *Details) { d.Rule = streak.Rule{Kind: "weekly", Times: 7, Target: 1} }, true},
+		{"8 times per week", func(d *Details) { d.Rule = streak.Rule{Kind: "weekly", Times: 8, Target: 1} }, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := Details{Name: "Run", Emoji: "🏃", Color: "green", Rule: streak.Rule{Kind: "daily", Target: 1}}
+			tt.edit(&d)
+			if err := d.Normalize(); (err == nil) != tt.valid {
+				t.Errorf("error %v, want valid %v", err, tt.valid)
+			}
+		})
+	}
+}
+
+func TestNormalizeClearsUnusedRuleFields(t *testing.T) {
+	for kind, want := range map[string]streak.Rule{
+		"daily":    {Kind: "daily", Target: 1},
+		"weekdays": {Kind: "weekdays", Weekdays: 3, Target: 1},
+		"weekly":   {Kind: "weekly", Times: 2, Target: 1},
+	} {
+		d := Details{Name: "Run", Emoji: "🏃", Color: "green", Rule: streak.Rule{Kind: kind, Weekdays: 3, Times: 2, Target: 1}}
+		if err := d.Normalize(); err != nil || d.Rule != want {
+			t.Errorf("%s: rule %+v, error %v", kind, d.Rule, err)
+		}
+	}
+}
+
+func TestCheckEntry(t *testing.T) {
+	personal := Habit{}
+	group := Habit{Group: &HabitGroup{ID: 1}}
+	p := Participant{JoinedOn: "2026-12-20"}
+	tests := []struct {
+		name  string
+		habit Habit
+		day   string
+		count int
+		want  error
+	}{
+		{"today", personal, "2026-12-30", 1, nil},
+		{"tomorrow", personal, "2026-12-31", 1, ErrInvalid},
+		{"before a personal habit existed", personal, "2026-12-19", 1, nil},
+		{"first allowed day", personal, "2000-01-01", 1, nil},
+		{"too long ago", personal, "1999-12-31", 1, ErrInvalid},
+		{"leap day", personal, "2024-02-29", 1, nil},
+		{"no leap year", personal, "2026-02-29", 1, ErrInvalid},
+		{"day without leading zero", personal, "2026-12-1", 1, ErrInvalid},
+		{"clearing a day", personal, "2026-12-30", 0, nil},
+		{"negative count", personal, "2026-12-30", -1, ErrInvalid},
+		{"highest count", personal, "2026-12-30", 100_000, nil},
+		{"count too high", personal, "2026-12-30", 100_001, ErrInvalid},
+		{"archived", Habit{Archived: true}, "2026-12-30", 1, ErrForbidden},
+		{"group habit on the first day", group, "2026-12-20", 1, nil},
+		{"group habit before joining", group, "2026-12-19", 1, ErrBeforeJoining},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.habit.CheckEntry(p, tt.day, "2026-12-30", tt.count); !errors.Is(err, tt.want) {
+				t.Errorf("error %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestCredentials(t *testing.T) {
+	for name, valid := range map[string]bool{
+		"ab": true, "a": false, strings.Repeat("a", 30): true, strings.Repeat("a", 31): false,
+		"a.b-c_1": true, "jörg": false, "with space": false, "name\n": false, "": false,
+	} {
+		if err := CheckUsername(name); (err == nil) != valid {
+			t.Errorf("username %q: %v", name, err)
+		}
+	}
+	for password, valid := range map[string]bool{
+		"1234567": false, "12345678": true,
+		"üüüüüüü": false, "üüüüüüüü": true, // characters, not bytes
+		strings.Repeat("a", 72): true, strings.Repeat("a", 73): false,
+		strings.Repeat("ü", 36): true, strings.Repeat("ü", 37): false, // bcrypt's limit is in bytes
+	} {
+		if err := CheckPassword(password); (err == nil) != valid {
+			t.Errorf("password %q: %v", password, err)
+		}
+	}
+}

@@ -1,0 +1,102 @@
+// Package app contains the use cases. It talks to the outside world only
+// through the ports in this file, which the adapters implement.
+package app
+
+import (
+	"context"
+	"time"
+
+	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
+)
+
+// Store runs a use case in one transaction, committed only if work succeeds.
+type Store interface {
+	InTx(ctx context.Context, work func(Tx) error) error
+}
+
+// Tx is the storage available inside a transaction. Methods that load a single
+// thing return domain.ErrNotFound if it does not exist.
+type Tx interface {
+	Users
+	Registration
+	Habits
+	Groups
+}
+
+type Users interface {
+	User(id int64) (domain.User, error)
+	UserByName(name string) (domain.User, error) // ignores case
+	AllUsers() ([]domain.User, error)
+	AddUser(u domain.User) (id int64, err error)
+	UpdateUser(u domain.User) error
+	DeleteUser(id int64) error
+
+	// SaveReset replaces any earlier reset token of the user.
+	SaveReset(userID int64, tokenHash string, expiresAt time.Time) error
+	UserByReset(tokenHash string, now time.Time) (domain.User, error)
+	DeleteReset(userID int64) error
+}
+
+type Registration interface {
+	RegistrationMode() (domain.RegistrationMode, error)
+	SetRegistrationMode(mode domain.RegistrationMode) error
+	Invites(now time.Time) ([]domain.Invite, error)
+	AddInvite(tokenHash string, expiresAt time.Time) error
+	// UseInvite removes a valid invite and reports whether there was one.
+	UseInvite(tokenHash string, now time.Time) (bool, error)
+	DeleteInvite(id int64) error
+	DeleteExpiredInvites(now time.Time) error
+}
+
+type Habits interface {
+	Habit(id int64) (domain.Habit, error)
+	HabitsOf(userID int64, archived bool) ([]domain.Habit, error) // in the user's own order
+	HabitsOfGroup(groupID int64) ([]domain.Habit, error)          // active ones first
+	AddHabit(h domain.Habit) (id int64, err error)
+	UpdateHabit(h domain.Habit) error // without the rule
+	DeleteHabit(id int64) error
+	DeletePersonalHabits(userID int64) error
+
+	Rules(habitID int64) ([]streak.Rule, error) // oldest first
+	SetRules(habitID int64, rules []streak.Rule) error
+	Pauses(habitID int64) ([]streak.Pause, error) // oldest first
+	SavePause(habitID int64, p streak.Pause) error
+
+	Participant(habitID, userID int64) (domain.Participant, error)
+	Participants(habitID int64) ([]domain.Participant, error)
+	SaveParticipant(habitID int64, p domain.Participant) error
+	RemoveParticipant(habitID, userID int64) error
+	LastPosition(userID int64) (int, error)
+
+	Entries(habitID, userID int64) (map[string]int, error)       // count per day
+	SetEntry(habitID, userID int64, day string, count int) error // 0 removes it
+	MoveEntries(fromHabitID, toHabitID, userID int64) error
+
+	Shares(habitID int64) (groupIDs []int64, err error)
+	SetShares(habitID int64, groupIDs []int64) error
+	RemoveShares(groupID, userID int64) error
+	// SharedHabits returns the active personal habits a user shares with a group.
+	SharedHabits(groupID, userID int64) ([]domain.Habit, error)
+}
+
+type Groups interface {
+	Group(id int64) (domain.Group, error)
+	GroupByToken(joinToken string) (domain.Group, error)
+	GroupsOf(userID int64) ([]domain.Group, error) // by name
+	GroupsOwnedBy(userID int64) ([]domain.Group, error)
+	AddGroup(g domain.Group) (id int64, err error)
+	UpdateGroup(g domain.Group) error
+	DeleteGroup(id int64) error
+
+	Members(groupID int64) ([]domain.Member, error) // longest-standing first
+	IsMember(groupID, userID int64) (bool, error)
+	AddMember(groupID, userID int64) error // does nothing for members
+	RemoveMember(groupID, userID int64) error
+}
+
+// Hasher protects passwords.
+type Hasher interface {
+	Hash(password string) (string, error)
+	Matches(hash, password string) bool
+}

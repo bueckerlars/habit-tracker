@@ -1,0 +1,11 @@
+node_modules/
+web/dist/*
+!web/dist/.gitkeep
+/habit-tracker
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+.env
+web/playwright-report/
+web/test-results/

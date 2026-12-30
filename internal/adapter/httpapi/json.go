@@ -1,0 +1,165 @@
+package httpapi
+
+import (
+	"habit-tracker/internal/app"
+	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
+)
+
+// The JSON format of the API; mirrored in web/src/lib/types.ts.
+
+type userJSON struct {
+	ID       int64  `json:"id"`
+	Username string `json:"username"`
+	IsAdmin  bool   `json:"is_admin"`
+}
+
+type inviteJSON struct {
+	ID        int64 `json:"id"`
+	ExpiresAt int64 `json:"expires_at"`
+}
+
+type ruleJSON struct {
+	Kind     string `json:"kind"`
+	Weekdays int    `json:"weekdays"`
+	Times    int    `json:"times"`
+	Target   int    `json:"target"`
+}
+
+type detailsJSON struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Emoji       string   `json:"emoji"`
+	Color       string   `json:"color"`
+	Rule        ruleJSON `json:"rule"`
+}
+
+type habitJSON struct {
+	ID        int64  `json:"id"`
+	GroupID   *int64 `json:"group_id"` // null = personal
+	GroupName string `json:"group_name"`
+	detailsJSON
+	Archived bool `json:"archived"`
+	CanEdit  bool `json:"can_edit"`
+	Joined   bool `json:"joined"`
+}
+
+type dayJSON struct {
+	Count int `json:"count"`
+	Level int `json:"level"`
+}
+
+type progressJSON struct {
+	habitJSON
+	Current   int                `json:"current"`
+	Longest   int                `json:"longest"`
+	Total     int                `json:"total"`
+	Rate      int                `json:"rate"`
+	Due       bool               `json:"due"`
+	WeekDone  int                `json:"week_done"`
+	DoneToday bool               `json:"done_today"`
+	Days      map[string]dayJSON `json:"days"`
+	FirstDay  string             `json:"first_day"`
+	Shares    []int64            `json:"shares"`
+}
+
+type groupJSON struct {
+	ID          int64  `json:"id"`
+	Name        string `json:"name"`
+	OwnerID     int64  `json:"owner_id"`
+	MemberCount int    `json:"member_count"`
+}
+
+type memberJSON struct {
+	ID       int64  `json:"id"`
+	Username string `json:"username"`
+}
+
+type memberProgressJSON struct {
+	User  memberJSON   `json:"user"`
+	Habit progressJSON `json:"habit"`
+}
+
+type groupHabitJSON struct {
+	habitJSON
+	Participants []memberProgressJSON `json:"participants"`
+}
+
+type groupDetailJSON struct {
+	ID        int64                `json:"id"`
+	Name      string               `json:"name"`
+	OwnerID   int64                `json:"owner_id"`
+	Members   []memberJSON         `json:"members"`
+	Habits    []groupHabitJSON     `json:"habits"`
+	Shared    []memberProgressJSON `json:"shared"`
+	JoinToken string               `json:"join_token,omitempty"`
+}
+
+// mapAll never returns nil, so JSON always gets an array.
+func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
+	out := make([]Out, len(in))
+	for i, v := range in {
+		out[i] = convert(v)
+	}
+	return out
+}
+
+func toUser(u domain.User) userJSON { return userJSON{u.ID, u.Username, u.IsAdmin} }
+
+func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }
+
+func (d detailsJSON) details() domain.Details {
+	return domain.Details{
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color,
+		Rule: streak.Rule{Kind: d.Rule.Kind, Weekdays: d.Rule.Weekdays, Times: d.Rule.Times, Target: d.Rule.Target},
+	}
+}
+
+func toHabit(v app.HabitView) habitJSON {
+	out := habitJSON{
+		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined,
+		detailsJSON: detailsJSON{
+			v.Name, v.Description, v.Emoji, v.Color,
+			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},
+		},
+	}
+	if v.Group != nil {
+		out.GroupID, out.GroupName = &v.Group.ID, v.Group.Name
+	}
+	return out
+}
+
+func toProgress(p app.Progress) progressJSON {
+	days := make(map[string]dayJSON, len(p.Days))
+	for d, v := range p.Days {
+		days[d] = dayJSON(v)
+	}
+	return progressJSON{
+		habitJSON: toHabit(p.HabitView),
+		Current:   p.Current, Longest: p.Longest, Total: p.Total, Rate: p.Rate,
+		Due: p.Due, WeekDone: p.WeekDone, DoneToday: p.DoneToday,
+		Days: days, FirstDay: p.FirstDay,
+		Shares: append([]int64{}, p.Shares...),
+	}
+}
+
+func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerID, g.MemberCount} }
+
+func toMember(m domain.Member) memberJSON { return memberJSON(m) }
+
+func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
+	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit)}
+}
+
+func toGroupHabit(h app.GroupHabit) groupHabitJSON {
+	return groupHabitJSON{toHabit(h.HabitView), mapAll(h.Participants, toMemberProgress)}
+}
+
+func toGroupDetail(d app.GroupDetail) groupDetailJSON {
+	return groupDetailJSON{
+		ID: d.ID, Name: d.Name, OwnerID: d.OwnerID, JoinToken: d.JoinToken,
+		Members: mapAll(d.Members, toMember),
+		Habits:  mapAll(d.Habits, toGroupHabit),
+		Shared:  mapAll(d.Shared, toMemberProgress),
+	}
+}

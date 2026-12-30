@@ -1,0 +1,72 @@
+// Command habit-tracker connects the core with its adapters and starts the server.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"habit-tracker/internal/adapter/bcrypt"
+	"habit-tracker/internal/adapter/httpapi"
+	"habit-tracker/internal/adapter/sqlite"
+	"habit-tracker/internal/app"
+	"habit-tracker/web"
+)
+
+func main() {
+	c, err := loadConfig(os.Getenv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	slog.SetDefault(c.logger(os.Stderr))
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, c); err != nil {
+		slog.Error("server failed", "error", err)
+		os.Exit(1) //nolint:gocritic // stop has nothing left to do
+	}
+}
+
+// run serves until ctx ends. Closing the store afterwards moves everything into the database file.
+func run(ctx context.Context, c config) (err error) {
+	store, err := sqlite.Open(ctx, c.databasePath)
+	if err != nil {
+		return fmt.Errorf("open database %s: %w", c.databasePath, err)
+	}
+	defer func() { err = errors.Join(err, store.Close()) }()
+	secret, err := store.SessionSecret(ctx)
+	if err != nil {
+		return err
+	}
+	core, err := app.New(store, bcrypt.Hasher{}, time.Now)
+	if err != nil {
+		return err
+	}
+	server := &http.Server{
+		Addr:              c.listenAddr,
+		Handler:           httpapi.New(core, secret, c.session, http.HandlerFunc(web.Serve)),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+	}
+	slog.Info("server starting", "address", c.listenAddr, "database", c.databasePath)
+	failed := make(chan error, 1)
+	go func() { failed <- server.ListenAndServe() }()
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+		slog.Info("server stopping")
+		timeout, cancel := context.WithTimeout(context.WithoutCancel(ctx), 8*time.Second) // Docker kills after 10
+		defer cancel()
+		return server.Shutdown(timeout)
+	}
+}

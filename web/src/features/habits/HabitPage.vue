@@ -1,0 +1,124 @@
+<script setup lang="ts">
+import { ArrowLeft, CalendarPlus } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { api } from '@/lib/api'
+import { today } from '@/lib/clock'
+import { t } from '@/lib/i18n'
+import type { MemberProgress, Progress } from '@/lib/types'
+import CheckControl from './CheckControl.vue'
+import DayDialog from './DayDialog.vue'
+import HabitMenu from './HabitMenu.vue'
+import YearGrid from './YearGrid.vue'
+import { scheduleText, streakText } from './format'
+
+// Shows my own habit, or read-only that of a group member.
+const { params } = useRoute()
+const router = useRouter()
+const habit = ref<Progress>()
+const username = ref('')
+const day = ref<string>()
+const period = ref('rolling')
+const editable = computed(() => !params.user && !habit.value?.archived)
+
+async function load() {
+  if (params.user) {
+    const result = await api<MemberProgress>('GET', `/groups/${params.group}/habits/${params.id}/${params.user}`)
+    username.value = result.user.username
+    habit.value = result.habit
+  } else {
+    habit.value = await api<Progress>('GET', `/habits/${params.id}`)
+  }
+}
+watch(today, load, { immediate: true })
+
+const years = computed(() => {
+  const current = Number(today.value.slice(0, 4))
+  const first = Object.keys(habit.value?.days ?? {}).reduce((min, d) => Math.min(min, Number(d.slice(0, 4))), current)
+  return Array.from({ length: current - first + 1 }, (_, i) => String(current - i))
+})
+const stats = computed(
+  () =>
+    habit.value && [
+      { label: t('currentStreak'), value: streakText(habit.value.rule, habit.value.current) },
+      { label: t('longestStreak'), value: streakText(habit.value.rule, habit.value.longest) },
+      { label: t('totalDays'), value: habit.value.total },
+      { label: t('rate'), value: `${habit.value.rate} %` },
+    ],
+)
+const back = () => router.push(params.group ? `/groups/${params.group}` : habit.value?.archived ? '/archive' : '/')
+</script>
+
+<template>
+  <Button variant="ghost" class="mb-3 -ml-2.5" @click="back"><ArrowLeft /> {{ t('back') }}</Button>
+  <div v-if="habit" class="grid grid-cols-[minmax(0,1fr)] gap-6">
+    <header class="flex flex-wrap items-center gap-3">
+      <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{
+        habit.emoji
+      }}</span>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-2xl font-semibold tracking-tight wrap-break-word">{{ habit.name }}</h1>
+        <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Badge v-if="username" variant="secondary">{{ username }}</Badge>
+          <Badge v-if="habit.archived" variant="secondary">{{ t('archive') }}</Badge>
+          <Badge v-if="habit.group_name" variant="secondary">{{ habit.group_name }}</Badge>
+          {{ scheduleText(habit.rule) }}
+        </p>
+      </div>
+      <CheckControl v-if="editable" :habit="habit" @updated="habit = $event" />
+      <HabitMenu v-if="!params.user" :habit="habit" @changed="load" @removed="back" />
+    </header>
+    <p v-if="habit.description" class="whitespace-pre-line">{{ habit.description }}</p>
+
+    <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <Card v-for="s in stats" :key="s.label" size="sm">
+        <CardContent>
+          <dt class="text-xs text-muted-foreground">{{ s.label }}</dt>
+          <dd class="mt-1 text-xl font-semibold">{{ s.value }}</dd>
+        </CardContent>
+      </Card>
+    </dl>
+
+    <Card>
+      <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <Select v-model="period">
+            <SelectTrigger :aria-label="t('period')"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="rolling">{{ t('lastYear') }}</SelectItem>
+              <SelectItem v-for="y in years" :key="y" :value="y">{{ y }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button v-if="editable" variant="outline" @click="day = today"><CalendarPlus /> {{ t('editDay') }}</Button>
+        </div>
+        <YearGrid
+          :days="habit.days"
+          :color="habit.color"
+          :year="period === 'rolling' ? undefined : Number(period)"
+          :interactive="editable"
+          @select="day = $event"
+        />
+        <div
+          class="flex items-center justify-end gap-1 text-xs text-muted-foreground"
+          :class="`habit-${habit.color}`"
+          aria-hidden="true"
+        >
+          {{ t('less') }}
+          <span class="size-3 rounded-[3px] bg-foreground/8" />
+          <span
+            v-for="o in [30, 52, 76, 100]"
+            :key="o"
+            class="size-3 rounded-[3px] bg-(--habit)"
+            :style="{ opacity: `${o}%` }"
+          />
+          {{ t('moreScale') }}
+        </div>
+      </CardContent>
+    </Card>
+    <DayDialog v-model:day="day" :habit="habit" @updated="habit = $event" />
+  </div>
+</template>

@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { Flame, Share2, Users } from '@lucide/vue'
+import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { Card, CardContent } from '@/components/ui/card'
+import { t } from '@/lib/i18n'
+import type { Progress } from '@/lib/types'
+import CheckControl from './CheckControl.vue'
+import DayDialog from './DayDialog.vue'
+import HabitMenu from './HabitMenu.vue'
+import YearGrid from './YearGrid.vue'
+import { scheduleText, streakText } from './format'
+
+defineProps<{ habit: Progress; canMoveUp?: boolean; canMoveDown?: boolean }>()
+defineEmits<{ updated: [habit: Progress]; reload: []; move: [offset: number] }>()
+const day = ref<string>()
+</script>
+
+<template>
+  <Card>
+    <CardContent class="grid gap-4">
+      <div class="flex items-center gap-3">
+        <RouterLink
+          :to="`/habits/${habit.id}`"
+          class="flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl">{{
+            habit.emoji
+          }}</span>
+          <span class="min-w-0">
+            <span class="block truncate text-base font-medium">{{ habit.name }}</span>
+            <span class="flex flex-wrap items-center gap-x-2.5 text-xs text-muted-foreground">
+              <span class="flex items-center gap-1 text-foreground" :title="t('currentStreak')"
+                ><Flame class="size-3.5" /> {{ streakText(habit.rule, habit.current) }}</span
+              >
+              <span>{{
+                habit.rule.kind === 'weekly' && !habit.archived
+                  ? t('thisWeek', habit.week_done, habit.rule.times)
+                  : scheduleText(habit.rule)
+              }}</span>
+              <span v-if="habit.group_id" class="flex min-w-0 items-center gap-1"
+                ><Users class="size-3.5 shrink-0" /> <span class="truncate">{{ habit.group_name }}</span></span
+              >
+              <Share2
+                v-else-if="habit.shares.length"
+                class="size-3.5"
+                role="img"
+                :aria-label="t('sharedWith', habit.shares.length)"
+              />
+            </span>
+          </span>
+        </RouterLink>
+        <CheckControl v-if="!habit.archived" :habit="habit" @updated="$emit('updated', $event)" />
+        <HabitMenu
+          :habit="habit"
+          :can-move-up="canMoveUp"
+          :can-move-down="canMoveDown"
+          @changed="$emit('reload')"
+          @removed="$emit('reload')"
+          @move="$emit('move', $event)"
+        />
+      </div>
+      <YearGrid :days="habit.days" :color="habit.color" :interactive="!habit.archived" @select="day = $event" />
+      <DayDialog v-model:day="day" :habit="habit" @updated="$emit('updated', $event)" />
+    </CardContent>
+  </Card>
+</template>

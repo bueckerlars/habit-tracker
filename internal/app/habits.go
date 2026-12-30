@@ -1,0 +1,305 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
+)
+
+// HabitView is a habit as the actor sees it.
+type HabitView struct {
+	domain.Habit
+	CanEdit bool
+	Joined  bool // the actor participates
+}
+
+// Progress is one participant's view of a habit.
+type Progress struct {
+	HabitView
+	streak.Stats
+	FirstDay string  // first day that can be logged; empty for personal habits
+	Shares   []int64 // groups, only for the actor's own habits
+}
+
+// viewHabit returns a habit the actor may see as participant or group member,
+// otherwise ErrNotFound. Habits that others merely shared are not included.
+func viewHabit(tx Tx, actor Actor, id int64) (HabitView, error) {
+	h, err := tx.Habit(id)
+	if err != nil {
+		return HabitView{}, err
+	}
+	return newHabitView(tx, actor, h)
+}
+
+func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
+	v := HabitView{Habit: h, CanEdit: h.Group == nil || h.Group.OwnerID == actor.UserID}
+	_, err := tx.Participant(h.ID, actor.UserID)
+	if err == nil {
+		v.Joined = true
+		return v, nil
+	}
+	if !errors.Is(err, domain.ErrNotFound) || h.Group == nil {
+		return HabitView{}, err
+	}
+	return v, requireMember(tx, h.Group.ID, actor.UserID)
+}
+
+func editableHabit(tx Tx, actor Actor, id int64) (domain.Habit, error) {
+	v, err := viewHabit(tx, actor, id)
+	if err == nil && !v.CanEdit {
+		err = domain.ErrForbidden
+	}
+	return v.Habit, err
+}
+
+// loadProgress adds a participant's entries and statistics to a habit. The caller
+// checks access. Unless full is set, only the days of the rolling year are included.
+func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p Progress, err error) {
+	p.HabitView = v
+	participant, err := tx.Participant(v.ID, userID)
+	if err != nil {
+		return
+	}
+	if v.Group != nil {
+		p.FirstDay = participant.JoinedOn
+	}
+	rules, err := tx.Rules(v.ID)
+	if err != nil {
+		return
+	}
+	pauses, err := tx.Pauses(v.ID)
+	if err != nil {
+		return
+	}
+	entries, err := tx.Entries(v.ID, userID)
+	if err != nil {
+		return
+	}
+	p.Stats = streak.Compute(rules, pauses, entries, participant.JoinedOn, actor.Today)
+	if !full {
+		dropOldDays(p.Days, actor.Today)
+	}
+	if userID == actor.UserID {
+		p.Shares, err = tx.Shares(v.ID)
+	}
+	return
+}
+
+// dropOldDays keeps only the days that the rolling year grid can show.
+func dropOldDays(days map[string]streak.Day, today string) {
+	t, _ := time.Parse(streak.DayFormat, today)
+	since := t.AddDate(0, 0, -371).Format(streak.DayFormat)
+	for d := range days {
+		if d < since {
+			delete(days, d)
+		}
+	}
+}
+
+func ownProgress(tx Tx, actor Actor, id int64, full bool) (Progress, error) {
+	v, err := viewHabit(tx, actor, id)
+	if err != nil {
+		return Progress{}, err
+	}
+	return loadProgress(tx, actor, v, actor.UserID, full)
+}
+
+// Habit returns the actor's own progress with its full history.
+func (a *App) Habit(ctx context.Context, actor Actor, id int64) (Progress, error) {
+	return query(ctx, a, func(tx Tx) (Progress, error) { return ownProgress(tx, actor, id, true) })
+}
+
+// Habits returns the actor's active or archived habits in their own order.
+func (a *App) Habits(ctx context.Context, actor Actor, archived bool) ([]Progress, error) {
+	return query(ctx, a, func(tx Tx) ([]Progress, error) {
+		habits, err := tx.HabitsOf(actor.UserID, archived)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]Progress, 0, len(habits))
+		for _, h := range habits {
+			v, err := newHabitView(tx, actor, h)
+			if err != nil {
+				return nil, err
+			}
+			p, err := loadProgress(tx, actor, v, actor.UserID, false)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, p)
+		}
+		return out, nil
+	})
+}
+
+func (a *App) CreateHabit(ctx context.Context, actor Actor, d domain.Details) (Progress, error) {
+	return query(ctx, a, func(tx Tx) (Progress, error) { return createHabit(tx, actor, nil, d) })
+}
+
+// createHabit adds a habit that the actor participates in; without a group it is personal.
+func createHabit(tx Tx, actor Actor, group *domain.HabitGroup, d domain.Details) (p Progress, err error) {
+	if err = d.Normalize(); err != nil {
+		return
+	}
+	id, err := tx.AddHabit(domain.Habit{Details: d, Group: group})
+	if err != nil {
+		return
+	}
+	d.Rule.From = domain.FirstDay // the first schedule also covers days before the habit existed
+	if err = tx.SetRules(id, []streak.Rule{d.Rule}); err != nil {
+		return
+	}
+	if err = addParticipant(tx, actor, id); err != nil {
+		return
+	}
+	return ownProgress(tx, actor, id, false)
+}
+
+func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.Details) error {
+	return a.run(ctx, func(tx Tx) error {
+		if err := d.Normalize(); err != nil {
+			return err
+		}
+		h, err := editableHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if h.Archived {
+			return domain.ErrForbidden
+		}
+		h.Details = d
+		if err := tx.UpdateHabit(h); err != nil {
+			return err
+		}
+		rules, err := tx.Rules(h.ID)
+		if err != nil {
+			return err
+		}
+		return tx.SetRules(h.ID, streak.Change(rules, d.Rule, actor.Today))
+	})
+}
+
+// DeleteHabit permanently deletes an archived habit.
+func (a *App) DeleteHabit(ctx context.Context, actor Actor, id int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		h, err := editableHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if !h.Archived {
+			return domain.ErrArchiveFirst
+		}
+		if h.Group != nil {
+			return deleteGroupHabit(tx, actor, h)
+		}
+		return tx.DeleteHabit(h.ID)
+	})
+}
+
+func (a *App) ArchiveHabit(ctx context.Context, actor Actor, id int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		h, err := editableHabit(tx, actor, id)
+		if err != nil || h.Archived {
+			return err
+		}
+		return archive(tx, actor, h)
+	})
+}
+
+func archive(tx Tx, actor Actor, h domain.Habit) error {
+	h.Archived = true
+	if err := tx.UpdateHabit(h); err != nil {
+		return err
+	}
+	return tx.SavePause(h.ID, streak.Pause{Start: actor.Today})
+}
+
+func (a *App) RestoreHabit(ctx context.Context, actor Actor, id int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		h, err := editableHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		h.Archived = false
+		if err := tx.UpdateHabit(h); err != nil {
+			return err
+		}
+		pauses, err := tx.Pauses(h.ID)
+		if err != nil {
+			return err
+		}
+		for _, p := range pauses {
+			if p.End == "" {
+				p.End = actor.Today
+				if err := tx.SavePause(h.ID, p); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+// SetDay logs a count for a day; 0 removes the entry.
+func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, count int) (Progress, error) {
+	return query(ctx, a, func(tx Tx) (p Progress, err error) {
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return
+		}
+		participant, err := tx.Participant(v.ID, actor.UserID)
+		if errors.Is(err, domain.ErrNotFound) {
+			return p, domain.ErrForbidden // a group member who has not joined the habit
+		} else if err != nil {
+			return
+		}
+		if err = v.CheckEntry(participant, day, actor.Today, count); err != nil {
+			return
+		}
+		if err = tx.SetEntry(v.ID, actor.UserID, day, count); err != nil {
+			return
+		}
+		return ownProgress(tx, actor, v.ID, true)
+	})
+}
+
+// ReorderHabits sets the order of the actor's own list and ignores habits they do not track.
+func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		for i, id := range ids {
+			p, err := tx.Participant(id, actor.UserID)
+			if errors.Is(err, domain.ErrNotFound) {
+				continue
+			} else if err != nil {
+				return err
+			}
+			p.Position = i
+			if err := tx.SaveParticipant(id, p); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ShareHabit replaces the set of groups that can see a personal habit.
+func (a *App) ShareHabit(ctx context.Context, actor Actor, id int64, groupIDs []int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if v.Group != nil {
+			return domain.ErrForbidden
+		}
+		for _, g := range groupIDs {
+			if err := requireMember(tx, g, actor.UserID); err != nil {
+				return err
+			}
+		}
+		return tx.SetShares(v.ID, groupIDs)
+	})
+}

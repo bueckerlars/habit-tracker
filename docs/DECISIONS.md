@@ -1,0 +1,90 @@
+# Habit Tracker: decisions
+
+Agreed on 2026-12-30, before the first line of code.
+
+## Tech
+
+- **Backend:** Go, standard library router, pure-Go SQLite driver. The built Vue app is embedded, so deployment is one binary or a small Docker image.
+- **Architecture:** hexagonal. The core (`domain`, `app`) defines ports; HTTP, SQLite and bcrypt are adapters around it.
+- **Frontend:** Vue 3, TypeScript, Vite, Tailwind CSS, shadcn-vue components.
+- **Database:** SQLite. Self-hosted for family and friends.
+- **Migrations:** [goose](https://github.com/pressly/goose), versioned SQL files in `internal/adapter/sqlite/migrations/`, embedded in the binary and applied at startup. (Alembic was considered; goose does the same without needing Python in deployment.)
+- **Configuration** through environment variables with the prefix `HABIT_TRACKER_`, checked at startup. What an admin changes while running, such as the registration mode, lives in the database.
+- **HTTPS** is handled by a reverse proxy.
+- **Tests** use a real SQLite database and a real browser instead of mocks. Linting enforces the architecture.
+- **Releases** are triggered by a version tag, which publishes the image to the GitHub registry.
+
+## Habits
+
+- A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered.
+- Each day stores a **count** against a **target** (default 1).
+- Schedules: **every day**, **specific weekdays**, or **X times per week**. Not included: X per month, every N days.
+- Any past day can be edited, future days cannot. "Today" follows the device timezone.
+- Personal habits can be logged for days before they were created; those days use the first schedule, even after a change on the first day.
+- **Archive** is the only "stopped" state: hidden from the main view, history kept, read-only, restorable. Permanent deletion is only possible from the archive, with confirmation.
+
+### Year grid
+
+- One grid per habit, one square per day, weeks start on Monday.
+- Rolling 12 months by default, with a picker for earlier calendar years.
+- Empty means nothing logged, whatever the schedule. Otherwise 4 shades of the habit color by progress; the darkest means target reached.
+
+### Streaks
+
+- A day is completed when its count reaches the target.
+- Every day: consecutive completed days.
+- Weekdays: consecutive completed *scheduled* days. Unscheduled days neither break nor extend the streak.
+- X per week: consecutive weeks in which the goal was met.
+- Today and the current week never break a streak while still running.
+- Schedule and target changes apply **from the day of the change**. History keeps its old rules.
+  - A week in which the schedule changed can count, but cannot break the streak.
+  - When a habit switches between day-based and weekly schedules, the running streak continues and is shown in the new unit (days or weeks).
+- Archived time is a pause and never breaks a streak.
+
+### Today list
+
+- Target 1: tap to check, tap again to undo.
+- Higher target: tap adds 1, minus corrects. Going beyond the target is allowed.
+- Habits not scheduled today, or whose weekly goal was already met, move to a muted "Not due today" section and can still be logged.
+
+### Stats on the detail page
+
+Current streak, longest streak, total completed days, completion rate over the last 30 days. For weekly habits the rate is the share of the weekly goal that was reached; days or weeks still running only count once done.
+
+## Groups
+
+- Habits are private by default.
+- Any user can create a group and becomes its owner. The owner renames or deletes the group, removes members and manages group habits. An owner must transfer ownership (or delete the group) before leaving.
+- Joining works through a link the owner can regenerate. No user search, nobody is added without agreeing.
+- A group link never bypasses the registration mode.
+- **Shared habits:** a user shares a personal habit with chosen groups, read-only, including its full history. Archiving hides it.
+- **Group habits:** defined by the owner for everyone. Members opt in; only entries from their join day onward count. They appear on the member's normal dashboard.
+- Leaving, being removed, or deletion of the group or group habit: members keep their entries as a personal, archived habit.
+- The owner can archive and restore a group habit for everyone.
+- If an owner's account is deleted, the longest-standing member takes over; an empty group is deleted.
+
+## Accounts
+
+- Username (case-insensitive) and password (min. 8 characters). No email.
+- Login form issues a JWT in an HttpOnly, SameSite cookie, valid for 30 days unless configured otherwise. Login attempts are rate limited.
+- Changing or resetting a password signs out all other sessions.
+- The first user becomes admin. After that registration is **Closed** by default. Modes: **Open**, **Closed**, **With invite**.
+- Invite links are created by admins, work once, expire after 7 days and can be revoked. They do not work while registration is closed.
+- Admins can list users, create one-time password reset links, promote or demote admins and delete accounts. The last admin cannot be removed. The app never shows admins other users' habits.
+- Users can change their password and delete their account.
+
+## Interface
+
+- English and German, defaulting to the browser language.
+- Light, dark and system theme. Language and theme are remembered per device.
+- **Mobile:** bottom navigation, large check buttons, grids scroll sideways starting at today.
+- **Desktop:** sidebar, habit cards with the full year visible.
+- Installable to the home screen. No reminders or push notifications.
+
+## Planned for version 2
+
+- Reactions and comments
+- Photo per habit entry as proof
+- Following users and a feed of friends' photos
+
+Entries are stored one row per user, habit and day so photos and reactions can attach to them.

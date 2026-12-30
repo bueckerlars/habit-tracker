@@ -1,0 +1,197 @@
+// Package streak computes streaks and statistics. It is pure: no database, no clock.
+package streak
+
+import (
+	"math"
+	"time"
+)
+
+// DayFormat is how days are stored and exchanged; such strings sort by date.
+const DayFormat = "2006-01-02"
+
+// ValidDay reports whether d is a real date in DayFormat.
+func ValidDay(d string) bool {
+	_, err := time.Parse(DayFormat, d)
+	return err == nil
+}
+
+// Rule is a schedule and target in force from a given day.
+type Rule struct {
+	From     string
+	Kind     string // daily, weekdays, weekly
+	Weekdays int    // bitmask, bit 0 = Monday
+	Times    int    // per week, for weekly
+	Target   int
+}
+
+// Change returns the rules after switching to next on a given day. It replaces
+// changes from the same day or later (today can go back when travelling west)
+// and leaves no trace if next is what applied before.
+func Change(rules []Rule, next Rule, day string) []Rule {
+	next.From = day
+	var out []Rule
+	for _, r := range rules {
+		if r.From < day {
+			out = append(out, r)
+		}
+	}
+	if len(out) > 0 {
+		last := out[len(out)-1]
+		last.From = day
+		if last == next {
+			return out
+		}
+	}
+	return append(out, next)
+}
+
+// Pause covers [Start, End); an empty End means it is still running.
+type Pause struct{ Start, End string }
+
+type Day struct {
+	Count int
+	Level int // 1-4, 4 = target reached
+}
+
+// Stats counts streaks in weeks if the current rule is weekly, otherwise in days.
+type Stats struct {
+	Current   int
+	Longest   int
+	Total     int
+	Rate      int // percent, last 30 days
+	Due       bool
+	WeekDone  int
+	DoneToday bool
+	Days      map[string]Day
+}
+
+func paused(pauses []Pause, d string) bool {
+	for _, p := range pauses {
+		if d >= p.Start && (p.End == "" || d < p.End) {
+			return true
+		}
+	}
+	return false
+}
+
+// Compute walks every day from the first one up to today. rules must be
+// non-empty and sorted; the first also applies to all days before it.
+func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today string) Stats {
+	s := Stats{Days: map[string]Day{}}
+	start = min(start, today) // after travelling west, today can be before the start
+	for d := range entries {
+		start = min(start, d)
+	}
+	first, _ := time.Parse(DayFormat, start)
+	last, _ := time.Parse(DayFormat, today)
+	windowStart := last.AddDate(0, 0, -29)
+
+	// Runs are counted in both units so they survive a switch between them.
+	var runDays, runWeeks, bestDays, bestWeeks int
+	weekCounted := false // this week is already part of runWeeks
+	extend := func(days int) {
+		runDays += days
+		if !weekCounted {
+			runWeeks++
+			weekCounted = true
+		}
+		bestDays, bestWeeks = max(bestDays, runDays), max(bestWeeks, runWeeks)
+	}
+	reset := func() { runDays, runWeeks, weekCounted = 0, 0, false }
+
+	var weekDone, segmentDone int // segment = the part of the week under a weekly rule
+	var expected, achieved float64
+	var segmentExpected float64 // the segment's share of the weekly goal inside the 30 days
+	wholeWeek := false          // the week ran under one rule without pauses, so it can break the streak
+	i := 0
+	for d := first; !d.After(last); d = d.AddDate(0, 0, 1) {
+		date := d.Format(DayFormat)
+		weekday := (int(d.Weekday()) + 6) % 7
+		if weekday == 0 {
+			weekDone, segmentDone, segmentExpected, weekCounted, wholeWeek = 0, 0, 0, false, true
+		}
+		for i+1 < len(rules) && rules[i+1].From <= date {
+			i++
+			if weekday != 0 {
+				wholeWeek = false
+			}
+		}
+		r := rules[i]
+		isPaused := paused(pauses, date)
+		if isPaused {
+			wholeWeek = false
+		}
+		count := entries[date]
+		done := count >= r.Target
+		if count > 0 {
+			level := 4
+			if !done {
+				level = (count*3 + r.Target - 1) / r.Target
+			}
+			s.Days[date] = Day{count, level}
+		}
+		if done {
+			s.Total++
+			weekDone++
+		}
+
+		inWindow := !d.Before(windowStart) && !isPaused
+		scheduled := r.Kind == "daily" || r.Kind == "weekdays" && r.Weekdays>>weekday&1 == 1
+		if r.Kind == "weekly" {
+			if done {
+				segmentDone++
+			}
+			if inWindow {
+				segmentExpected += float64(r.Times) / 7
+			}
+			changesTomorrow := i+1 < len(rules) && rules[i+1].Kind != "weekly" &&
+				rules[i+1].From == d.AddDate(0, 0, 1).Format(DayFormat)
+			if weekday == 6 || date == today || changesTomorrow {
+				met := weekDone >= r.Times
+				if met {
+					extend(segmentDone)
+				} else if weekday == 6 && date != today && wholeWeek {
+					reset()
+				}
+				if met || date != today { // an open week does not lower the rate
+					expected += segmentExpected
+					achieved += segmentExpected * min(1, float64(weekDone)/float64(r.Times))
+				}
+			}
+		} else if scheduled {
+			if done {
+				extend(1)
+			} else if date != today && !isPaused {
+				reset()
+			}
+			if inWindow && (done || date != today) {
+				expected++
+				if done {
+					achieved++
+				}
+			}
+		}
+
+		if date == today {
+			s.DoneToday = done
+			s.WeekDone = weekDone
+			s.Due = scheduled
+			if r.Kind == "weekly" {
+				before := weekDone
+				if done {
+					before--
+				}
+				s.Due = before < r.Times
+			}
+		}
+	}
+
+	s.Current, s.Longest = runDays, bestDays
+	if rules[i].Kind == "weekly" {
+		s.Current, s.Longest = runWeeks, bestWeeks
+	}
+	if expected > 0 {
+		s.Rate = int(math.Round(100 * achieved / expected))
+	}
+	return s
+}

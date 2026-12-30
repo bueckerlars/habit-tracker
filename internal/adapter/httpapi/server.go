@@ -1,0 +1,83 @@
+// Package httpapi exposes the use cases as a JSON API. It translates between
+// HTTP and the core and holds no rules of its own.
+package httpapi
+
+import (
+	"net/http"
+
+	"habit-tracker/internal/app"
+)
+
+type Server struct {
+	app     *app.App
+	secret  []byte // signs session tokens
+	session SessionConfig
+}
+
+// New returns the complete web app. Everything outside /api/ goes to frontend.
+func New(a *app.App, secret []byte, session SessionConfig, frontend http.Handler) http.Handler {
+	s := &Server{a, secret, session}
+	mux := http.NewServeMux()
+	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(h)) }
+	authed := func(pattern string, h handler) { public(pattern, requireUser(h)) }
+
+	public("GET /api/status", getStatus)
+	public("POST /api/register", register)
+	public("POST /api/login", login)
+	public("POST /api/logout", logout)
+	public("POST /api/reset", resetPassword)
+	authed("PUT /api/me/password", changePassword)
+	authed("DELETE /api/me", deleteMe)
+
+	// The core checks that the user is an admin.
+	authed("GET /api/admin", getAdmin)
+	authed("PUT /api/admin/mode", setMode)
+	authed("POST /api/admin/invites", createInvite)
+	authed("DELETE /api/admin/invites/{id}", deleteInvite)
+	authed("POST /api/admin/users/{id}/reset", createReset)
+	authed("PUT /api/admin/users/{id}/admin", setAdmin)
+	authed("DELETE /api/admin/users/{id}", deleteUser)
+
+	authed("GET /api/habits", listHabits)
+	authed("POST /api/habits", createHabit)
+	authed("PUT /api/habits/order", orderHabits)
+	authed("GET /api/habits/{id}", getHabit)
+	authed("PUT /api/habits/{id}", updateHabit)
+	authed("DELETE /api/habits/{id}", deleteHabit)
+	authed("POST /api/habits/{id}/archive", archiveHabit)
+	authed("POST /api/habits/{id}/restore", restoreHabit)
+	authed("PUT /api/habits/{id}/days/{day}", setDay)
+	authed("PUT /api/habits/{id}/shares", setShares)
+	authed("POST /api/habits/{id}/membership", joinHabit)
+	authed("DELETE /api/habits/{id}/membership", leaveHabit)
+
+	authed("GET /api/groups", listGroups)
+	authed("POST /api/groups", createGroup)
+	authed("GET /api/groups/{id}", getGroup)
+	authed("PUT /api/groups/{id}", renameGroup)
+	authed("DELETE /api/groups/{id}", deleteGroup)
+	authed("POST /api/groups/{id}/token", renewJoinToken)
+	authed("PUT /api/groups/{id}/owner", transferGroup)
+	authed("POST /api/groups/{id}/habits", createGroupHabit)
+	authed("GET /api/groups/{id}/habits/{habit}/{user}", getMemberHabit)
+	authed("DELETE /api/groups/{id}/members/{user}", removeMember)
+	authed("GET /api/join/{token}", previewJoin)
+	authed("POST /api/join/{token}", joinGroup)
+
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+	})
+	mux.Handle("/", frontend)
+
+	return secureHeaders(http.NewCrossOriginProtection().Handler(mux))
+}
+
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
+}

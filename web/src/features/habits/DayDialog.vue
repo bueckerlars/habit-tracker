@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { Minus, Plus } from '@lucide/vue'
+import { ref, watch } from 'vue'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { api } from '@/lib/api'
+import { today } from '@/lib/clock'
+import { t } from '@/lib/i18n'
+import type { Habit, Progress } from '@/lib/types'
+
+const props = defineProps<{ habit: Habit }>()
+/** The selected day; the dialog is open while it is set. */
+const day = defineModel<string>('day')
+const emit = defineEmits<{ updated: [habit: Progress] }>()
+
+const full = ref<Progress>() // the list only knows the last year, but any day can be picked here
+const count = ref(0)
+
+watch(day, async (value, old) => {
+  if (value && !old) {
+    full.value = undefined
+    full.value = await api<Progress>('GET', `/habits/${props.habit.id}`)
+  }
+  count.value = full.value?.days[day.value ?? '']?.count ?? 0
+})
+
+async function save() {
+  emit(
+    'updated',
+    await api<Progress>('PUT', `/habits/${props.habit.id}/days/${day.value}`, { count: Number(count.value) }),
+  )
+  day.value = undefined
+}
+</script>
+
+<template>
+  <Dialog :open="!!day" @update:open="day = undefined">
+    <DialogContent>
+      <form class="grid gap-4" @submit.prevent="save">
+        <DialogHeader>
+          <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
+          <DialogDescription>{{ t('editDay') }}</DialogDescription>
+        </DialogHeader>
+        <div class="grid gap-2">
+          <Label for="day">{{ t('date') }}</Label>
+          <Input
+            id="day"
+            :model-value="day"
+            type="date"
+            required
+            :min="full?.first_day || '2000-01-01'"
+            :max="today"
+            @change="day = ($event.target as HTMLInputElement).value || day"
+          />
+        </div>
+        <div class="grid gap-2">
+          <Label for="count">{{ t('count') }}</Label>
+          <div class="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              :aria-label="t('decrease')"
+              :disabled="!full || count <= 0"
+              @click="count--"
+              ><Minus
+            /></Button>
+            <Input
+              id="count"
+              v-model.number="count"
+              :disabled="!full"
+              type="number"
+              min="0"
+              max="100000"
+              required
+              class="text-center"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              :aria-label="t('increase')"
+              :disabled="!full"
+              @click="count++"
+              ><Plus
+            /></Button>
+          </div>
+        </div>
+        <DialogFooter
+          ><Button type="submit" :disabled="!full">{{ t('save') }}</Button></DialogFooter
+        >
+      </form>
+    </DialogContent>
+  </Dialog>
+</template>

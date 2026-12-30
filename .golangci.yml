@@ -1,0 +1,98 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - errorlint
+    - gocritic
+    - misspell
+    - nilerr
+    - nolintlint
+    - rowserrcheck
+    - sqlclosecheck
+    - unconvert
+    - unparam
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    # The architecture: dependencies point inwards, adapters do not know each
+    # other, and every technology stays inside one adapter. Strict rules reject
+    # everything that is not listed.
+    depguard:
+      rules:
+        domain:
+          list-mode: strict
+          files: ["**/internal/domain/**"]
+          allow:
+            - $gostd
+            - habit-tracker/internal/domain
+        app:
+          list-mode: strict
+          files: ["**/internal/app/**", "!$test"] # tests run the core with its real adapters
+          allow:
+            - $gostd
+            - habit-tracker/internal/domain
+        httpapi:
+          list-mode: strict
+          files: ["**/internal/adapter/httpapi/**", "!$test"]
+          allow:
+            - $gostd
+            - habit-tracker/internal/app
+            - habit-tracker/internal/domain
+            - github.com/golang-jwt/jwt/v5
+        sqlite:
+          list-mode: strict
+          files: ["**/internal/adapter/sqlite/**", "!$test"]
+          allow:
+            - $gostd
+            - habit-tracker/internal/app
+            - habit-tracker/internal/domain
+            - github.com/pressly/goose/v3
+            - modernc.org/sqlite
+        bcrypt:
+          list-mode: strict
+          files: ["**/internal/adapter/bcrypt/**"]
+          allow:
+            - $gostd
+            - golang.org/x/crypto/bcrypt
+        web:
+          list-mode: strict
+          files: ["**/web/*.go"]
+          allow: [$gostd]
+        # $gostd wins over deny within one rule, so these need their own.
+        core-without-technology:
+          files: ["**/internal/domain/**", "**/internal/app/**", "!$test"]
+          deny:
+            - { pkg: net/http, desc: "The core must not know HTTP, use an adapter." }
+            - { pkg: database/sql, desc: "The core must not know the database, use a port." }
+            - { pkg: os, desc: "The core gets its configuration from cmd." }
+        http-only-in-httpapi:
+          files: ["**/internal/adapter/**", "!**/internal/adapter/httpapi/**"]
+          deny:
+            - { pkg: net/http, desc: "Only the httpapi adapter knows HTTP." }
+        sql-only-in-sqlite:
+          files: ["**/internal/adapter/**", "!**/internal/adapter/sqlite/**"]
+          deny:
+            - { pkg: database/sql, desc: "Only the sqlite adapter talks to the database." }
+        # A new package may only use the standard library until it gets its own rule.
+        unknown:
+          list-mode: strict
+          files:
+            - "**/internal/**"
+            - "!**/internal/domain/**"
+            - "!**/internal/app/**"
+            - "!**/internal/adapter/httpapi/**"
+            - "!**/internal/adapter/sqlite/**"
+            - "!**/internal/adapter/bcrypt/**"
+          allow: [$gostd]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      module-path: habit-tracker
+    goimports:
+      local-prefixes: [habit-tracker]

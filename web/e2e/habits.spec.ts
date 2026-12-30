@@ -1,0 +1,158 @@
+import { api, day, expect, habit, menu, navigate, register, secondPage, test } from './fixtures'
+
+test.beforeEach(async ({ page }) => register(page, 'lars'))
+
+test('create a habit, check it off and undo', async ({ page }) => {
+  await page.getByRole('button', { name: 'New habit' }).first().click()
+  await page.getByLabel('Name').fill('Read')
+  await page.getByRole('button', { name: 'Emoji 📚' }).click()
+  await page.getByRole('button', { name: 'Create' }).click()
+
+  await page.getByRole('button', { name: 'Read: Mark as done' }).click()
+  await expect(page.getByRole('link', { name: /Read.*1 day/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Read: Mark as not done' }).click()
+  await expect(page.getByRole('link', { name: /Read.*0 days/ })).toBeVisible()
+})
+
+test('fast taps are all counted, even on a slow connection', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Water', { target: 8 }))
+  await page.reload()
+  let delay = 400
+  await page.route('**/days/*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, (delay /= 2))) // earlier requests take longer
+    await route.continue()
+  })
+  const add = page.getByRole('button', { name: /Water: Add one/ })
+  for (let i = 0; i < 5; i++) await add.click()
+  await expect(add).toHaveText('5/8')
+  await page.getByRole('button', { name: 'Water: Remove one' }).click()
+  await expect(add).toHaveText('4/8')
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+  await expect(add).toHaveText('4/8')
+})
+
+test('a failed save is undone and reported', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Run'))
+  await page.reload()
+  await page.route('**/days/*', (route) => route.abort())
+  await page.getByRole('button', { name: 'Run: Mark as done' }).click()
+  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Run: Mark as done' })).toBeVisible()
+})
+
+test('a failure after successful taps falls back to what was saved', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Water', { target: 8 }))
+  await page.reload()
+  let requests = 0
+  await page.route('**/days/*', async (route) => {
+    if (++requests === 3) return route.abort()
+    await new Promise((resolve) => setTimeout(resolve, 200)) // all taps happen before the first answer
+    await route.continue()
+  })
+  const add = page.getByRole('button', { name: /Water: Add one/ })
+  for (let i = 0; i < 3; i++) await add.click()
+  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await expect(add).toHaveText('2/8')
+  await page.reload()
+  await expect(add).toHaveText('2/8')
+})
+
+test('the day dialog accepts no input before it knows the count', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Water', { target: 8 }))
+  await api(page, 'PUT', `/habits/${id}/days/${day(0)}`, { count: 3 })
+  await page.reload()
+  let answer = () => {}
+  const wait = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(`**/api/habits/${id}`, async (route) => {
+    await wait
+    await route.continue()
+  })
+  await page.locator(`[data-day="${day(0)}"]`).click()
+  await expect(page.getByLabel('Count')).toBeDisabled()
+  answer()
+  await expect(page.getByLabel('Count')).toBeEnabled()
+  await expect(page.getByLabel('Count')).toHaveValue('3')
+})
+
+test('an unreachable server is not mistaken for being signed out', async ({ page }) => {
+  await page.route('**/api/status', (route) => route.abort())
+  await page.goto('/settings')
+  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await page.unroute('**/api/status')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test('fill in past days, across years and on a leap day', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'PUT', `/habits/${id}/days/2024-02-29`, { count: 1 })
+  await page.goto(`/habits/${id}`)
+
+  await page.locator(`[data-day="${day(1)}"]`).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Add one' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.locator(`[data-day="${day(1)}"]`)).toHaveAttribute('fill-opacity', '1')
+
+  await page.getByRole('combobox', { name: 'Period' }).click()
+  await page.getByRole('option', { name: '2024' }).click()
+  await expect(page.locator('[data-day]')).toHaveCount(366)
+  await expect(page.locator('[data-day="2024-02-29"]')).toHaveAttribute('fill-opacity', '1')
+  await expect(page.locator('[data-day="2024-02-28"]')).toHaveAttribute('fill-opacity', '0')
+})
+
+test('editing an old day shows its real count', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Water', { target: 8 }))
+  await api(page, 'PUT', `/habits/${id}/days/2020-05-01`, { count: 6 })
+  await page.reload() // the list only knows the last year
+  await page.locator(`[data-day="${day(0)}"]`).click()
+  await page.getByLabel('Date').fill('2020-05-01')
+  await page.getByLabel('Date').blur()
+  await expect(page.getByLabel('Count')).toHaveValue('6')
+})
+
+test('the grid starts at today', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Run'))
+  await page.reload()
+  await expect(page.locator(`[data-day="${day(0)}"]`)).toBeInViewport()
+})
+
+test('archive, restore and delete', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Run'))
+  await page.reload()
+  await menu(page, 'Run', 'Archive')
+  await expect(page.getByText('No habits yet')).toBeVisible()
+  await navigate(page, 'Archive')
+  await expect(page.getByRole('button', { name: /Mark as/ })).toHaveCount(0)
+  await menu(page, 'Run', 'Restore')
+  await expect(page.getByText('The archive is empty')).toBeVisible()
+
+  await navigate(page, 'Today')
+  await menu(page, 'Run', 'Archive')
+  await navigate(page, 'Archive')
+  await menu(page, 'Run', 'Delete')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('link', { name: /Run/ })).toBeVisible()
+  await menu(page, 'Run', 'Delete')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('The archive is empty')).toBeVisible()
+})
+
+// The device decides what "today" is, even where the server's date is a different one.
+for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+  test(`today follows the device in ${timezoneId}`, async ({ page, browser, baseURL }) => {
+    const traveller = await secondPage(browser, baseURL, {
+      timezoneId,
+      storageState: await page.context().storageState(),
+    })
+    await traveller.goto('/')
+    await traveller.getByRole('button', { name: 'New habit' }).first().click()
+    await traveller.getByLabel('Name').fill('Run')
+    await traveller.getByRole('button', { name: 'Create' }).click()
+    await traveller.getByRole('button', { name: 'Run: Mark as done' }).click()
+    await expect(traveller.getByRole('link', { name: /Run.*1 day/ })).toBeVisible()
+    const localToday = await traveller.evaluate(() => new Date().toLocaleDateString('sv'))
+    await expect(traveller.locator(`[data-day="${localToday}"]`)).toHaveAttribute('fill-opacity', '1')
+  })
+}

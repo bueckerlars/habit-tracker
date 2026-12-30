@@ -1,0 +1,142 @@
+<div align="center">
+
+<img src="web/public/icon.svg" width="88" alt="">
+
+# Habit Tracker
+
+**Every habit gets its own year in squares.**<br>
+Self-hosted, for you and the people who keep you going.
+
+[![CI](https://github.com/bueckerlars/habit-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/bueckerlars/habit-tracker/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bueckerlars/habit-tracker?sort=semver)](https://github.com/bueckerlars/habit-tracker/releases)
+[![Image](https://img.shields.io/badge/ghcr.io-habit--tracker-2496ED?logo=docker&logoColor=white)](https://github.com/bueckerlars/habit-tracker/pkgs/container/habit-tracker)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
+
+[Quick start](#quick-start) · [Configuration](#configuration) · [Architecture](#architecture) · [Development](#development)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
+  <img src="docs/images/today-light.png" alt="Today page with a year grid for each habit" width="840">
+</picture>
+
+</div>
+
+## Features
+
+- 🟩 **Year grids** like GitHub's activity graph, one per habit, with shades for partial progress
+- 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past, and archiving pauses a streak.
+- 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
+- 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
+- 📱 **Mobile and desktop** layouts, installable to the home screen
+- 🌍 **English and German**, light and dark
+- 🔑 **Registration under your control**: closed, open, or by one-time invite link
+- 📦 **One small image**, about 18 MB, with SQLite inside and no other services
+
+<div align="center">
+  <img src="docs/images/mobile-today.png" alt="Today on a phone" width="260">
+  <img src="docs/images/mobile-habit.png" alt="Habit details on a phone" width="260">
+  <img src="docs/images/mobile-group.png" alt="Group on a phone" width="260">
+</div>
+
+## Quick start
+
+Download [`compose.yaml`](compose.yaml) and start it:
+
+```sh
+docker compose up -d
+```
+
+Or without Compose:
+
+```sh
+docker run -d --name habit-tracker -p 8080:8080 -v habits:/data ghcr.io/bueckerlars/habit-tracker:latest
+```
+
+Open http://localhost:8080 and create your account.
+
+> [!IMPORTANT]
+> The first account becomes admin. Create it before others can reach the app. Registration is closed afterwards, until you change it on the admin page.
+
+## Configuration
+
+Everything works without configuration. To change something, set environment variables, or copy [`.env.example`](.env.example) to `.env` next to `compose.yaml`.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `HABIT_TRACKER_LISTEN_ADDR` | `:8080` | Address to listen on, as `host:port` |
+| `HABIT_TRACKER_DATABASE_PATH` | `habits.db`, in Docker `/data/habits.db` | SQLite database file |
+| `HABIT_TRACKER_SESSION_LIFETIME` | `720h` | How long a login stays valid |
+| `HABIT_TRACKER_SESSION_COOKIE_SECURE` | `auto` | Send the session cookie over HTTPS only: `auto`, `always` or `never` |
+| `HABIT_TRACKER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. `debug` also logs every API request. |
+| `HABIT_TRACKER_LOG_FORMAT` | `text` | `text` or `json` |
+
+The app refuses to start with an invalid value and names each one. Registration is not configured here but on the admin page.
+
+**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`.
+
+**Backup:** stop the app, then copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
+
+**Updates:** `docker compose pull && docker compose up -d`. The database is migrated at startup.
+
+## Architecture
+
+Hexagonal: dependencies only point inwards, and the core knows no technology.
+
+```mermaid
+flowchart LR
+  browser([Browser]) --> httpapi
+  subgraph adapters [internal/adapter]
+    httpapi[httpapi<br/>driving]
+    sqlite[sqlite<br/>driven]
+    bcrypt[bcrypt<br/>driven]
+  end
+  subgraph core [Core]
+    app[internal/app<br/>use cases and ports] --> domain[internal/domain<br/>entities and rules]
+  end
+  httpapi --> app
+  sqlite -. implements Store .-> app
+  bcrypt -. implements Hasher .-> app
+```
+
+- `internal/domain/`: entities, validation and error codes. `streak/` computes streaks and statistics as a pure function. Uses only the standard library.
+- `internal/app/`: one method per use case, including access checks. `ports.go` lists everything the core needs from outside. Each use case runs in one transaction.
+- `internal/adapter/httpapi/`: routes, session cookie, and the JSON format (`json.go`)
+- `internal/adapter/sqlite/`: SQL, and `migrations/`, run by [goose](https://github.com/pressly/goose) at startup. For a schema change add `0000N_name.sql` with `-- +goose Up` and `-- +goose Down` sections; never edit a released file.
+- `internal/adapter/bcrypt/`: password hashing
+- `cmd/habit-tracker/`: reads the configuration and connects the core with its adapters
+
+Adapters never import each other. To add an endpoint, write the use case in `internal/app/`, extend the ports only if it needs new storage, then add a handler and a route in `httpapi`. A new error code also needs a text in both `web/src/locales/` files.
+
+The frontend in `web/src/` is layered as well: `features/` → `components/` → `lib/` → `locales/`. Among the features, only `groups` may build on `habits`. `components/ui/` is generated by shadcn-vue.
+
+`make lint` enforces both, see [`.golangci.yml`](.golangci.yml) and [`web/eslint.config.js`](web/eslint.config.js). The product decisions behind it all are in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Development
+
+You need Go 1.27, Node 26 and pnpm.
+
+| Command | |
+| --- | --- |
+| `make dev` | API on :8080 and the frontend with hot reload on :5173 |
+| `make lint` | Code style, types and architecture rules |
+| `make format` | Format everything |
+| `make test` | Backend tests against a real SQLite database |
+| `make e2e` | Browser tests on desktop and mobile, each with its own server and database |
+| `make build` | Single binary with the frontend embedded |
+
+Run `pnpm exec playwright install chromium` in `web/` once before the first `make e2e`. Add shadcn-vue components with `pnpm dlx shadcn-vue@latest add <name>`.
+
+### Release
+
+```sh
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+This runs all checks, publishes the image for amd64 and arm64 to the GitHub registry and creates a GitHub release with generated notes. A tag like `v1.2.3-rc.1` becomes a pre-release and leaves `latest` alone.
+
+## Roadmap
+
+- [ ] Reactions and comments
+- [ ] Photos as proof for an entry
+- [ ] Following friends, with a feed of their photos
