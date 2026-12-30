@@ -31,6 +31,12 @@ test('an invite link works exactly once', async ({ page, browser, baseURL }) => 
   await late.getByLabel('Password').fill(password)
   await late.getByRole('button', { name: 'Create account' }).click()
   await expect(late.getByText('This link is invalid or has expired.')).toBeVisible()
+
+  await api(page, 'POST', '/admin/invites')
+  await page.reload()
+  await page.getByRole('button', { name: 'Revoke' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByText('No open invites.')).toBeVisible()
 })
 
 test('login returns to the requested page and changing the password signs out other devices', async ({
