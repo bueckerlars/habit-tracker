@@ -20,8 +20,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
-import type { Habit, Rule } from '@/lib/types'
-import { MAX_COUNT, scheduleText } from './format'
+import type { Habit, Place, Rule } from '@/lib/types'
+import { MAX_COUNT, placeOf, scheduleText } from './format'
+import PlaceFields from './PlaceFields.vue'
 import ReminderField from './ReminderField.vue'
 import { type Template, templates } from './templates'
 
@@ -36,6 +37,7 @@ const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️'
 const form = ref({ name: '', description: '', emoji: '', color: '', unit: '', step: 1 })
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
 const reminder = ref('')
+const place = ref<Place>(placeOf())
 
 function fill(h?: Template, description = '') {
   form.value = {
@@ -58,6 +60,7 @@ watch(
   () => {
     fill(props.habit ?? props.template, props.habit?.description)
     reminder.value = props.habit?.reminder ?? ''
+    place.value = placeOf(props.habit)
   },
   { immediate: true },
 )
@@ -73,7 +76,15 @@ const [busy, save] = useBusy(async () => {
     console.error(error)
     toast.error(t('reminderNotSaved', habit.name))
   }
-  open.value = false // also without the reminder, because saving again would create a second habit
+  try {
+    const { time_of_day, category } = place.value
+    if (time_of_day !== habit.time_of_day || category !== habit.category)
+      await api('PUT', `/habits/${habit.id}/place`, place.value)
+  } catch (error) {
+    console.error(error)
+    toast.error(t('placeNotSaved', habit.name))
+  }
+  open.value = false // also without those two, because saving again would create a second habit
   emit('saved')
 })
 </script>
@@ -187,6 +198,7 @@ const [busy, save] = useBusy(async () => {
           </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>
+        <PlaceFields v-if="!habit || habit.joined" v-model="place" />
         <ReminderField v-if="!habit || habit.joined" v-model="reminder" />
         <DialogFooter>
           <Button type="submit" :disabled="busy || (rule.kind === 'weekdays' && !rule.weekdays)">{{

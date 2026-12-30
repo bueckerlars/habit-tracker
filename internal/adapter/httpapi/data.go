@@ -50,9 +50,11 @@ type fileHabit struct {
 	Rules       few[fileRule]     `json:"rules"`
 	Pauses      few[fileRange]    `json:"pauses"` // while it was archived
 	Breaks      few[fileRange]    `json:"breaks"`
-	Entries     map[string]int    `json:"entries"`            // count per day
-	Notes       map[string]string `json:"notes"`              // text per day
-	Reminder    string            `json:"reminder,omitempty"` // HH:MM
+	Entries     map[string]int    `json:"entries"`               // count per day
+	Notes       map[string]string `json:"notes"`                 // text per day
+	Reminder    string            `json:"reminder,omitempty"`    // HH:MM
+	TimeOfDay   string            `json:"time_of_day,omitempty"` // morning, midday or evening
+	Category    string            `json:"category,omitempty"`
 }
 
 type fileRule struct {
@@ -136,7 +138,7 @@ func toFileHabit(d app.HabitData) fileHabit {
 	out := fileHabit{
 		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step, Archived: d.Archived, JoinedOn: d.JoinedOn,
 		Rules: mapAll(d.Rules, toFileRule), Pauses: mapAll(d.Pauses, toFileRange), Breaks: mapAll(d.Breaks, toFileRange),
-		Entries: d.Entries, Notes: d.Notes, Reminder: d.Reminder,
+		Entries: d.Entries, Notes: d.Notes, Reminder: d.Reminder, TimeOfDay: d.Place.TimeOfDay, Category: d.Place.Category,
 	}
 	if d.Group != nil {
 		out.Group = d.Group.Name
@@ -154,6 +156,7 @@ func (h fileHabit) data() app.HabitData {
 		Entries:  h.Entries,
 		Notes:    h.Notes,
 		Reminder: h.Reminder,
+		Place:    domain.Place{TimeOfDay: h.TimeOfDay, Category: h.Category},
 	}
 }
 

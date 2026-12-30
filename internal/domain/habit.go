@@ -87,6 +87,22 @@ type Participant struct {
 	UserID   int64
 	JoinedOn string
 	Position int // in the participant's own list
+	Place    Place
+}
+
+// Place is how a participant sorts a habit into their own list. Nobody else sees it.
+type Place struct {
+	TimeOfDay string // empty = any time
+	Category  string
+}
+
+// Normalize trims and validates the place.
+func (p *Place) Normalize() error {
+	p.Category = strings.TrimSpace(p.Category)
+	if !slices.Contains([]string{"", "morning", "midday", "evening"}, p.TimeOfDay) || utf8.RuneCountInString(p.Category) > 30 {
+		return ErrInvalid
+	}
+	return nil
 }
 
 // CheckEntry reports whether p may log count for a day.

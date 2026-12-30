@@ -1,3 +1,4 @@
+import { useLocalStorage } from '@vueuse/core'
 import { watch } from 'vue'
 import { session } from './session'
 import type { Progress } from './types'
@@ -30,7 +31,13 @@ export function saveCopy(path: string, data: unknown) {
 
 export const loadCopy = <T>(path: string) => inOrder((cache) => read<T>(cache, path))
 
-export const removeCopies = () => inOrder(() => caches.delete('copies'))
+/** The chosen category of the Today page, see categoryKey(). Empty = all. */
+export const chosenCategory = useLocalStorage('category', '')
+
+export function removeCopies() {
+  chosenCategory.value = ''
+  return inOrder(() => caches.delete('copies'))
+}
 
 /** Brings one habit in the copy of the list up to date. */
 export function updateCopy(habit: Progress) {

@@ -33,7 +33,14 @@ export interface Rule {
   target: number
 }
 
-export interface Habit {
+/** How I sort a habit into my own list. */
+export interface Place {
+  /** Empty = any time. */
+  time_of_day: '' | 'morning' | 'midday' | 'evening'
+  category: string
+}
+
+export interface Habit extends Place {
   id: number
   group_id: number | null
   group_name: string

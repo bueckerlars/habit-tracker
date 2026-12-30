@@ -109,6 +109,7 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 	if err != nil {
 		return err
 	}
+	to.Place = from.Place
 	to.JoinedOn = min(to.JoinedOn, from.JoinedOn)
 	for day := range entries {
 		to.JoinedOn = min(to.JoinedOn, day) // personal habits take entries from before they were created

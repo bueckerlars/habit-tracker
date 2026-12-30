@@ -114,20 +114,20 @@ func (t tx) SavePause(habitID int64, p streak.Pause) error {
 }
 
 func participantFields(p *domain.Participant) []any {
-	return []any{&p.UserID, &p.JoinedOn, &p.Position}
+	return []any{&p.UserID, &p.JoinedOn, &p.Position, &p.Place.TimeOfDay, &p.Place.Category}
 }
 
 func (t tx) Participant(habitID, userID int64) (domain.Participant, error) {
-	return get(t, participantFields, `SELECT user_id, joined_on, position FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+	return get(t, participantFields, `SELECT user_id, joined_on, position, time_of_day, category FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
 }
 
 func (t tx) Participants(habitID int64) ([]domain.Participant, error) {
-	return list(t, participantFields, `SELECT user_id, joined_on, position FROM habit_members WHERE habit_id = ?`, habitID)
+	return list(t, participantFields, `SELECT user_id, joined_on, position, time_of_day, category FROM habit_members WHERE habit_id = ?`, habitID)
 }
 
 func (t tx) SaveParticipant(habitID int64, p domain.Participant) error {
-	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position) VALUES (?, ?, ?, ?)`,
-		habitID, p.UserID, p.JoinedOn, p.Position)
+	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position, time_of_day, category) VALUES (?, ?, ?, ?, ?, ?)`,
+		habitID, p.UserID, p.JoinedOn, p.Position, p.Place.TimeOfDay, p.Place.Category)
 }
 
 func (t tx) RemoveParticipant(habitID, userID int64) error {

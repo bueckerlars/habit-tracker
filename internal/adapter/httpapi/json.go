@@ -46,6 +46,12 @@ type detailsJSON struct {
 	Rule        ruleJSON `json:"rule"`
 }
 
+// placeJSON is how I sort a habit into my own list.
+type placeJSON struct {
+	TimeOfDay string `json:"time_of_day"` // morning, midday, evening or empty
+	Category  string `json:"category"`
+}
+
 type habitJSON struct {
 	ID        int64  `json:"id"`
 	GroupID   *int64 `json:"group_id"` // null = personal
@@ -55,6 +61,7 @@ type habitJSON struct {
 	CanEdit  bool   `json:"can_edit"`
 	Joined   bool   `json:"joined"`
 	Reminder string `json:"reminder"` // my own, HH:MM or empty
+	placeJSON
 }
 
 type dayJSON struct {
@@ -220,7 +227,7 @@ func (d detailsJSON) details() domain.Details {
 
 func toHabit(v app.HabitView) habitJSON {
 	out := habitJSON{
-		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder,
+		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder, placeJSON: placeJSON(v.Place),
 		detailsJSON: detailsJSON{
 			v.Name, v.Description, v.Emoji, v.Color, v.Unit, v.Step,
 			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},

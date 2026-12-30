@@ -51,19 +51,21 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 	anna.call(200, "PUT", entry+"/photo", obj{"image": testPhoto(t)})
 	anna.call(200, "PUT", habit+"/reminder", obj{"time": "20:15"})
 	bob.call(200, "PUT", habit+"/reminder", obj{"time": "07:30"})
+	anna.call(200, "PUT", habit+"/place", obj{"time_of_day": "evening", "category": "Outside"})
+	bob.call(200, "PUT", habit+"/place", obj{"time_of_day": "midday", "category": "Duty"})
 	bob.call(200, "PUT", habit+"/days/"+day0(0), obj{"count": 77})
 	bob.call(200, "PUT", habit+"/days/"+day0(0)+"/note", obj{"text": "bobs secret"})
 	bob.call(200, "POST", entry+"/comments", obj{"text": "bobs comment"})
 	bob.call(200, "PUT", entry+"/reactions", obj{"emoji": "🔥", "on": true})
 
 	file := string(anna.export("json"))
-	for _, want := range []string{`"format":"habit-tracker","version":1`, `"group":"Runners"`, `"` + day0(0) + `":1`, "mine & only", `"reminder":"20:15"`} {
+	for _, want := range []string{`"format":"habit-tracker","version":1`, `"group":"Runners"`, `"` + day0(0) + `":1`, "mine & only", `"reminder":"20:15","time_of_day":"evening","category":"Outside"`} {
 		if !strings.Contains(file, want) {
 			t.Errorf("%s is missing in %s", want, file)
 		}
 	}
 	texts := file + string(anna.export("csv"))
-	for _, secret := range []string{"77", "bob", "🔥", "07:30"} {
+	for _, secret := range []string{"77", "bob", "🔥", "07:30", "midday", "Duty"} {
 		if strings.Contains(texts, secret) {
 			t.Errorf("%q is in the export", secret)
 		}

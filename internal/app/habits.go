@@ -15,8 +15,9 @@ import (
 type HabitView struct {
 	domain.Habit
 	CanEdit  bool
-	Joined   bool   // the actor participates
-	Reminder string // time of day for the actor, empty without one
+	Joined   bool         // the actor participates
+	Reminder string       // time of day for the actor, empty without one
+	Place    domain.Place // in the list of the actor
 }
 
 // Progress is one participant's view of a habit.
@@ -42,9 +43,9 @@ func viewHabit(tx Tx, actor Actor, id int64) (HabitView, error) {
 
 func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
 	v := HabitView{Habit: h, CanEdit: h.Group == nil || h.Group.OwnerID == actor.UserID}
-	_, err := tx.Participant(h.ID, actor.UserID)
+	p, err := tx.Participant(h.ID, actor.UserID)
 	if err == nil {
-		v.Joined = true
+		v.Joined, v.Place = true, p.Place
 		v.Reminder, err = tx.Reminder(h.ID, actor.UserID)
 		return v, err
 	}
@@ -368,6 +369,28 @@ func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []int64) error
 			}
 		}
 		return nil
+	})
+}
+
+// SetPlace sorts a habit into the actor's own list.
+func (a *App) SetPlace(ctx context.Context, actor Actor, id int64, place domain.Place) error {
+	if err := place.Normalize(); err != nil {
+		return err
+	}
+	return a.run(ctx, func(tx Tx) error {
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if !v.Joined || v.Archived {
+			return domain.ErrForbidden
+		}
+		p, err := tx.Participant(v.ID, actor.UserID)
+		if err != nil {
+			return err
+		}
+		p.Place = place
+		return tx.SaveParticipant(v.ID, p)
 	})
 }
 
