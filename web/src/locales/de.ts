@@ -3,6 +3,7 @@ import type { Messages } from './en'
 export const de: Messages = {
   today: 'Heute',
   groups: 'Gruppen',
+  feed: 'Feed',
   archive: 'Archiv',
   settings: 'Einstellungen',
   admin: 'Verwaltung',
@@ -85,6 +86,10 @@ export const de: Messages = {
   removePhoto: 'Foto entfernen',
   removePhotoTitle: 'Dieses Foto entfernen?',
   removePhotoText: 'Es wird gelöscht. Der Eintrag bleibt.',
+  feedText: 'Fotos aus deinen Gruppen',
+  noFeed: 'Noch keine Fotos',
+  noFeedText: 'Hier erscheinen Fotos zu gemeinsamen und geteilten Gewohnheiten.',
+  loadMore: 'Mehr laden',
   comments: 'Kommentare',
   comment: 'Kommentar schreiben',
   send: 'Senden',

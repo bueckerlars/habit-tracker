@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, CalendarCheck, Settings, ShieldCheck, Users } from '@lucide/vue'
+import { Archive, CalendarCheck, Images, Settings, ShieldCheck, Users } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { Toaster } from '@/components/ui/sonner'
@@ -14,16 +14,17 @@ const router = useRouter()
 
 const links = computed(() => [
   { to: '/', icon: CalendarCheck, label: t('today'), active: route.path === '/' || route.path.startsWith('/habits') },
+  { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed' },
   { to: '/groups', icon: Users, label: t('groups'), active: route.path.startsWith('/groups') },
   { to: '/archive', icon: Archive, label: t('archive'), active: route.path === '/archive' },
   ...(session.user?.is_admin
     ? [{ to: '/admin', icon: ShieldCheck, label: t('admin'), active: route.path === '/admin' }]
     : []),
 ])
-// On desktop the settings are in the user menu.
+// On desktop the settings are in the user menu. On phones the archive is on the settings page.
 const mobileLinks = computed(() => [
-  ...links.value,
-  { to: '/settings', icon: Settings, label: t('settings'), active: route.path === '/settings' },
+  ...links.value.filter((link) => link.to !== '/archive'),
+  { to: '/settings', icon: Settings, label: t('settings'), active: ['/settings', '/archive'].includes(route.path) },
 ])
 
 // Session ended elsewhere, for example by a password change.

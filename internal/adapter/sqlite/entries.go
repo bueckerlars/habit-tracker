@@ -68,3 +68,14 @@ func (t tx) SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error {
 func (t tx) DeletePhoto(e domain.EntryID) error {
 	return t.exec(`DELETE FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
 }
+
+// The condition matches requireVisible in the core.
+func (t tx) FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error) {
+	return list(t, func(p *domain.Photo) []any {
+		return []any{&p.ID, &p.Entry.HabitID, &p.Entry.UserID, &p.Entry.Day, &p.Version}
+	}, `WITH mine AS (SELECT group_id FROM group_members WHERE user_id = ?)
+		SELECT p.id, p.habit_id, p.user_id, p.day, p.version FROM photos p JOIN habits h ON h.id = p.habit_id
+		WHERE p.id < ? AND (h.group_id IN mine OR h.group_id IS NULL AND NOT h.archived
+			AND EXISTS (SELECT 1 FROM habit_shares WHERE habit_id = h.id AND group_id IN mine))
+		ORDER BY p.id DESC LIMIT ?`, userID, beforeID, limit)
+}

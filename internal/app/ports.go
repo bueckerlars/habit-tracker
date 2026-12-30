@@ -117,6 +117,8 @@ type Entries interface {
 	PhotoImage(e domain.EntryID) ([]byte, error)
 	SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error // replaces an earlier one
 	DeletePhoto(e domain.EntryID) error
+	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
+	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)
 }
 
 type Groups interface {
