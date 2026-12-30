@@ -42,6 +42,12 @@ func main() {
 
 // run serves until ctx ends. Closing the store afterwards moves everything into the database file.
 func run(ctx context.Context, c config) (err error) {
+	var backups sqlite.Backups
+	if c.backupPath != "" {
+		if backups, err = sqlite.OpenBackups(c.databasePath, c.backupPath); err != nil {
+			return fmt.Errorf("%sBACKUP_PATH=%q is invalid: use a folder that the app can write to: %w", envPrefix, c.backupPath, err)
+		}
+	}
 	store, err := sqlite.Open(ctx, c.databasePath)
 	if err != nil {
 		return fmt.Errorf("open database %s: %w", c.databasePath, err)
@@ -59,6 +65,13 @@ func run(ctx context.Context, c config) (err error) {
 	if c.updateCheck {
 		go updates.Watch(ctx, github.Releases{URL: github.LatestRelease})
 	}
+	backupsDone := make(chan struct{})
+	go func() {
+		defer close(backupsDone)
+		if c.backupPath != "" {
+			app.WatchBackups(ctx, backups, c.backupKeep)
+		}
+	}()
 	server := &http.Server{
 		Addr:              c.listenAddr,
 		Handler:           httpapi.New(core, updates, secret, c.http, http.HandlerFunc(web.Serve)),
@@ -78,6 +91,11 @@ func run(ctx context.Context, c config) (err error) {
 		slog.Info("server stopping")
 		timeout, cancel := context.WithTimeout(context.WithoutCancel(ctx), 8*time.Second) // Docker kills after 10
 		defer cancel()
-		return server.Shutdown(timeout)
+		err := server.Shutdown(timeout)
+		select { // a running backup stops and cleans up
+		case <-backupsDone:
+		case <-timeout.Done():
+		}
+		return err
 	}
 }

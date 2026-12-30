@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"database/sql"
+	"encoding/json"
 
 	"habit-tracker/internal/domain"
 	"habit-tracker/internal/domain/streak"
@@ -178,6 +179,26 @@ func (t tx) SetNote(habitID, userID int64, day, text string) error {
 		return t.exec(`DELETE FROM notes WHERE habit_id = ? AND user_id = ? AND day = ?`, habitID, userID, day)
 	}
 	return t.exec(`INSERT INTO notes VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET text = excluded.text`, habitID, userID, day, text)
+}
+
+func (t tx) AddEntries(habitID, userID int64, entries map[string]int) error {
+	return addDays(t, `INSERT INTO entries SELECT ?, ?, key, value FROM json_each(?)`, habitID, userID, entries)
+}
+
+func (t tx) AddNotes(habitID, userID int64, notes map[string]string) error {
+	return addDays(t, `INSERT INTO notes SELECT ?, ?, key, value FROM json_each(?)`, habitID, userID, notes)
+}
+
+// addDays inserts all days with one statement, because one for each would take many times as long.
+func addDays[T any](t tx, query string, habitID, userID int64, days map[string]T) error {
+	if len(days) == 0 {
+		return nil
+	}
+	data, err := json.Marshal(days)
+	if err != nil {
+		return err
+	}
+	return t.exec(query, habitID, userID, string(data))
 }
 
 func (t tx) MoveEntries(fromHabitID, toHabitID, userID int64) error {

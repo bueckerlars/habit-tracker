@@ -6,6 +6,7 @@ import (
 )
 
 func TestPendingEntriesEnd(t *testing.T) {
+	t.Parallel() // slow with the race detector
 	var p pending[int]
 	now := time.Now()
 	id := p.add(1, now)

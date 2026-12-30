@@ -15,6 +15,14 @@ export interface Passkey {
   name: string
   created_at: number
 }
+export interface Device {
+  id: number
+  /** Empty if unknown, like the system. */
+  browser: string
+  system: string
+  last_used: number
+  current: boolean
+}
 export type Registration = 'setup' | 'open' | 'closed' | 'invite'
 export interface Rule {
   kind: 'daily' | 'weekdays' | 'weekly'

@@ -13,7 +13,7 @@ type User struct {
 	IsAdmin      bool
 	Welcomed     bool // finished or skipped the guided start
 	PasswordHash string
-	TokenVersion int // rises with every new password, which ends all sessions
+	TokenVersion int // rises to end all sessions, for example with a new password
 }
 
 // SetPassword replaces the password and ends all sessions.

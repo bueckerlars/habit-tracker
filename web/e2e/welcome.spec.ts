@@ -107,7 +107,8 @@ test('a failing server traps nobody in the start', async ({ page }) => {
   await page.getByLabel('Description').fill('Runs')
   await button(page, 'Next').click()
   await expect(page.getByText('The server cannot be reached.')).toBeVisible()
-  await button(page, 'Skip setup').click()
+  await page.mouse.move(200, 40) // where the message is on phones; it must not hold up the button
+  await button(page, 'Skip setup').click({ timeout: 2000 })
   await expect(heading(page, 'Today')).toBeVisible()
   await navigate(page, 'Groups')
   await expect(heading(page, 'Groups')).toBeVisible()

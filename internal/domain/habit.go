@@ -13,11 +13,17 @@ var colors = []string{"green", "blue", "purple", "pink", "red", "orange", "yello
 // MaxHabits is how many habits one person can create, so that nobody slows down the server.
 const MaxHabits = 200
 
+// Limits for imported habits, because every page goes through all of them.
+const (
+	MaxRules  = 1000
+	MaxPauses = 200
+)
+
 // FirstDay is the earliest day that can be logged.
 const FirstDay = "2000-01-01"
 
-// maxCount is the highest count that can be logged for one day.
-const maxCount = 100_000
+// MaxCount is the highest count that can be logged for one day.
+const MaxCount = 100_000
 
 // Details is the part of a habit that can be edited.
 type Details struct {
@@ -78,7 +84,7 @@ type Participant struct {
 // CheckEntry reports whether p may log count for a day.
 func (h Habit) CheckEntry(p Participant, day, today string, count int) error {
 	switch {
-	case !streak.ValidDay(day) || day > today || day < FirstDay || count < 0 || count > maxCount:
+	case !streak.ValidDay(day) || day > today || day < FirstDay || count < 0 || count > MaxCount:
 		return ErrInvalid
 	case h.Archived:
 		return ErrForbidden

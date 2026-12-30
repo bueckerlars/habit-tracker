@@ -39,6 +39,9 @@ Self-hosted, for you and the people who keep you going.
 - 🌍 **English and German**, light and dark
 - 🔑 **Registration under your control**: closed, open, or by one-time invite link
 - 🗝️ **Passkeys**: log in with fingerprint, face or device PIN, next to the password
+- 📤 **Your data is yours**: export everything as JSON, CSV and photos, and import it on another server
+- 🖥️ **List of your devices**, each of which you can log out from afar
+- 💾 **Daily backups** of the database, if you name a folder
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
 
 <div align="center">
@@ -75,6 +78,8 @@ Everything works without configuration. To change something, set environment var
 | --- | --- | --- |
 | `HABIT_TRACKER_LISTEN_ADDR` | `:8080` | Address to listen on, as `host:port` |
 | `HABIT_TRACKER_DATABASE_PATH` | `habits.db`, in Docker `/data/habits.db` | SQLite database file |
+| `HABIT_TRACKER_BACKUP_PATH` | none | Folder for daily backups, such as `/data/backups`. Without it there are none. |
+| `HABIT_TRACKER_BACKUP_KEEP` | `7` | How many backups to keep, at least 1 |
 | `HABIT_TRACKER_TRUSTED_PROXIES` | none | IP addresses or networks of your reverse proxies, such as `172.16.0.0/12` |
 | `HABIT_TRACKER_UPDATE_CHECK` | `true` | Ask GitHub twice a day for a newer version and show it in the app |
 | `HABIT_TRACKER_SESSION_LIFETIME` | `720h` | How long a login stays valid |
@@ -84,11 +89,24 @@ Everything works without configuration. To change something, set environment var
 
 The app refuses to start with an invalid value and names each one. Registration is not configured here but in the settings of the app.
 
-**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. nginx only allows 1 MB unless you set `client_max_body_size 2m`.
+**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. Imports of large histories can reach 32 MB. nginx only allows 1 MB unless you set `client_max_body_size 32m`.
 
 **Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 
-**Backup:** stop the app, then copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
+**Backup:** set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. The newest 7 are kept. Other files in the folder are left alone. Every installation needs a folder of its own.
+
+A backup on the same disk does not help when that disk fails. Mount a folder from another disk into the container, writable for user 1000, and use its path there, or copy the backups elsewhere regularly. They contain password hashes and the key that signs sessions, so keep them private.
+
+To back up by hand, stop the app and copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
+
+To restore a backup, stop the app, delete `habits.db-wal` and `habits.db-shm` if they exist, replace `habits.db` with the backup, and start the app again. This discards everything since the backup, also logouts and new passwords: afterwards, use “Log out all others” in the settings if a device was lost, and repeat password changes. With Compose:
+
+```sh
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq habit-tracker)" alpine sh -c \
+  'cd /data && rm -f habits.db-wal habits.db-shm && cp -p backups/habits-2026-12-30T0300Z.db habits.db'
+docker compose start
+```
 
 **Updates:** `docker compose pull && docker compose up -d`. The database is migrated at startup.
 
@@ -110,7 +128,7 @@ flowchart LR
     app[internal/app<br/>use cases and ports] --> domain[internal/domain<br/>entities and rules]
   end
   httpapi --> app
-  sqlite -. implements Store .-> app
+  sqlite -. implements Store and Backups .-> app
   bcrypt -. implements Hasher .-> app
   webauthn -. implements PasskeyVerifier .-> app
   github -. implements Releases .-> app
@@ -163,7 +181,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [x] Notifications about new reactions and comments
 - [x] Replies to comments and likes
 - [x] A guided start, templates, breaks for holidays and sick days, private notes
-- [ ] 0.5: export and import, automatic backups, a list of your devices
+- [x] Export and import, automatic backups, a list of your devices
 - [ ] 0.6: reminders by push notification, checking off while offline, nudges in groups
 - [ ] 0.7: habits to quit, units and steps, times of day and categories
 - [ ] 0.8: a grid over all habits, weekday patterns, milestones, a year in review

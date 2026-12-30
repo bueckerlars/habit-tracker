@@ -334,6 +334,7 @@ func TestPhotosAreOnlyReplacedOnRequest(t *testing.T) {
 }
 
 func TestManyComments(t *testing.T) {
+	t.Parallel() // slow with the race detector
 	core, owner, member, _, group := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)

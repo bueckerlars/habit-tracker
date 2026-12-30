@@ -66,6 +66,15 @@ func (s *Server) serve(h handler, maxBody int64) http.HandlerFunc {
 				_, _ = w.Write(image) // the client is gone, nobody to tell
 				break
 			}
+			if file, ok := result.(download); ok {
+				if err := file.send(w); err != nil {
+					if r.Context().Err() == nil {
+						slog.Error("download failed", "route", r.Pattern, "error", err)
+					}
+					panic(http.ErrAbortHandler) // cuts the connection, so that the browser does not take a part for the whole
+				}
+				break
+			}
 			writeJSON(w, r, status, result)
 		}
 		// The route instead of the path, which can contain a join token.
@@ -127,6 +136,14 @@ var gzipWriters = sync.Pool{New: func() any {
 	z, _ := gzip.NewWriterLevel(nil, gzip.BestSpeed) // only fails for an unknown level
 	return z
 }}
+
+// extendDeadline gives a slow phone 5 more minutes than the server allows for other
+// requests. Not every writer supports this.
+func (c *request) extendDeadline() {
+	control, deadline := http.NewResponseController(c.w), time.Now().Add(5*time.Minute)
+	_ = control.SetReadDeadline(deadline)
+	_ = control.SetWriteDeadline(deadline)
+}
 
 // decode reads the request body as JSON.
 func decode[T any](c *request) (in T, err error) {

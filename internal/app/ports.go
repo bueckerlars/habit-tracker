@@ -46,9 +46,15 @@ type Users interface {
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
 	DeleteReset(userID int64) error
 
-	RevokeSession(id string, expiresAt time.Time) error
+	RevokeSession(id string, expiresAt time.Time) error // also takes it off the list
 	SessionRevoked(id string) (bool, error)
 	DeleteExpiredSessions(now time.Time) error
+	// Listed sessions only inform their user. One that is missing can still be valid.
+	SaveSession(s Session, now time.Time) error                                          // adds it or updates the last use
+	SessionUsed(id string) (time.Time, error)                                            // long ago if it is not listed
+	TrimSessions(userID int64, keep int) error                                           // drops those unused for longest from the list
+	DeleteSessionsOf(userID int64) error                                                 // from the list
+	Devices(userID int64, currentSession string, now time.Time) ([]domain.Device, error) // current one first, then latest use
 
 	PasskeysOf(userID int64) ([]domain.Passkey, error) // oldest first
 	PasskeyByCredential(credentialID []byte) (domain.Passkey, error)
@@ -102,6 +108,9 @@ type Habits interface {
 	// Notes returns private texts per day. Only their author may get them.
 	Notes(habitID, userID int64) (map[string]string, error)
 	SetNote(habitID, userID int64, day, text string) error // an empty text removes it
+	// AddEntries and AddNotes fill a new habit. They are much faster than adding single days.
+	AddEntries(habitID, userID int64, entries map[string]int) error
+	AddNotes(habitID, userID int64, notes map[string]string) error
 	// MoveEntries keeps everything attached to the entries and takes the notes along.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
@@ -130,6 +139,7 @@ type Entries interface {
 	PhotoImage(e domain.EntryID) ([]byte, error)
 	SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error // replaces an earlier one
 	DeletePhoto(e domain.EntryID) error
+	PhotosOf(userID int64) ([]domain.Photo, error) // by day
 	CountPhotos(userID int64) (int, error)
 	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
 	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)
@@ -166,6 +176,14 @@ type Hasher interface {
 // Releases knows the published versions of the app.
 type Releases interface {
 	Latest(ctx context.Context) (version string, err error) // such as v1.2.3
+}
+
+// Backups are copies of the whole database, named by their time to the minute.
+type Backups interface {
+	Times() ([]time.Time, error) // in any order
+	// Add leaves nothing behind if it fails or ctx ends.
+	Add(ctx context.Context, at time.Time) error
+	Remove(at time.Time) error
 }
 
 // PasskeyVerifier runs the passkey protocol for the website at an origin. Both
