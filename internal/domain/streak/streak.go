@@ -24,11 +24,15 @@ func AddDays(d string, n int) string {
 // Rule is a schedule and target in force from a given day.
 type Rule struct {
 	From     string
-	Kind     string // daily, weekdays, weekly
+	Kind     string // daily, weekdays, weekly, quit
 	Weekdays int    // bitmask, bit 0 = Monday
 	Times    int    // per week, for weekly
 	Target   int
 }
+
+// Quit reports whether the habit is something to stop: an entry is a relapse. All
+// rules of a habit agree on that.
+func (r Rule) Quit() bool { return r.Kind == "quit" }
 
 // RuleOn returns the rule in force on a day. The first one also applies to all days before it.
 func RuleOn(rules []Rule, day string) Rule {
@@ -70,7 +74,7 @@ func (p Pause) Covers(d string) bool { return d >= p.Start && (p.End == "" || d 
 
 type Day struct {
 	Count int
-	Level int // 1-4, 4 = target reached
+	Level int // 1-4, 4 = target reached; 0 for a relapse
 }
 
 // Stats counts streaks in weeks if the current rule is weekly, otherwise in days.
@@ -84,6 +88,11 @@ type Stats struct {
 	WeekDone  int
 	DoneToday bool
 	Days      map[string]Day
+	Since     string // first day that can be clean, only for a habit to quit
+
+	Milestones     []Milestone // those that Longest covers, in the unit of the streaks
+	NextMilestone  int
+	MilestoneToday int // the one that the current streak reached today, also if not for the first time; or 0
 }
 
 func paused(pauses []Pause, d string) bool {
@@ -103,24 +112,27 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 	for d := range entries {
 		start = min(start, d)
 	}
+	if rules[0].Quit() {
+		return computeQuit(pauses, entries, start, today)
+	}
 	first, _ := time.Parse(DayFormat, start)
 	last, _ := time.Parse(DayFormat, today)
 	windowStart := last.AddDate(0, 0, -29)
 
 	// Runs are counted in both units so they survive a switch between them.
-	var runDays, runWeeks, bestDays, bestWeeks int
+	runDays, runWeeks := newRun(dayMilestones), newRun(weekMilestones)
 	weekCounted := false // this week is already part of runWeeks
-	extend := func(days int) {
-		runDays += days
+	extend := func(days int, dayReached, weekReached time.Time) {
+		runDays.extend(days, dayReached)
 		if !weekCounted {
-			runWeeks++
+			runWeeks.extend(1, weekReached)
 			weekCounted = true
 		}
-		bestDays, bestWeeks = max(bestDays, runDays), max(bestWeeks, runWeeks)
 	}
-	reset := func() { runDays, runWeeks, weekCounted = 0, 0, false }
+	reset := func() { runDays.length, runWeeks.length, weekCounted = 0, 0, false }
 
 	var weekDone, segmentDone int // segment = the part of the week under a weekly rule
+	var lastDone, metOn time.Time // in the segment; metOn = the day that reached the weekly goal
 	var expected, achieved float64
 	// The segment's share of the weekly goal inside the 30 days, with and without paused days.
 	var segmentShare, segmentExpected float64
@@ -164,6 +176,12 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 		if r.Kind == "weekly" {
 			if done {
 				segmentDone++
+				lastDone = d
+			}
+			if weekDone < r.Times {
+				metOn = time.Time{} // also if the goal was raised after it was met
+			} else if metOn.IsZero() {
+				metOn = d
 			}
 			if inWindow {
 				segmentShare += float64(r.Times) / 7
@@ -176,7 +194,7 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 			if weekday == 6 || isToday || changesTomorrow {
 				met := weekDone >= r.Times
 				if met {
-					extend(segmentDone)
+					extend(segmentDone, lastDone, metOn)
 				} else if weekday == 6 && !isToday && wholeWeek {
 					reset()
 				}
@@ -186,10 +204,11 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 					expected += max(got, segmentExpected) // a pause lowers what is expected, never what was done
 				}
 				segmentDone, segmentShare, segmentExpected = 0, 0, 0 // another weekly part can follow in the same week
+				metOn = time.Time{}
 			}
 		} else if scheduled {
 			if done {
-				extend(1)
+				extend(1, d, d)
 			} else if !isToday && !isPaused {
 				reset()
 			}
@@ -217,13 +236,48 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 		}
 	}
 
-	s.Current, s.Longest = runDays, bestDays
 	if rules[i].Kind == "weekly" {
-		s.Current, s.Longest = runWeeks, bestWeeks
+		runWeeks.addTo(&s, last)
+	} else {
+		runDays.addTo(&s, last)
 	}
 	s.Rate = -1
 	if expected > 0 {
 		s.Rate = int(math.Round(100 * achieved / expected))
+	}
+	return s
+}
+
+// computeQuit counts clean days, which are those without an entry. A day counts once it
+// is over, paused days count neither way, and a relapse always does. Nothing is ever due.
+func computeQuit(pauses []Pause, entries map[string]int, start, today string) Stats {
+	s := Stats{Days: make(map[string]Day, len(entries)), Since: start, Rate: -1}
+	first, _ := time.Parse(DayFormat, start)
+	last, _ := time.Parse(DayFormat, today)
+	windowStart := last.AddDate(0, 0, -29)
+	run := newRun(dayMilestones)
+	var clean, relapses int // in the last 30 days
+	var date []byte         // reused as in Compute
+	for d := first; !d.After(last); d = d.Add(24 * time.Hour) {
+		date = d.AppendFormat(date[:0], DayFormat)
+		inWindow := !d.Before(windowStart) && d.Before(last)
+		if count := entries[string(date)]; count > 0 {
+			s.Days[string(date)] = Day{Count: count}
+			run.length = 0
+			if inWindow {
+				relapses++
+			}
+		} else if d.Before(last) && !paused(pauses, string(date)) {
+			run.extend(1, d.Add(24*time.Hour)) // the day counts once it is over
+			s.Total++
+			if inWindow {
+				clean++
+			}
+		}
+	}
+	run.addTo(&s, last)
+	if clean+relapses > 0 {
+		s.Rate = int(math.Round(100 * float64(clean) / float64(clean+relapses)))
 	}
 	return s
 }

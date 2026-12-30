@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { Bell, CalendarCheck, Images, Users } from '@lucide/vue'
+import { Bell, CalendarCheck, ChartColumn, Images, Users } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
 import UserMenu from '@/features/account/UserMenu.vue'
 import VersionInfo from '@/features/account/VersionInfo.vue'
-import { t } from '@/lib/i18n'
+import { askingToLogOut, endSession, waiting } from '@/lib/changes'
+import { locale, t } from '@/lib/i18n'
 import { checkNews, hasNews } from '@/lib/news'
+import { pushOn, syncPush } from '@/lib/push'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 
@@ -16,6 +19,7 @@ const router = useRouter()
 
 const links = computed(() => [
   { to: '/', icon: CalendarCheck, label: t('today'), active: /^\/($|habits|archive)/.test(route.path) },
+  { to: '/stats', icon: ChartColumn, label: t('stats'), active: /^\/(stats|review)/.test(route.path) },
   { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed' },
   { to: '/groups', icon: Users, label: t('groups'), active: route.path.startsWith('/groups') },
   { to: '/notifications', icon: Bell, label: t('news'), active: route.path === '/notifications', hint: hasNews.value },
@@ -28,11 +32,20 @@ function lookForNews() {
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
 useEventListener(document, 'visibilitychange', lookForNews)
 
+watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
+
 // Session ended elsewhere, for example by a password change.
 watch(
   () => session.user,
   (user) => {
     if (!user && !route.meta.public) router.push({ path: '/login', query: { next: route.fullPath } })
+  },
+)
+// Someone else logged in from another tab: nothing of the first person may stay on the screen.
+watch(
+  () => session.user?.id,
+  (id, old) => {
+    if (id && old) location.reload()
   },
 )
 </script>
@@ -84,7 +97,7 @@ watch(
         v-for="link in links"
         :key="link.to"
         :to="link.to"
-        class="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[11px]"
+        class="flex min-w-0 flex-auto flex-col items-center gap-1 px-1 py-2.5 text-[11px]"
         :class="link.active ? 'font-medium' : 'text-muted-foreground'"
         :aria-current="link.active ? 'page' : undefined"
       >
@@ -101,5 +114,12 @@ watch(
     </nav>
   </div>
   <RouterView v-else />
+  <ConfirmDialog
+    v-model:open="askingToLogOut"
+    :title="t('logoutUnsent')"
+    :text="t('logoutUnsentText', waiting.length)"
+    :action="t('logout')"
+    @confirm="endSession"
+  />
   <Toaster position="top-center" :theme="theme === 'dark' ? 'dark' : 'light'" />
 </template>

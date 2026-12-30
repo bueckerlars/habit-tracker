@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"time"
 
 	"habit-tracker/internal/domain"
 	"habit-tracker/internal/domain/streak"
@@ -13,8 +14,10 @@ import (
 // HabitView is a habit as the actor sees it.
 type HabitView struct {
 	domain.Habit
-	CanEdit bool
-	Joined  bool // the actor participates
+	CanEdit  bool
+	Joined   bool         // the actor participates
+	Reminder string       // time of day for the actor, empty without one
+	Place    domain.Place // in the list of the actor
 }
 
 // Progress is one participant's view of a habit.
@@ -26,6 +29,7 @@ type Progress struct {
 	Shares   []int64           // groups, only for the actor's own habits
 	Photo    domain.Photo      // of today's entry
 	Notes    map[string]string // private texts per day, only for the actor's own full history
+	Weekdays []streak.Share    // of the rolling year, like Notes; see streak.HabitByWeekday
 }
 
 // viewHabit returns a habit the actor may see as participant or group member,
@@ -40,10 +44,11 @@ func viewHabit(tx Tx, actor Actor, id int64) (HabitView, error) {
 
 func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
 	v := HabitView{Habit: h, CanEdit: h.Group == nil || h.Group.OwnerID == actor.UserID}
-	_, err := tx.Participant(h.ID, actor.UserID)
+	p, err := tx.Participant(h.ID, actor.UserID)
 	if err == nil {
-		v.Joined = true
-		return v, nil
+		v.Joined, v.Place = true, p.Place
+		v.Reminder, err = tx.Reminder(h.ID, actor.UserID)
+		return v, err
 	}
 	if !errors.Is(err, domain.ErrNotFound) || h.Group == nil {
 		return HabitView{}, err
@@ -78,7 +83,7 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	if err != nil {
 		return
 	}
-	breaks, visible, err := habitBreaks(tx, actor, v.Habit, participant)
+	breaks, visible, err := habitBreaks(tx, actor, v.Habit, participant, pauses)
 	if err != nil {
 		return
 	}
@@ -91,6 +96,9 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	p.Paused = p.Paused && !v.Archived // being archived is not a break
 	if !full {
 		p.dropOldDays(actor.Today)
+	} else if userID == actor.UserID {
+		p.Weekdays = streak.HabitByWeekday(v.Rule, streak.Outcomes(rules, append(pauses, breaks...), entries, participant.JoinedOn,
+			streak.YearStart(actor.Today), actor.Today, actor.Today))
 	}
 	if p.Photo, err = tx.Photo(domain.EntryID{HabitID: v.ID, UserID: userID, Day: actor.Today}); err != nil {
 		return
@@ -180,15 +188,21 @@ func createHabit(tx Tx, actor Actor, group *domain.HabitGroup, d domain.Details)
 
 func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.Details) error {
 	return a.run(ctx, func(tx Tx) error {
-		if err := d.Normalize(); err != nil {
-			return err
-		}
 		h, err := editableHabit(tx, actor, id)
 		if err != nil {
 			return err
 		}
+		if d.Step == 0 { // from a browser that still runs a version before 0.7
+			d.Unit, d.Step = h.Unit, h.Step
+		}
+		if err := d.Normalize(); err != nil {
+			return err
+		}
 		if h.Archived {
 			return domain.ErrForbidden
+		}
+		if h.Rule.Quit() != d.Rule.Quit() {
+			return domain.ErrInvalid // the entries would change their meaning
 		}
 		h.Details = d
 		if err := tx.UpdateHabit(h); err != nil {
@@ -266,7 +280,19 @@ func (a *App) RestoreHabit(ctx context.Context, actor Actor, id int64) error {
 // SetDay logs a count for a day; 0 removes the entry. If something is attached to
 // the entry, that needs discard.
 func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, count int, discard bool) (Progress, error) {
+	return a.SetDayLate(ctx, actor, id, day, count, discard, 0)
+}
+
+// SetDayLate is SetDay for a change that was made some seconds ago, without a
+// connection. It does nothing if the entry was changed since then.
+func (a *App) SetDayLate(ctx context.Context, actor Actor, id int64, day string, count int, discard bool, secondsAgo float64) (Progress, error) {
 	return query(ctx, a, func(tx Tx) (p Progress, err error) {
+		if secondsAgo < 0 {
+			return p, domain.ErrInvalid
+		}
+		if secondsAgo > domain.MaxChangeAge.Seconds() {
+			return p, domain.ErrChangeTooOld
+		}
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
 			return
@@ -280,12 +306,27 @@ func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, cou
 		if err = v.CheckEntry(participant, day, actor.Today, count); err != nil {
 			return
 		}
+		entry, now := domain.EntryID{HabitID: v.ID, UserID: actor.UserID, Day: day}, a.now()
+		madeAt := now.Add(-time.Duration(secondsAgo * float64(time.Second)))
+		changed, err := tx.EntryChanged(entry)
+		if err != nil {
+			return
+		}
+		if secondsAgo > 0 && changed.After(madeAt) {
+			return ownProgress(tx, actor, v.ID, true)
+		}
 		if count == 0 && !discard {
-			if err = requireUnused(tx, domain.EntryID{HabitID: v.ID, UserID: actor.UserID, Day: day}); err != nil {
+			if err = requireUnused(tx, entry); err != nil {
 				return
 			}
 		}
 		if err = tx.SetEntry(v.ID, actor.UserID, day, count); err != nil {
+			return
+		}
+		if err = tx.SaveEntryChange(entry, madeAt); err != nil {
+			return
+		}
+		if err = tx.DeleteEntryChanges(now.Add(-domain.MaxChangeAge)); err != nil {
 			return
 		}
 		return ownProgress(tx, actor, v.ID, true)
@@ -338,6 +379,28 @@ func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []int64) error
 			}
 		}
 		return nil
+	})
+}
+
+// SetPlace sorts a habit into the actor's own list.
+func (a *App) SetPlace(ctx context.Context, actor Actor, id int64, place domain.Place) error {
+	if err := place.Normalize(); err != nil {
+		return err
+	}
+	return a.run(ctx, func(tx Tx) error {
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if !v.Joined || v.Archived {
+			return domain.ErrForbidden
+		}
+		p, err := tx.Participant(v.ID, actor.UserID)
+		if err != nil {
+			return err
+		}
+		p.Place = place
+		return tx.SaveParticipant(v.ID, p)
 	})
 }
 

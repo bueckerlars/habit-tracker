@@ -13,6 +13,8 @@ type MemberProgress struct {
 	Habit     Progress
 	Reactions []domain.Reaction // to today's entry
 	Comments  int               // on today's entry
+	CanNudge  bool              // something is open today and they accept nudges
+	Nudged    bool              // by the actor today; only set with CanNudge
 }
 
 func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full bool) (mp MemberProgress, err error) {
@@ -26,6 +28,9 @@ func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full b
 	}
 	comments, err := tx.Comments(today)
 	mp.Comments = len(comments)
+	if err == nil && m.ID != actor.UserID && mp.Habit.isOpen() {
+		mp.CanNudge, mp.Nudged, err = nudgeState(tx, actor, m.ID)
+	}
 	return
 }
 
@@ -33,6 +38,7 @@ func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full b
 type GroupHabit struct {
 	HabitView
 	Participants []MemberProgress
+	Previous     []PreviousHabit // whose history the actor could take along when joining
 }
 
 // GroupDetail is everything a member sees on the group page.
@@ -229,8 +235,12 @@ func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, er
 		if err != nil {
 			return
 		}
+		own, err := habitsWithArchive(tx, actor.UserID)
+		if err != nil {
+			return
+		}
 		for _, h := range habits {
-			gh, err := loadGroupHabit(tx, actor, h, d.Members)
+			gh, err := loadGroupHabit(tx, actor, own, h, d.Members)
 			if err != nil {
 				return d, err
 			}
@@ -253,12 +263,17 @@ func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, er
 	})
 }
 
-func loadGroupHabit(tx Tx, actor Actor, h domain.Habit, members []domain.Member) (GroupHabit, error) {
+func loadGroupHabit(tx Tx, actor Actor, own []domain.Habit, h domain.Habit, members []domain.Member) (GroupHabit, error) {
 	v, err := newHabitView(tx, actor, h)
 	if err != nil {
 		return GroupHabit{}, err
 	}
 	gh := GroupHabit{HabitView: v}
+	if !v.Joined && !v.Archived {
+		if gh.Previous, err = previousHabits(tx, actor, own, h); err != nil {
+			return gh, err
+		}
+	}
 	for _, m := range members {
 		p, err := loadMemberProgress(tx, actor, v, m, false)
 		if errors.Is(err, domain.ErrNotFound) {

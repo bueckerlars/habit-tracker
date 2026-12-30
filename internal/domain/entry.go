@@ -15,6 +15,9 @@ type EntryID struct {
 	Day             string
 }
 
+// MaxChangeAge limits how late a change made offline can arrive.
+const MaxChangeAge = 30 * 24 * time.Hour
+
 var reactionEmojis = []string{"👏", "🔥", "💪", "❤️", "😂"}
 
 // Reaction is an emoji someone left on an entry. Each person can use every emoji once.
@@ -94,9 +97,10 @@ const (
 	NewsComment  NewsKind = "comment"  // on an entry of the reader
 	NewsReply    NewsKind = "reply"    // to a comment of the reader
 	NewsLike     NewsKind = "like"     // of a comment of the reader
+	NewsNudge    NewsKind = "nudge"    // about open habits; without an entry
 )
 
-// News is something that someone else did with an entry or a comment of the reader.
+// News is something that someone else did with an entry or a comment of the reader, or a nudge.
 type News struct {
 	Kind                  NewsKind
 	User                  Member

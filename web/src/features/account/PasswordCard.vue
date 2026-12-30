@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
+import { syncPush } from '@/lib/push'
 import { session } from '@/lib/session'
 
 const changing = ref(false)
@@ -30,6 +31,7 @@ const [busy, change] = useBusy(async () => {
   await api('PUT', '/me/password', { current: current.value, new: next.value })
   changing.value = false
   toast.success(t('passwordChanged'))
+  void syncPush() // this device has a new session
 })
 </script>
 

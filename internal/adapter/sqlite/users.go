@@ -6,10 +6,10 @@ import (
 	"habit-tracker/internal/domain"
 )
 
-const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.welcomed, u.password_hash, u.token_version FROM users u `
+const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.welcomed, u.nudges_off, u.password_hash, u.time_zone, u.token_version FROM users u `
 
 func userFields(u *domain.User) []any {
-	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.Welcomed, &u.PasswordHash, &u.TokenVersion}
+	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.Welcomed, &u.NudgesOff, &u.PasswordHash, &u.TimeZone, &u.TokenVersion}
 }
 
 func (t tx) User(id int64) (domain.User, error) {
@@ -30,8 +30,8 @@ func (t tx) AddUser(u domain.User) (int64, error) {
 }
 
 func (t tx) UpdateUser(u domain.User) error {
-	return t.exec(`UPDATE users SET username = ?, description = ?, avatar = ?, password_hash = ?, is_admin = ?, welcomed = ?, token_version = ? WHERE id = ?`,
-		u.Username, u.Description, u.Avatar, u.PasswordHash, u.IsAdmin, u.Welcomed, u.TokenVersion, u.ID)
+	return t.exec(`UPDATE users SET username = ?, description = ?, avatar = ?, password_hash = ?, is_admin = ?, welcomed = ?, nudges_off = ?, token_version = ? WHERE id = ?`,
+		u.Username, u.Description, u.Avatar, u.PasswordHash, u.IsAdmin, u.Welcomed, u.NudgesOff, u.TokenVersion, u.ID)
 }
 
 func (t tx) DeleteUser(id int64) error { return t.exec(`DELETE FROM users WHERE id = ?`, id) }

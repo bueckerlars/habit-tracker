@@ -13,7 +13,7 @@ const (
 	oldNews   = 20 // how many are shown if nothing is unseen
 )
 
-// News is something others did with the actor's entries and comments.
+// News is something others did with the actor's entries and comments, or a nudge.
 type News struct {
 	domain.News
 	Unseen bool
@@ -62,6 +62,10 @@ func latestNews(tx Tx, actor Actor) (seen time.Time, latest []domain.News, err e
 		return
 	}
 	for _, n := range all {
+		if n.Kind == domain.NewsNudge {
+			latest = append(latest, n)
+			continue
+		}
 		_, err = visibleEntry(tx, actor, domain.EntryID{HabitID: n.HabitID, UserID: n.Owner.ID, Day: n.Day})
 		if errors.Is(err, domain.ErrNotFound) {
 			continue

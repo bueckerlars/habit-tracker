@@ -24,10 +24,12 @@ import HabitMenu from '@/features/habits/HabitMenu.vue'
 import { scheduleText } from '@/features/habits/format'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { GroupDetail } from '@/lib/types'
+import JoinHabitDialog from './JoinHabitDialog.vue'
 import MemberRow from './MemberRow.vue'
 
 const path = `/groups/${useRoute().params.id}`
@@ -50,7 +52,7 @@ function ask(title: string, text: string, run: () => Promise<void>) {
 async function load() {
   group.value = await api<GroupDetail>('GET', path)
 }
-watch(today, load, { immediate: true })
+watch([today, outdated], load, { immediate: true })
 
 async function change(method: string, action: string, body?: unknown) {
   await api(method, path + action, body)
@@ -64,8 +66,8 @@ const [busy, rename] = useBusy(async (name: string) => {
   await change('PUT', '', { name })
   renaming.value = false
 })
-async function join(id: number) {
-  await api('POST', `/habits/${id}/membership`)
+async function join(id: number, previous?: number) {
+  await api('POST', `/habits/${id}/membership${previous ? `/${previous}` : ''}`)
   await load()
 }
 </script>
@@ -136,7 +138,12 @@ async function join(id: number) {
                   <p class="text-xs text-muted-foreground">{{ scheduleText(h.rule) }}</p>
                 </div>
                 <Badge v-if="h.archived" variant="secondary">{{ t('archive') }}</Badge>
-                <Button v-else-if="!h.joined" @click="join(h.id)">{{ t('join') }}</Button>
+                <JoinHabitDialog
+                  v-else-if="!h.joined"
+                  :previous="h.previous"
+                  :quit="h.rule.kind === 'quit'"
+                  :join="(previous) => join(h.id, previous)"
+                />
                 <HabitMenu :habit="h" @changed="load" @removed="load" />
               </div>
               <p v-if="h.description" class="whitespace-pre-line">{{ h.description }}</p>

@@ -20,6 +20,9 @@ export function errorText(code: string) {
   return t((code in en ? code : 'server_error') as 'server_error')
 }
 
+/** “2,000 ml” or, without a unit, “2,000”. */
+export const amountText = (n: number, unit?: string) => n.toLocaleString(locale.value) + (unit ? ` ${unit}` : '')
+
 /** Formats a YYYY-MM-DD day; UTC avoids shifts at timezone borders. */
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions) {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString(locale.value, { ...options, timeZone: 'UTC' })

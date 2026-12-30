@@ -81,7 +81,7 @@ func TestSessionCookie(t *testing.T) {
 		{SecureAlways, "http", true},
 		{SecureNever, "https", false},
 	} {
-		s := newServerWith(t, Config{SessionLifetime: 2 * time.Hour, SecureCookie: tt.mode})
+		s := newServerWith(t, Config{SessionLifetime: 2 * time.Hour, SecureCookie: tt.mode}, nil)
 		w := s.raw("POST", "/api/register", `{"username": "admin", "password": "password1"}`, "X-Forwarded-Proto", tt.proto)
 		if c := w.Result().Cookies(); len(c) != 1 || c[0].Secure != tt.want || c[0].MaxAge != 7200 || !c[0].HttpOnly {
 			t.Errorf("%s over %s: cookies %v", tt.mode, tt.proto, c)

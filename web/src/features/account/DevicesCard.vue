@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { locale, t } from '@/lib/i18n'
+import { syncPush } from '@/lib/push'
 import type { Device } from '@/lib/types'
 
 const devices = ref<Device[]>()
@@ -34,6 +35,7 @@ const [busy, logOut] = useBusy(async () => {
     await load()
   }
   toast.success(t(target.value ? 'deviceLoggedOut' : 'othersLoggedOut'))
+  if (!target.value) void syncPush() // this device has a new session
   await nextTick()
   others.value?.$el.focus() // the button that had it may be gone
 })

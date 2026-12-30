@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { logout } from '@/lib/api'
+import { logout } from '@/lib/changes'
 import { t } from '@/lib/i18n'
 import { setDark, theme } from '@/lib/theme'
 import type { User } from '@/lib/types'
@@ -27,7 +27,7 @@ const route = useRoute()
       class="flex items-center text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       :class="[
         tab
-          ? 'min-w-0 flex-1 flex-col gap-1 px-1 py-2.5 text-[11px]'
+          ? 'min-w-0 flex-auto flex-col gap-1 px-1 py-2.5 text-[11px]'
           : 'w-full gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
         route.path.startsWith('/settings')
           ? tab

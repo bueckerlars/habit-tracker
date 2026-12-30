@@ -63,6 +63,10 @@ func removeMember(c *request) (any, error) {
 	return nil, c.app.RemoveMember(c.r.Context(), c.actor, c.pathID("id"), c.pathID("user"))
 }
 
+func nudge(c *request) (any, error) {
+	return nil, c.app.Nudge(c.r.Context(), c.actor, c.pathID("id"), c.pathID("user"))
+}
+
 func previewJoin(c *request) (any, error) {
 	g, err := c.app.PreviewJoin(c.r.Context(), c.r.PathValue("token"))
 	return toGroup(g), err

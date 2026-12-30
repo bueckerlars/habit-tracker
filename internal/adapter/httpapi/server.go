@@ -33,6 +33,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("GET /api/users/{id}/avatar", getAvatar)
 	authed("PUT /api/me/profile", updateProfile)
 	authed("POST /api/me/welcomed", finishWelcome)
+	authed("PUT /api/me/nudges", setNudges)
 	authed("PUT /api/me/avatar", setAvatar)
 	authed("DELETE /api/me/avatar", removeAvatar)
 	authed("PUT /api/me/password", changePassword)
@@ -44,6 +45,11 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("GET /api/me/sessions", listDevices)
 	authed("DELETE /api/me/sessions", logoutOthers)
 	authed("DELETE /api/me/sessions/{id}", logoutDevice)
+
+	authed("GET /api/me/push", getPushKey)
+	authed("PUT /api/me/push", subscribe)
+	authed("DELETE /api/me/push", unsubscribe)
+	authed("POST /api/me/push/test", testPush)
 
 	authed("GET /api/me/export/json", exportJSON)
 	authed("GET /api/me/export/csv", exportCSV)
@@ -78,14 +84,20 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	mux.HandleFunc("PUT /api/habits/{id}/entries/{user}/{day}/photo", s.serve(requireUser(setPhoto), maxPhotoBody))
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/photo", removePhoto)
 	authed("PUT /api/habits/{id}/shares", setShares)
+	authed("PUT /api/habits/{id}/reminder", setReminder)
+	authed("PUT /api/habits/{id}/place", setPlace)
 	authed("POST /api/habits/{id}/membership", joinHabit)
+	authed("POST /api/habits/{id}/membership/{previous}", rejoinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)
+
+	authed("GET /api/review/{year}", getReview)
 
 	authed("GET /api/breaks", listBreaks)
 	authed("POST /api/breaks", addBreak)
 	authed("POST /api/breaks/{id}/end", endBreak)
 	authed("DELETE /api/breaks/{id}", deleteBreak)
 
+	authed("GET /api/stats", getStats)
 	authed("GET /api/feed", getFeed)
 	authed("GET /api/news", hasNews)
 	authed("POST /api/news/read", readNews)
@@ -99,6 +111,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/groups/{id}/habits", createGroupHabit)
 	authed("GET /api/groups/{id}/habits/{habit}/{user}", getMemberHabit)
 	authed("DELETE /api/groups/{id}/members/{user}", removeMember)
+	authed("POST /api/groups/{id}/members/{user}/nudge", nudge)
 	authed("GET /api/join/{token}", previewJoin)
 	authed("POST /api/join/{token}", joinGroup)
 

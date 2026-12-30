@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarPlus, CalendarSearch } from '@lucide/vue'
+import { CalendarPlus, CalendarSearch, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
@@ -8,15 +8,20 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api } from '@/lib/api'
+import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
+import { updateCopy } from '@/lib/copies'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { MemberProgress, Progress } from '@/lib/types'
 import CheckControl from './CheckControl.vue'
 import DayDialog from './DayDialog.vue'
 import EntryDialog from './EntryDialog.vue'
+import GridScale from './GridScale.vue'
 import HabitMenu from './HabitMenu.vue'
+import MilestoneList from './MilestoneList.vue'
 import NoteList from './NoteList.vue'
+import WeekdayChart from './WeekdayChart.vue'
 import YearGrid from './YearGrid.vue'
 import { scheduleText, streakText } from './format'
 
@@ -28,16 +33,29 @@ const day = ref<string>()
 const period = ref('rolling')
 const editable = computed(() => !params.user && !habit.value?.archived)
 
-async function load() {
+async function load(): Promise<void> {
+  const before = sent.value
   if (params.user) {
     const result = await api<MemberProgress>('GET', `/groups/${params.group}/habits/${params.id}/${params.user}`)
     username.value = result.user.username
     habit.value = result.habit
   } else {
-    habit.value = await api<Progress>('GET', `/habits/${params.id}`)
+    const loaded = await api<Progress>('GET', `/habits/${params.id}`)
+    if (sent.value !== before) return load() // the answer can be from before that change
+    habit.value = loaded
   }
 }
-watch(today, load)
+watch([today, outdated], load)
+watch(
+  sent,
+  (h) => {
+    if (h && h.id === habit.value?.id && !params.user) habit.value = h
+  },
+  { flush: 'sync' }, // before the change is forgotten, or the old count would show for a moment
+)
+watch(habit, (h) => {
+  if (h && !params.user) void updateCopy(h)
+})
 onMounted(async () => {
   await load()
   await nextTick() // the dialog must exist before its day changes
@@ -46,7 +64,11 @@ onMounted(async () => {
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
-  const first = Object.keys(habit.value?.days ?? {}).reduce((min, d) => Math.min(min, Number(d.slice(0, 4))), current)
+  const logged = Object.keys(habit.value?.days ?? {})
+  const first = [habit.value?.since ?? today.value, ...logged].reduce(
+    (min, d) => Math.min(min, Number(d.slice(0, 4))),
+    current,
+  )
   return Array.from({ length: current - first + 1 }, (_, i) => String(current - i))
 })
 const stats = computed(
@@ -54,7 +76,7 @@ const stats = computed(
     habit.value && [
       { label: t('currentStreak'), value: streakText(habit.value.rule, habit.value.current) },
       { label: t('longestStreak'), value: streakText(habit.value.rule, habit.value.longest) },
-      { label: t('totalDays'), value: habit.value.total },
+      { label: t(habit.value.since ? 'cleanTotal' : 'totalDays'), value: habit.value.total },
       { label: t('rate'), value: habit.value.rate < 0 ? '–' : `${habit.value.rate} %` },
     ],
 )
@@ -110,7 +132,9 @@ const backButton = useTemplateRef('backButton')
           :days="habit.days"
           :notes="habit.notes"
           :breaks="habit.breaks"
+          :since="habit.since"
           :color="habit.color"
+          :unit="habit.unit"
           :year="period === 'rolling' ? undefined : Number(period)"
           :interactive="editable ? 'all' : 'entries'"
           @select="day = $event"
@@ -120,15 +144,17 @@ const backButton = useTemplateRef('backButton')
           :class="`habit-${habit.color}`"
           aria-hidden="true"
         >
-          {{ t('less') }}
-          <span class="size-3 rounded-[3px] bg-foreground/8" />
-          <span
-            v-for="o in [30, 52, 76, 100]"
-            :key="o"
-            class="size-3 rounded-[3px] bg-(--habit)"
-            :style="{ opacity: `${o}%` }"
-          />
-          {{ t('moreScale') }}
+          <template v-if="habit.since">
+            <span class="size-3 rounded-[3px] bg-(--habit)" />
+            {{ t('clean') }}
+            <span class="ml-3 flex size-3 items-center justify-center rounded-[3px] border border-foreground"
+              ><X class="size-2.5 text-foreground" :stroke-width="3"
+            /></span>
+            {{ t('relapse') }}
+          </template>
+          <template v-else>
+            <GridScale />
+          </template>
           <template v-if="habit.breaks.length">
             <span class="ml-3 size-3 rounded-[3px] border border-foreground/25" />
             {{ t('paused') }}
@@ -136,6 +162,8 @@ const backButton = useTemplateRef('backButton')
         </div>
       </CardContent>
     </Card>
+    <MilestoneList :habit="habit" />
+    <WeekdayChart v-if="habit.weekdays" :weekdays="habit.weekdays" :color="habit.color" :kind="habit.rule.kind" />
     <NoteList v-if="habit.notes" :notes="habit.notes" @select="day = $event" />
     <EntryDialog
       v-if="!editable"

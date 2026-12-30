@@ -9,7 +9,7 @@ import (
 )
 
 // selectHabit loads habits with their latest rule and their group, if any.
-const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.archived,
+const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.unit, h.step, h.archived, coalesce(h.origin_id, 0),
 		r.effective_from, r.kind, r.weekdays, r.times, r.target,
 		g.id, coalesce(g.name, ''), coalesce(g.owner_id, 0)
 	FROM habits h
@@ -24,7 +24,7 @@ type habitRow struct {
 }
 
 func (r *habitRow) fields() []any {
-	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Archived}, ruleFields(&r.Rule)...),
+	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Unit, &r.Step, &r.Archived, &r.OriginID}, ruleFields(&r.Rule)...),
 		&r.groupID, &r.group.Name, &r.group.OwnerID)
 }
 
@@ -73,13 +73,13 @@ func (t tx) AddHabit(h domain.Habit) (int64, error) {
 	if h.Group != nil {
 		groupID = &h.Group.ID
 	}
-	return t.insert(`INSERT INTO habits (group_id, name, description, emoji, color, archived) VALUES (?, ?, ?, ?, ?, ?)`,
-		groupID, h.Name, h.Description, h.Emoji, h.Color, h.Archived)
+	return t.insert(`INSERT INTO habits (group_id, name, description, emoji, color, unit, step, archived, origin_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, nullif(?, 0))`,
+		groupID, h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, h.Archived, h.OriginID)
 }
 
 func (t tx) UpdateHabit(h domain.Habit) error {
-	return t.exec(`UPDATE habits SET name = ?, description = ?, emoji = ?, color = ?, archived = ? WHERE id = ?`,
-		h.Name, h.Description, h.Emoji, h.Color, h.Archived, h.ID)
+	return t.exec(`UPDATE habits SET name = ?, description = ?, emoji = ?, color = ?, unit = ?, step = ?, archived = ? WHERE id = ?`,
+		h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, h.Archived, h.ID)
 }
 
 func (t tx) DeleteHabit(id int64) error { return t.exec(`DELETE FROM habits WHERE id = ?`, id) }
@@ -114,20 +114,20 @@ func (t tx) SavePause(habitID int64, p streak.Pause) error {
 }
 
 func participantFields(p *domain.Participant) []any {
-	return []any{&p.UserID, &p.JoinedOn, &p.Position}
+	return []any{&p.UserID, &p.JoinedOn, &p.Position, &p.Place.TimeOfDay, &p.Place.Category}
 }
 
 func (t tx) Participant(habitID, userID int64) (domain.Participant, error) {
-	return get(t, participantFields, `SELECT user_id, joined_on, position FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+	return get(t, participantFields, `SELECT user_id, joined_on, position, time_of_day, category FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
 }
 
 func (t tx) Participants(habitID int64) ([]domain.Participant, error) {
-	return list(t, participantFields, `SELECT user_id, joined_on, position FROM habit_members WHERE habit_id = ?`, habitID)
+	return list(t, participantFields, `SELECT user_id, joined_on, position, time_of_day, category FROM habit_members WHERE habit_id = ?`, habitID)
 }
 
 func (t tx) SaveParticipant(habitID int64, p domain.Participant) error {
-	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position) VALUES (?, ?, ?, ?)`,
-		habitID, p.UserID, p.JoinedOn, p.Position)
+	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position, time_of_day, category) VALUES (?, ?, ?, ?, ?, ?)`,
+		habitID, p.UserID, p.JoinedOn, p.Position, p.Place.TimeOfDay, p.Place.Category)
 }
 
 func (t tx) RemoveParticipant(habitID, userID int64) error {
@@ -143,12 +143,20 @@ func (t tx) CountHabits(userID int64) (int, error) {
 }
 
 func (t tx) Entries(habitID, userID int64) (map[string]int, error) {
+	return t.EntriesBetween(habitID, userID, "", "9999-12-31")
+}
+
+func (t tx) FirstEntry(habitID, userID int64) (string, error) {
+	return get(t, column[string], `SELECT coalesce(min(day), '') FROM entries WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+}
+
+func (t tx) EntriesBetween(habitID, userID int64, from, until string) (map[string]int, error) {
 	type entry struct {
 		day   string
 		count int
 	}
 	rows, err := list(t, func(e *entry) []any { return []any{&e.day, &e.count} },
-		`SELECT day, count FROM entries WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+		`SELECT day, count FROM entries WHERE habit_id = ? AND user_id = ? AND day BETWEEN ? AND ?`, habitID, userID, from, until)
 	entries := make(map[string]int, len(rows))
 	for _, e := range rows {
 		entries[e.day] = e.count
@@ -203,6 +211,9 @@ func addDays[T any](t tx, query string, habitID, userID int64, days map[string]T
 
 func (t tx) MoveEntries(fromHabitID, toHabitID, userID int64) error {
 	if err := t.exec(`UPDATE entries SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID); err != nil {
+		return err
+	}
+	if err := t.exec(`UPDATE OR REPLACE entry_changes SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID); err != nil {
 		return err
 	}
 	return t.exec(`UPDATE notes SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID)

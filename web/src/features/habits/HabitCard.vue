@@ -20,15 +20,17 @@ defineProps<{
   canMoveDown?: boolean
   /** A prop, because an emit is lost once the card is gone, for example when archiving is undone. Works with @reload. */
   onReload: () => unknown
+  /** See CheckControl.vue. Works with @updated. */
+  onUpdated?: (habit: Progress) => unknown
 }>()
-defineEmits<{ updated: [habit: Progress]; move: [offset: number] }>()
+defineEmits<{ move: [offset: number] }>()
 const day = ref<string>()
 </script>
 
 <template>
   <Card>
     <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <RouterLink
           :to="`/habits/${habit.id}`"
           class="flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -43,7 +45,7 @@ const day = ref<string>()
                 ><Flame class="size-3.5" /> {{ streakText(habit.rule, habit.current) }}</span
               >
               <span v-if="habit.paused">{{ t('paused') }}</span>
-              <span v-else>{{
+              <span v-else-if="habit.rule.kind !== 'quit'">{{
                 habit.rule.kind === 'weekly' && !habit.archived
                   ? t('thisWeek', habit.week_done, habit.rule.times)
                   : scheduleText(habit.rule)
@@ -60,7 +62,7 @@ const day = ref<string>()
             </span>
           </span>
         </RouterLink>
-        <CheckControl v-if="!habit.archived" :habit="habit" @updated="$emit('updated', $event)" />
+        <CheckControl v-if="!habit.archived" :habit="habit" @updated="onUpdated?.($event)" />
         <HabitMenu
           :habit="habit"
           :can-move-up="canMoveUp"
@@ -73,7 +75,9 @@ const day = ref<string>()
       <YearGrid
         :days="habit.days"
         :breaks="habit.breaks"
+        :since="habit.since"
         :color="habit.color"
+        :unit="habit.unit"
         :interactive="habit.archived ? undefined : 'all'"
         @select="day = $event"
       />
@@ -87,14 +91,14 @@ const day = ref<string>()
           <img :src="habit.photo" :alt="`${habit.name}: ${t('photo')}`" class="size-20 rounded-lg object-cover" />
         </button>
         <PhotoButton
-          v-else
+          v-else-if="habit.rule.kind !== 'quit'"
           :path="`/habits/${habit.id}/entries/${session.user!.id}/${today}`"
           class="justify-self-start"
           @changed="onReload"
           ><Camera /> {{ t('addPhoto') }}</PhotoButton
         >
       </template>
-      <DayDialog v-model:day="day" :habit="habit" @updated="$emit('updated', $event)" />
+      <DayDialog v-model:day="day" :habit="habit" @updated="onUpdated?.($event)" />
     </CardContent>
   </Card>
 </template>

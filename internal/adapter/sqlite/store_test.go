@@ -151,6 +151,57 @@ func TestAccountsFromBeforeTheGuidedStartSkipIt(t *testing.T) {
 	}
 }
 
+func TestQuitMigrationKeepsRules(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "test.db"))
+	files, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, s.db, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(query string) {
+		t.Helper()
+		if _, err := s.db.ExecContext(t.Context(), query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(want string) {
+		t.Helper()
+		var got string
+		err := s.db.QueryRowContext(t.Context(), `SELECT group_concat(concat_ws(' ', habit_id, effective_from, kind, weekdays, times, target), ', ' ORDER BY habit_id, effective_from)
+			FROM habit_rules`).Scan(&got)
+		if err != nil || got != want {
+			t.Errorf("rules %q, want %q, error %v", got, want, err)
+		}
+		var broken int
+		if err := s.db.QueryRowContext(t.Context(), `SELECT count(*) FROM pragma_foreign_key_check`).Scan(&broken); err != nil || broken != 0 {
+			t.Errorf("%d broken references, error %v", broken, err)
+		}
+	}
+	if _, err := provider.DownTo(t.Context(), 19); err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO habits (id, name, description, emoji, color) VALUES (1, 'Run', '', 'x', 'green'), (2, 'Smoking', '', 'x', 'teal')`)
+	exec(`INSERT INTO habit_rules VALUES (1, '2000-01-01', 'weekdays', 5, 0, 2), (1, '2026-12-01', 'weekly', 0, 3, 1)`)
+	if _, err := provider.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO habit_rules VALUES (2, '2000-01-01', 'quit', 0, 0, 1)`)
+	run := "1 2000-01-01 weekdays 5 0 2, 1 2026-12-01 weekly 0 3 1"
+	want(run + ", 2 2000-01-01 quit 0 0 1")
+	if _, err := provider.DownTo(t.Context(), 19); err != nil {
+		t.Fatal(err)
+	}
+	want(run + ", 2 2000-01-01 daily 0 0 1")
+	if _, err := provider.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	exec(`DELETE FROM habits WHERE id = 2`) // takes its rules along
+	want(run)
+}
+
 func TestDatabaseIsPrivate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
 	if err := os.WriteFile(path, nil, 0o644); err != nil { // as created by version 0.1.0

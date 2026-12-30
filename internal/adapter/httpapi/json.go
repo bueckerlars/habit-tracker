@@ -15,6 +15,7 @@ type userJSON struct {
 	Avatar      string `json:"avatar"` // address of the picture or empty
 	IsAdmin     bool   `json:"is_admin"`
 	Welcomed    bool   `json:"welcomed"` // finished or skipped the guided start
+	NudgesOff   bool   `json:"nudges_off"`
 }
 
 type inviteJSON struct {
@@ -40,7 +41,15 @@ type detailsJSON struct {
 	Description string   `json:"description"`
 	Emoji       string   `json:"emoji"`
 	Color       string   `json:"color"`
+	Unit        string   `json:"unit"`
+	Step        int      `json:"step"`
 	Rule        ruleJSON `json:"rule"`
+}
+
+// placeJSON is how I sort a habit into my own list.
+type placeJSON struct {
+	TimeOfDay string `json:"time_of_day"` // morning, midday, evening or empty
+	Category  string `json:"category"`
 }
 
 type habitJSON struct {
@@ -48,9 +57,11 @@ type habitJSON struct {
 	GroupID   *int64 `json:"group_id"` // null = personal
 	GroupName string `json:"group_name"`
 	detailsJSON
-	Archived bool `json:"archived"`
-	CanEdit  bool `json:"can_edit"`
-	Joined   bool `json:"joined"`
+	Archived bool   `json:"archived"`
+	CanEdit  bool   `json:"can_edit"`
+	Joined   bool   `json:"joined"`
+	Reminder string `json:"reminder"` // my own, HH:MM or empty
+	placeJSON
 }
 
 type dayJSON struct {
@@ -70,6 +81,11 @@ type breakJSON struct {
 	rangeJSON
 }
 
+type milestoneJSON struct {
+	Count int    `json:"count"`
+	Day   string `json:"day"` // on which a streak was that long for the first time
+}
+
 type progressJSON struct {
 	habitJSON
 	Current   int                `json:"current"`
@@ -83,9 +99,59 @@ type progressJSON struct {
 	DoneToday bool               `json:"done_today"`
 	Days      map[string]dayJSON `json:"days"`
 	FirstDay  string             `json:"first_day"`
+	Since     string             `json:"since,omitempty"` // first day that can be clean, only for a habit to quit
 	Shares    []int64            `json:"shares"`
-	Photo     string             `json:"photo"`           // of today's entry, address or empty
-	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
+	Photo     string             `json:"photo"`              // of today's entry, address or empty
+	Notes     map[string]string  `json:"notes,omitempty"`    // text per day, only for their author and with the full history
+	Weekdays  []shareJSON        `json:"weekdays,omitempty"` // Monday first, like the notes; only with at least 4 weeks
+
+	Milestones     []milestoneJSON `json:"milestones"` // in the unit of the streaks
+	NextMilestone  int             `json:"next_milestone"`
+	MilestoneToday int             `json:"milestone_today"` // reached by the current streak today, or 0
+}
+
+type shareJSON struct {
+	Done int `json:"done"` // relapses of a habit to quit
+	Of   int `json:"of"`
+}
+
+// statsJSON covers all habits except those to quit.
+type statsJSON struct {
+	Days     map[string]shareJSON `json:"days"`               // without those on which nothing counted
+	Weekdays []shareJSON          `json:"weekdays,omitempty"` // Monday first, only for the rolling year and with at least 4 weeks
+	FirstDay string               `json:"first_day"`          // empty without habits
+}
+
+// reviewJSON looks back on one calendar year.
+type reviewJSON struct {
+	FirstYear   int                  `json:"first_year"` // with anything to look back on
+	ActiveDays  int                  `json:"active_days"`
+	Done        int                  `json:"done"`
+	Streak      *reviewStreakJSON    `json:"streak"`
+	Regular     *reviewRateJSON      `json:"regular"`
+	BestWeekday int                  `json:"best_weekday"` // 0 = Monday, -1 = none
+	BestMonth   int                  `json:"best_month"`   // 0 = January, -1 = none
+	Clean       []reviewCleanJSON    `json:"clean"`        // habits to quit
+	Days        map[string]shareJSON `json:"days"`
+}
+
+type reviewStreakJSON struct {
+	Name   string `json:"name"`
+	Emoji  string `json:"emoji"`
+	Length int    `json:"length"`
+	Weekly bool   `json:"weekly"` // counted in weeks
+}
+
+type reviewRateJSON struct {
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Rate  int    `json:"rate"` // percent
+}
+
+type reviewCleanJSON struct {
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Days  int    `json:"days"`
 }
 
 type groupJSON struct {
@@ -130,6 +196,7 @@ type feedItemJSON struct {
 	Day     string        `json:"day"`
 	User    memberJSON    `json:"user"`
 	Habit   feedHabitJSON `json:"habit"`
+	Relapse bool          `json:"relapse"` // of a habit to quit
 }
 
 type feedHabitJSON struct {
@@ -145,14 +212,16 @@ type feedJSON struct {
 	More  bool           `json:"more"`
 }
 
+// newsJSON has neither habit, owner nor text for a nudge.
 type newsJSON struct {
-	Kind   domain.NewsKind `json:"kind"`
-	User   memberJSON      `json:"user"`
-	Habit  feedHabitJSON   `json:"habit"`
-	Day    string          `json:"day"`
-	Owner  memberJSON      `json:"owner"` // whose entry it is
-	Text   string          `json:"text"`  // the emoji or the comment
-	Unseen bool            `json:"unseen"`
+	Kind      domain.NewsKind `json:"kind"`
+	User      memberJSON      `json:"user"`
+	Habit     feedHabitJSON   `json:"habit"`
+	Day       string          `json:"day"`
+	Owner     memberJSON      `json:"owner"` // whose entry it is
+	Text      string          `json:"text"`  // the emoji or the comment
+	CreatedAt int64           `json:"created_at"`
+	Unseen    bool            `json:"unseen"`
 }
 
 type memberProgressJSON struct {
@@ -160,11 +229,22 @@ type memberProgressJSON struct {
 	Habit     progressJSON   `json:"habit"`
 	Reactions []reactionJSON `json:"reactions"` // to today's entry
 	Comments  int            `json:"comments"`  // on today's entry
+	CanNudge  bool           `json:"can_nudge"` // something is open today and they accept nudges
+	Nudged    bool           `json:"nudged"`    // by the reader today; only set with can_nudge
 }
 
 type groupHabitJSON struct {
 	habitJSON
 	Participants []memberProgressJSON `json:"participants"`
+	Previous     []previousJSON       `json:"previous"`
+}
+
+type previousJSON struct {
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Emoji   string `json:"emoji"`
+	Days    int    `json:"days"`
+	Differs bool   `json:"differs"`
 }
 
 type groupDetailJSON struct {
@@ -187,7 +267,7 @@ func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
 }
 
 func toUser(u domain.User) userJSON {
-	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin, u.Welcomed}
+	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin, u.Welcomed, u.NudgesOff}
 }
 
 func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }
@@ -196,16 +276,16 @@ func toPasskey(p domain.Passkey) passkeyJSON { return passkeyJSON{p.ID, p.Name, 
 
 func (d detailsJSON) details() domain.Details {
 	return domain.Details{
-		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color,
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step,
 		Rule: streak.Rule{Kind: d.Rule.Kind, Weekdays: d.Rule.Weekdays, Times: d.Rule.Times, Target: d.Rule.Target},
 	}
 }
 
 func toHabit(v app.HabitView) habitJSON {
 	out := habitJSON{
-		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined,
+		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder, placeJSON: placeJSON(v.Place),
 		detailsJSON: detailsJSON{
-			v.Name, v.Description, v.Emoji, v.Color,
+			v.Name, v.Description, v.Emoji, v.Color, v.Unit, v.Step,
 			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},
 		},
 	}
@@ -224,6 +304,23 @@ func toRange(p streak.Pause) rangeJSON {
 
 func toBreak(b domain.Break) breakJSON { return breakJSON{b.ID, b.HabitID, toRange(b.Pause)} }
 
+func toReview(r app.Review) reviewJSON {
+	out := reviewJSON{
+		FirstYear: r.FirstYear, ActiveDays: r.ActiveDays, Done: r.Done,
+		BestWeekday: r.BestWeekday, BestMonth: r.BestMonth, Days: toDayShares(r.Days),
+		Clean: mapAll(r.Clean, func(c app.ReviewClean) reviewCleanJSON {
+			return reviewCleanJSON{c.Habit.Name, c.Habit.Emoji, c.Days}
+		}),
+	}
+	if s := r.Streak; s != nil {
+		out.Streak = &reviewStreakJSON{s.Habit.Name, s.Habit.Emoji, s.Length, s.Weekly}
+	}
+	if b := r.Regular; b != nil {
+		out.Regular = &reviewRateJSON{b.Habit.Name, b.Habit.Emoji, b.Rate}
+	}
+	return out
+}
+
 func toProgress(p app.Progress) progressJSON {
 	days := make(map[string]dayJSON, len(p.Days))
 	for d, v := range p.Days {
@@ -233,11 +330,26 @@ func toProgress(p app.Progress) progressJSON {
 		habitJSON: toHabit(p.HabitView),
 		Current:   p.Current, Longest: p.Longest, Total: p.Total, Rate: p.Rate,
 		Due: p.Due, Paused: p.Paused, Breaks: mapAll(p.Breaks, toRange), WeekDone: p.WeekDone, DoneToday: p.DoneToday,
-		Days: days, FirstDay: p.FirstDay,
+		Days: days, FirstDay: p.FirstDay, Since: p.Since,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
-		Notes:  p.Notes,
+		Notes:  p.Notes, Weekdays: toShares(p.Weekdays),
+
+		Milestones:    mapAll(p.Milestones, func(m streak.Milestone) milestoneJSON { return milestoneJSON(m) }),
+		NextMilestone: p.NextMilestone, MilestoneToday: p.MilestoneToday,
 	}
+}
+
+func toShares(s []streak.Share) []shareJSON {
+	return mapAll(s, func(v streak.Share) shareJSON { return shareJSON(v) })
+}
+
+func toDayShares(s map[string]streak.Share) map[string]shareJSON {
+	days := make(map[string]shareJSON, len(s))
+	for d, v := range s {
+		days[d] = shareJSON(v)
+	}
+	return days
 }
 
 func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerID, g.MemberCount} }
@@ -260,19 +372,22 @@ func toFeedItem(i app.FeedItem) feedItemJSON {
 	return feedItemJSON{
 		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
 		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Color, i.Habit.Archived},
+		i.Habit.Rule.Quit(),
 	}
 }
 
 func toNews(n app.News) newsJSON {
-	return newsJSON{n.Kind, toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, toMember(n.Owner), n.Text, n.Unseen}
+	return newsJSON{n.Kind, toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, toMember(n.Owner), n.Text, n.CreatedAt.Unix(), n.Unseen}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
-	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction), mp.Comments}
+	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction), mp.Comments, mp.CanNudge, mp.Nudged}
 }
 
 func toGroupHabit(h app.GroupHabit) groupHabitJSON {
-	return groupHabitJSON{toHabit(h.HabitView), mapAll(h.Participants, toMemberProgress)}
+	return groupHabitJSON{toHabit(h.HabitView), mapAll(h.Participants, toMemberProgress), mapAll(h.Previous, func(p app.PreviousHabit) previousJSON {
+		return previousJSON{p.ID, p.Name, p.Emoji, p.Days, p.Differs}
+	})}
 }
 
 func toGroupDetail(d app.GroupDetail) groupDetailJSON {

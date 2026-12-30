@@ -36,6 +36,9 @@ func TestServe(t *testing.T) {
 	if r := get("/", "Accept-Encoding", "gzip", "If-None-Match", zipped.Header.Get("ETag")); r.StatusCode != http.StatusNotModified {
 		t.Errorf("unchanged page: status %d", r.StatusCode)
 	}
+	if r := get("/assets/old.js"); r.StatusCode != http.StatusNotFound {
+		t.Errorf("file of another version: status %d", r.StatusCode)
+	}
 	for name, f := range files() {
 		r := get("/"+name, "Accept-Encoding", "gzip")
 		if name == "index.html" || name == ".gitkeep" {

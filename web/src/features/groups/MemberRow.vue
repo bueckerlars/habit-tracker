@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Check, Flame, MessageCircle } from '@lucide/vue'
+import { Check, Flame, MessageCircle, Pointer } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { toast } from 'vue-sonner'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,19 +12,34 @@ import ReactionBar from '@/features/habits/ReactionBar.vue'
 import YearGrid from '@/features/habits/YearGrid.vue'
 import { streakText } from '@/features/habits/format'
 import { api } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { MemberProgress, Progress } from '@/lib/types'
 
-const props = defineProps<{ entry: MemberProgress; groupId: number }>()
-defineEmits<{ changed: [] }>()
+const props = defineProps<{
+  entry: MemberProgress
+  groupId: number
+  /** A prop, because an emit is lost if the row is gone before the server answers. Works with @changed. */
+  onChanged: () => unknown
+}>()
+const quit = computed(() => props.entry.habit.rule.kind === 'quit')
 const day = ref<string>()
 const full = ref<Progress>() // the group only knows the last year, but any day can be picked in the dialog
 watch(day, async (value, old) => {
   if (!value || old) return
   const { habit, user } = props.entry
   full.value = (await api<MemberProgress>('GET', `/groups/${props.groupId}/habits/${habit.id}/${user.id}`)).habit
+})
+const [nudging, nudge] = useBusy(async () => {
+  const { user } = props.entry
+  try {
+    await api('POST', `/groups/${props.groupId}/members/${user.id}/nudge`)
+    toast.success(t('nudgeSent', user.username))
+  } finally {
+    await props.onChanged() // they may have finished in the meantime
+  }
 })
 const desktop = useMediaQuery('(min-width: 768px)')
 </script>
@@ -42,10 +58,12 @@ const desktop = useMediaQuery('(min-width: 768px)')
             >({{ t('you') }})</span
           >
         </span>
-        <span class="flex items-center gap-1 text-xs"
-          ><Flame class="size-3.5" /> {{ streakText(entry.habit.rule, entry.habit.current) }}</span
+        <span v-if="!quit || !entry.habit.days[today]" class="flex items-center gap-1 text-xs"
+          ><Flame class="size-3.5" />
+          {{ quit ? t('cleanDays', entry.habit.current) : streakText(entry.habit.rule, entry.habit.current) }}</span
         >
-        <Badge v-if="!entry.habit.archived" :variant="entry.habit.done_today ? 'default' : 'outline'">
+        <Badge v-if="quit && entry.habit.days[today]" variant="outline">{{ t('relapseToday') }}</Badge>
+        <Badge v-else-if="!quit && !entry.habit.archived" :variant="entry.habit.done_today ? 'default' : 'outline'">
           <Check v-if="entry.habit.done_today" />
           {{
             entry.habit.done_today
@@ -61,7 +79,9 @@ const desktop = useMediaQuery('(min-width: 768px)')
       <YearGrid
         :days="entry.habit.days"
         :breaks="entry.habit.breaks"
+        :since="entry.habit.since"
         :color="entry.habit.color"
+        :unit="entry.habit.unit"
         :weeks="desktop ? undefined : 18"
       />
     </RouterLink>
@@ -77,14 +97,24 @@ const desktop = useMediaQuery('(min-width: 768px)')
         class="size-20 rounded-lg object-cover"
       />
     </button>
-    <div v-if="entry.habit.days[today]" class="flex flex-wrap items-center gap-1.5">
+    <div v-if="entry.habit.days[today] || entry.can_nudge" class="flex flex-wrap items-center gap-1.5">
+      <Button
+        v-if="entry.can_nudge"
+        variant="outline"
+        :aria-label="`${entry.user.username}: ${t(entry.nudged ? 'nudged' : 'nudge')}`"
+        :disabled="entry.nudged || nudging"
+        @click="nudge"
+        ><component :is="entry.nudged ? Check : Pointer" /> {{ t(entry.nudged ? 'nudged' : 'nudge') }}</Button
+      >
       <ReactionBar
+        v-if="entry.habit.days[today]"
         :path="`/habits/${entry.habit.id}/entries/${entry.user.id}/${today}`"
         :reactions="entry.reactions"
         :archived="entry.habit.archived"
-        @changed="$emit('changed')"
+        @changed="onChanged"
       />
       <Button
+        v-if="entry.habit.days[today]"
         variant="ghost"
         size="lg"
         class="rounded-full"
@@ -98,7 +128,7 @@ const desktop = useMediaQuery('(min-width: 768px)')
       :habit="full ?? entry.habit"
       :user-id="entry.user.id"
       :username="entry.user.username"
-      @changed="$emit('changed')"
+      @changed="onChanged"
     />
   </div>
 </template>

@@ -11,12 +11,14 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the image has no files but the app
 
 	"habit-tracker/internal/adapter/bcrypt"
 	"habit-tracker/internal/adapter/github"
 	"habit-tracker/internal/adapter/httpapi"
 	"habit-tracker/internal/adapter/sqlite"
 	"habit-tracker/internal/adapter/webauthn"
+	"habit-tracker/internal/adapter/webpush"
 	"habit-tracker/internal/app"
 	"habit-tracker/web"
 )
@@ -57,10 +59,19 @@ func run(ctx context.Context, c config) (err error) {
 	if err != nil {
 		return err
 	}
-	core, err := app.New(store, bcrypt.Hasher{}, webauthn.Verifier{}, time.Now)
+	pushKey, err := store.PushKey(ctx)
 	if err != nil {
 		return err
 	}
+	push, err := webpush.New(pushKey)
+	if err != nil {
+		return err
+	}
+	core, err := app.New(store, bcrypt.Hasher{}, webauthn.Verifier{}, push, time.Now)
+	if err != nil {
+		return err
+	}
+	go core.WatchReminders(ctx)
 	updates := app.NewUpdates(version)
 	if c.updateCheck {
 		go updates.Watch(ctx, github.Releases{URL: github.LatestRelease})

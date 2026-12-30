@@ -1,16 +1,25 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { today } from '@/lib/clock'
-import { formatDay, t, weekdayName } from '@/lib/i18n'
+import { amountText, formatDay, t, weekdayName } from '@/lib/i18n'
 import type { DayRange, Days } from '@/lib/types'
+import { cleanOn, pausedOn } from './format'
 
 const props = defineProps<{
   days: Days
   /** Paused days without an entry are drawn as outlines. */
   breaks: DayRange[]
   color: string
+  /** Of the counts, without one they are shown as “3×”. */
+  unit?: string
+  /** Only for a habit to quit: days from here on are clean unless they have an entry. */
+  since?: string
   /** Text per day, the tooltip mentions that there is one. */
   notes?: Record<string, string>
+  /** Says something else about a day than its count. */
+  text?: (day: string) => string
+  /** What the grid shows, if not the days with entries. */
+  label?: string
   /** Calendar year; without it the grid ends today. */
   year?: number
   /** Length of the rolling view; short grids keep their natural size. */
@@ -28,7 +37,14 @@ const LEFT = 30
 const TOP = 18
 const opacity = [0, 0.3, 0.52, 0.76, 1]
 
-const isPaused = (day: string) => props.breaks.some((b) => b.from <= day && day <= b.until)
+const isPaused = (day: string) => pausedOn(props.breaks, day)
+const isClean = (day: string) => cleanOn(props, day, today.value)
+const status = (day: string) => {
+  if (props.text) return props.text(day)
+  const count = props.days[day]?.count
+  if (count) return props.since ? t('relapse') : amountText(count, props.unit) + (props.unit ? '' : '×')
+  return isPaused(day) ? t('paused') : isClean(day) ? t('clean') : t('nothing')
+}
 
 const shift = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10)
 const monday = (day: string) => shift(day, -((new Date(day).getUTCDay() + 6) % 7))
@@ -44,7 +60,8 @@ const cells = computed(() => {
       day,
       x: LEFT + Math.floor(index / 7) * STEP,
       y: TOP + (index % 7) * STEP,
-      level: props.days[day]?.level ?? 0,
+      level: isClean(day) ? 4 : (props.days[day]?.level ?? 0),
+      relapse: !!props.since && !!props.days[day],
       future: day > today.value,
       paused: !props.days[day] && isPaused(day),
     })
@@ -67,7 +84,11 @@ const months = computed(() => {
   return labels.filter((l) => l.x < width.value - STEP)
 })
 
-const label = computed(() => t('gridLabel', cells.value.filter((c) => c.level).length))
+const labelText = computed(() => {
+  const filled = cells.value.filter((c) => c.level).length
+  if (props.label) return `${props.label}: ${filled}`
+  return props.since ? t('quitGridLabel', filled, cells.value.filter((c) => c.relapse).length) : t('gridLabel', filled)
+})
 
 const scroller = ref<HTMLElement>()
 async function scrollToEnd() {
@@ -99,7 +120,7 @@ function onClick(event: MouseEvent) {
     <svg
       :viewBox="`0 0 ${width} ${height}`"
       role="img"
-      :aria-label="label"
+      :aria-label="labelText"
       class="block"
       :class="!weeks && 'w-full'"
       :style="{ minWidth: `${width}px`, width: weeks ? `${width}px` : undefined }"
@@ -131,6 +152,14 @@ function onClick(event: MouseEvent) {
           fill="none"
           class="stroke-foreground/25"
         />
+        <path
+          v-if="c.relapse"
+          :d="`M${c.x + 0.75} ${c.y + 0.75}h10.5v10.5h-10.5zM${c.x + 3.5} ${c.y + 3.5}l5 5m0-5l-5 5`"
+          fill="none"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+          class="stroke-foreground"
+        />
         <rect
           v-if="!c.future"
           :data-day="c.day"
@@ -150,11 +179,9 @@ function onClick(event: MouseEvent) {
       <div
         v-if="hover"
         class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background"
-        :style="{ left: `clamp(7.5rem, ${hover.x}px, 100vw - 7.5rem)`, top: `${hover.y}px` }"
+        :style="{ left: `clamp(9rem, ${hover.x}px, 100vw - 9rem)`, top: `${hover.y}px` }"
       >
-        <b class="font-medium">{{
-          days[hover.day]?.count ? `${days[hover.day]!.count}×` : isPaused(hover.day) ? t('paused') : t('nothing')
-        }}</b>
+        <b class="font-medium">{{ status(hover.day) }}</b>
         · {{ formatDay(hover.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}
         <template v-if="notes?.[hover.day]"> · {{ t('note') }}</template>
       </div>

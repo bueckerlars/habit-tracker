@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { toast } from 'vue-sonner'
 import App from './App.vue'
-import { ApiError, loadSession } from './lib/api'
+import { ApiError, openSession } from './lib/api'
 import { errorText } from './lib/i18n'
 import { router } from './router'
 import StartupError from './StartupError.vue'
@@ -18,8 +18,11 @@ function report(error: unknown) {
 }
 app.config.errorHandler = report
 
-loadSession().then(
+// Service workers need HTTPS or localhost. The app works without one, but neither offline nor with reminders.
+if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(console.error)
+
+openSession().then(
   () => app.use(router).mount('#app'),
-  // Without the session we cannot tell whether someone is signed in, so do not show a login page.
+  // Without the session or a copy of it we cannot tell whether someone is signed in, so do not show a login page.
   (error) => createApp(StartupError, { code: errorCode(error) }).mount('#app'),
 )

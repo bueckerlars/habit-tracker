@@ -18,8 +18,8 @@ Agreed on 2026-12-30, before the first line of code.
 ## Habits
 
 - A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered. One person can have up to 200, including archived ones.
-- Each day stores a **count** against a **target** (default 1).
-- Schedules: **every day**, **specific weekdays**, or **X times per week**. Not included: X per month, every N days.
+- Each day stores a **count** against a **target** (default 1). Counts are whole numbers up to 100,000. A habit can have a **unit**, such as ml, and a **step** that one tap adds. A new unit also shows on past days; nothing is converted.
+- Schedules: **every day**, **specific weekdays**, **X times per week**, or **quit** (see below). Not included: X per month, every N days.
 - Any past day can be edited, future days cannot. "Today" follows the device timezone.
 - Personal habits can be logged for days before they were created; those days use the first schedule, even after a change on the first day.
 - **Archive** is the only "stopped" state: hidden from the main view, history kept, read-only, restorable. Permanent deletion is only possible from the archive, with confirmation.
@@ -42,6 +42,14 @@ Agreed on 2026-12-30, before the first line of code.
   - When a habit switches between day-based and weekly schedules, the running streak continues and is shown in the new unit (days or weeks).
 - Archived time is a pause and never breaks a streak.
 
+### Habits to quit
+
+- An entry is a relapse. The streak counts the finished days since the last one, or since the start: today only counts once it is over. Total and rate count the days without a relapse in the same way.
+- Whoever stopped before creating the habit logs the last relapse on that day.
+- A habit cannot be turned into one to quit or back, because its entries would change their meaning.
+- They are never due, so there are no reminders and no nudges. Breaks do not apply either: being on holiday does not end being smoke-free. Time in the archive counts neither way.
+- They work in groups like all others.
+
 ### Breaks
 
 - A break is a range of days, for one habit or for all habits of a person, in the past or planned ahead. It can be open-ended and has no reason to fill in.
@@ -55,17 +63,31 @@ Agreed on 2026-12-30, before the first line of code.
 
 ### Templates
 
-- Ten ready habits to start from, in the guided start and when creating a habit. They only fill in the form.
+- Eleven ready habits to start from, in the guided start and when creating a habit. They only fill in the form.
 
 ### Today list
 
-- Target 1: tap to check, tap again to undo.
-- Higher target: tap adds 1, minus corrects. Going beyond the target is allowed.
+- Target 1 without a unit: tap to check, tap again to undo.
+- Otherwise a tap adds one step, minus corrects. Going beyond the target is allowed.
 - Habits not scheduled today, or whose weekly goal was already met, move to a muted "Not due today" section and can still be logged.
+
+- **Time of day** (morning, midday, evening or any time) divides the list into parts, once a due habit has one. **Categories** filter it; upper and lower case make no difference, and each device remembers the choice until logout.
+- Both belong to the person, not to the habit: members of a group habit arrange their own lists, and nobody else sees it.
 
 ### Stats on the detail page
 
 Current streak, longest streak, total completed days, completion rate over the last 30 days. For weekly habits the rate is the share of the weekly goal that was reached; days or weeks still running only count once done.
+
+### Statistics
+
+Everything is computed from the entries, so it covers the time before 0.8 too. Only the person sees it.
+
+- **Grid over all habits:** the shade is the share done of what counted that day. What was done always counts. A weekly habit expects no certain day, a break nothing. Today the open ones count as well, so the day fills up.
+- **By weekday:** the share done per weekday in the last 12 months, for all habits and for each one, once there are 4 weeks of data. For a weekly habit it is how its done days are spread, for a habit to quit how the relapses are.
+- Habits to quit are not part of sums over all habits, because days on which nothing happened would fill everything.
+- **Milestones:** 7, 30, 100, 365 days and every further 365; for weekly habits 4, 12, 26, 52 weeks and every further 52. The habit page lists the day each was first reached. Checking off on the Today page says so once a day and device, again after a streak was lost and rebuilt. Several at once share one message. For a habit to quit the message comes when the Today page is opened on that day.
+- **Year in review:** days with something done, how often a target was reached, the longest streak within the year, the most regular habit (at least 30 expected days and half of them done), the weekday and month with the most done, and the clean days of habits to quit. What does not stand out is left out.
+- **Image to share:** drawn in the browser and shown before it leaves the device. Names of habits are only on it if switched on.
 
 ## Groups
 
@@ -76,6 +98,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 - **Shared habits:** a user shares a personal habit with chosen groups, read-only, including its full history. Archiving hides it.
 - **Group habits:** defined by the owner for everyone. Members opt in; only entries from their join day onward count. They appear on the member's normal dashboard.
 - Leaving, being removed, or deletion of the group or group habit: members keep their entries as a personal, archived habit.
+- **Coming back:** whoever joins a group habit and still has that copy, or a personal habit of the same name, can take its history along. Everything moves into the group habit, the time in which the copy was archived becomes a break, and the copy is gone. The group then sees the earlier entries, and they count by the schedule and target of the group; the dialog says so if those differ.
 - The owner can archive and restore a group habit for everyone.
 - If an owner's account is deleted, the longest-standing member takes over; an empty group is deleted.
 
@@ -109,13 +132,22 @@ Current streak, longest streak, total completed days, completion rate over the l
 
 - English and German, defaulting to the browser language.
 - Light, dark and system theme. Language and theme are remembered per device.
-- **Navigation** is the same everywhere: Today, Feed, Groups and Notifications, plus the user menu with the settings, a switch for the dark theme and logging out. The archive is on the Today page.
+- **Navigation** is the same everywhere: Today, Statistics, Feed, Groups and Notifications, plus the user menu with the settings, a switch for the dark theme and logging out. The archive is on the Today page.
 - **Mobile:** bottom navigation, large check buttons and finger-sized controls, dialogs come up from the bottom, grids scroll sideways starting at today.
 - **Settings** are a list of sections with the open one next to it, or on its own on small screens. Registration and users are a group there that only admins see.
 - **Desktop:** sidebar with the running version, habit cards with the full year visible.
 - Archiving happens at once and can be undone from the message that follows.
 - Destructive actions always ask for confirmation. Taking back a reaction or a like does not: another tap restores it.
-- Installable to the home screen. No reminders or push notifications.
+- Installable to the home screen.
+
+## Reminders and offline (0.6)
+
+This replaces the earlier decision against push notifications.
+
+- **Reminders:** one optional time per habit and person, in the time zone of the device that was used last. The server sends a push notification then if the habit is due and still open that day. Habits with the same time share one notification. Reminders missed by more than an hour, for example while the server was off, are left out.
+- Push needs HTTPS and the permission of the browser, on an iPhone also the app on the home screen. It is switched on per device. The server creates its own keys and needs no account anywhere. The push services of the browser makers transport the notifications but cannot read them, and drop them after an hour. Notifications end with the session of the device. The key of the server is in the database and so in its backups.
+- **Offline:** the app opens without a connection and shows what it loaded last. Checking off works for the habits on the Today page; everything else needs a connection. Changes are kept on the device and sent later. For each day the last change wins, by the time it was made; changes older than 30 days are refused. Logging out needs a connection and removes everything that was kept.
+- **Nudges:** group members can nudge someone whose shared habits are still open today, once a day per person. The other person sees it on the notifications page and as a push notification, if that is on. Everyone can turn nudges off; then nobody can send them any. The date of the sender counts, and only the latest nudge between two people is kept.
 
 ## Social features
 
@@ -126,7 +158,7 @@ Agreed on 2026-12-30, built one after the other: reactions, comments, photos, fe
 - **Comments:** plain text up to 500 characters, no editing. The author and the owner of the entry can delete them. Everyone who sees one can like it and reply to it. Threads have one level: a reply to a reply joins the same thread and names who it answers. Deleting the first comment deletes its replies.
 - **Photos:** one per entry, always optional, also on private habits. The browser shrinks them and removes metadata such as the location. They are stored in SQLite, so a backup stays a single file.
 - **Feed:** entries with a photo from all your groups, newest upload first. It replaces following people: groups already are the circle of friends. Reactions and comments work right there: a double tap on the photo adds ❤️.
-- **News:** a list on the notifications page of new reactions and comments on your entries, and of replies to and likes of your comments, and a dot in the navigation. Each leads to the post in the feed. An entry that is not in the feed, for example without a photo, is shown above it. Still no push notifications.
+- **News:** a list on the notifications page of new reactions and comments on your entries, and of replies to and likes of your comments, and a dot in the navigation. Each leads to the post in the feed. An entry that is not in the feed, for example without a photo, is shown above it. Reactions and comments send no push notifications.
 - Setting an entry back to 0 deletes what is attached to it, after a confirmation.
 - When someone leaves a group, everything attached moves with their entries. What they left on entries of others stays until they delete their account.
 - Archived habits accept nothing new, but things can be removed.

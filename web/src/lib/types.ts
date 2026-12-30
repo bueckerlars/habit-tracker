@@ -9,6 +9,8 @@ export interface User {
   is_admin: boolean
   /** Finished or skipped the guided start. */
   welcomed: boolean
+  /** Nobody can nudge me. */
+  nudges_off: boolean
 }
 export interface Passkey {
   id: number
@@ -25,13 +27,21 @@ export interface Device {
 }
 export type Registration = 'setup' | 'open' | 'closed' | 'invite'
 export interface Rule {
-  kind: 'daily' | 'weekdays' | 'weekly'
+  /** With quit, an entry is a relapse. */
+  kind: 'daily' | 'weekdays' | 'weekly' | 'quit'
   weekdays: number
   times: number
   target: number
 }
 
-export interface Habit {
+/** How I sort a habit into my own list. */
+export interface Place {
+  /** Empty = any time. */
+  time_of_day: '' | 'morning' | 'midday' | 'evening'
+  category: string
+}
+
+export interface Habit extends Place {
   id: number
   group_id: number | null
   group_name: string
@@ -39,10 +49,16 @@ export interface Habit {
   description: string
   emoji: string
   color: string
+  /** Of the counts, such as ml, or empty. */
+  unit: string
+  /** How much one tap adds. */
+  step: number
   archived: boolean
   rule: Rule
   can_edit: boolean
   joined: boolean
+  /** My own, HH:MM or empty. */
+  reminder: string
 }
 
 /** Both days are included. */
@@ -74,11 +90,54 @@ export interface Progress extends Habit {
   done_today: boolean
   days: Days
   first_day: string
+  /** First day that can be clean, only for a habit to quit. */
+  since?: string
   shares: number[]
   /** Address of the photo of today's entry or empty. */
   photo: string
   /** Private text per day, only in the full history of my own habit and only if there are any. */
   notes?: Record<string, string>
+  /** Last 12 months, Monday first. Only like the notes, and with at least 4 weeks. */
+  weekdays?: Share[]
+  /** Those the longest streak covers, in its unit, and the day each was first reached. */
+  milestones: { count: number; day: string }[]
+  next_milestone: number
+  /** Reached by the current streak today, or 0. */
+  milestone_today: number
+}
+
+/** How much of what counted was done. Of a habit to quit: relapses on this weekday and in total. */
+export interface Share {
+  done: number
+  of: number
+}
+/** All my habits together, except those to quit. */
+export interface Statistics {
+  /** Without those on which nothing counted. */
+  days: Record<string, Share>
+  /** Monday first, only for the last 12 months and with at least 4 weeks. */
+  weekdays?: Share[]
+  /** Empty without habits. */
+  first_day: string
+}
+
+/** Looks back on one calendar year. */
+export interface Review {
+  /** With anything to look back on. */
+  first_year: number
+  active_days: number
+  /** Over all habits. */
+  done: number
+  streak: { name: string; emoji: string; length: number; weekly: boolean } | null
+  regular: { name: string; emoji: string; rate: number } | null
+  /** 0 = Monday, -1 = none. */
+  best_weekday: number
+  /** 0 = January, -1 = none. */
+  best_month: number
+  /** Habits to quit. */
+  clean: { name: string; emoji: string; days: number }[]
+  /** Over all habits, or of those to quit if nothing else was done. */
+  days: Statistics['days']
 }
 
 export interface Member {
@@ -114,9 +173,12 @@ export interface FeedItem extends Entry {
   day: string
   user: Member
   habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
+  /** Of a habit to quit. */
+  relapse: boolean
 }
+/** A nudge has neither habit, owner nor text. */
 export interface News {
-  kind: 'reaction' | 'comment' | 'reply' | 'like'
+  kind: 'reaction' | 'comment' | 'reply' | 'like' | 'nudge'
   user: Member
   habit: FeedItem['habit']
   day: string
@@ -124,6 +186,7 @@ export interface News {
   owner: Member
   /** The emoji or the comment. */
   text: string
+  created_at: number
   unseen: boolean
 }
 export interface MemberProgress {
@@ -133,6 +196,10 @@ export interface MemberProgress {
   reactions: Reaction[]
   /** On today's entry. */
   comments: number
+  /** Something is open today and they accept nudges. */
+  can_nudge: boolean
+  /** By me today, in any group. Only set with can_nudge. */
+  nudged: boolean
 }
 export interface Group {
   id: number
@@ -140,9 +207,18 @@ export interface Group {
   owner_id: number
   member_count: number
 }
+/** An own habit whose history can move into a group habit when joining it. */
+export interface PreviousHabit {
+  id: number
+  name: string
+  emoji: string
+  days: number
+  /** The unit is another one, or the group habit had another schedule or target on some of these days. */
+  differs: boolean
+}
 export interface GroupDetail extends Omit<Group, 'member_count'> {
   members: Member[]
-  habits: (Habit & { participants: MemberProgress[] })[]
+  habits: (Habit & { participants: MemberProgress[]; previous: PreviousHabit[] })[]
   shared: MemberProgress[]
   join_token?: string
 }

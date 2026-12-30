@@ -31,6 +31,14 @@ func finishWelcome(c *request) (any, error) {
 	return changedUser(c.app.FinishWelcome(c.r.Context(), c.actor))
 }
 
+func setNudges(c *request) (any, error) {
+	in, err := decode[struct{ Off bool }](c)
+	if err != nil {
+		return nil, err
+	}
+	return changedUser(c.app.SetNudges(c.r.Context(), c.actor, in.Off))
+}
+
 func setAvatar(c *request) (any, error) {
 	in, err := decode[struct{ Image []byte }](c) // base64 in JSON
 	if err != nil {
