@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => register(page, 'lars'))
 test('create a habit, check it off and undo', async ({ page }) => {
   await page.getByRole('button', { name: 'New habit' }).first().click()
   await page.getByLabel('Name').fill('Read')
-  await page.getByRole('button', { name: 'Emoji 📚' }).click()
+  await page.getByText('📚').click()
   await page.getByRole('button', { name: 'Create' }).click()
 
   await page.getByRole('button', { name: 'Read: Mark as done' }).click()
