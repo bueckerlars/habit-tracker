@@ -1,13 +1,19 @@
+<script lang="ts">
+// Outside of the component, so that leaving the page does not forget a running import.
+const [importing, send] = useBusy((body: unknown) => api('POST', '/me/import', body))
+</script>
+
 <script setup lang="ts">
 import { Download } from '@lucide/vue'
-import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { api, ApiError } from '@/lib/api'
+import { api, ApiError, download } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import type { Progress } from '@/lib/types'
 
@@ -22,7 +28,7 @@ const rows = ref<{ days: number; exists: boolean; chosen: boolean }[]>([])
 const chosen = computed(() => rows.value.filter((r) => r.chosen).length)
 
 async function parse(blob: File): Promise<DataFile> {
-  if (blob.size > 100_000_000) throw new ApiError('file_too_large')
+  if (blob.size > 100_000_000) throw new ApiError('invalid_file')
   const data = await blob.text().then(JSON.parse).catch(() => null) // prettier-ignore
   if (data?.format !== 'habit-tracker') throw new ApiError('invalid_file')
   if (data.version > 1) throw new ApiError('newer_file')
@@ -49,11 +55,31 @@ const [reading, read] = useBusy(async () => {
   }
 })
 
-const [importing, importChosen] = useBusy(async () => {
+const chooser = useTemplateRef('chooser')
+async function importChosen() {
   const count = chosen.value
-  await api('POST', '/me/import', { ...file.value, habits: file.value!.habits.filter((_, i) => rows.value[i]!.chosen) })
+  try {
+    await send({ ...file.value, habits: file.value!.habits.filter((_, i) => rows.value[i]!.chosen) })
+  } catch (error) {
+    // It may have been saved. Choosing the file again shows what exists by now.
+    if (error instanceof ApiError && ['offline', 'server_error'].includes(error.message)) file.value = undefined
+    throw error
+  }
   file.value = undefined
   toast.success(t('imported', count))
+  await nextTick()
+  chooser.value?.$el.focus() // the button that had it is gone
+}
+function chooseAll() {
+  const all = chosen.value < rows.value.length
+  for (const row of rows.value) row.chosen = all
+}
+
+const [downloading, save] = useBusy(async (kind: string) => {
+  if (kind !== 'photos') return download(`/me/export/${kind}`, `habit-tracker-${today.value}.${kind}`)
+  await api('GET', '/me/sessions') // reports an ended session, which a link would not
+  // Too large for memory. As a download, an error does not replace the app.
+  Object.assign(document.createElement('a'), { href: '/api/me/export/photos', download: '' }).click()
 })
 </script>
 
@@ -77,9 +103,14 @@ const [importing, importChosen] = useBusy(async () => {
           <p class="font-medium">{{ title }}</p>
           <p class="text-muted-foreground">{{ text }}</p>
         </div>
-        <Button variant="outline" size="icon" as-child
-          ><a :href="`/api/me/export/${kind}`" download :aria-label="`${t('download')}: ${title}`"><Download /></a
-        ></Button>
+        <Button
+          variant="outline"
+          size="icon"
+          :aria-label="`${t('download')}: ${title}`"
+          :disabled="downloading"
+          @click="save(kind!)"
+          ><Download
+        /></Button>
       </div>
     </CardContent>
   </Card>
@@ -90,11 +121,24 @@ const [importing, importChosen] = useBusy(async () => {
     </CardHeader>
     <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
       <input ref="picker" type="file" accept=".json,application/json" hidden :aria-label="t('import')" @change="read" />
-      <Button variant="outline" class="justify-self-start" :disabled="reading || importing" @click="picker?.click()">{{
-        t('chooseFile')
-      }}</Button>
+      <Button
+        ref="chooser"
+        variant="outline"
+        class="justify-self-start"
+        :disabled="reading || importing"
+        @click="picker?.click()"
+        >{{ t('chooseFile') }}</Button
+      >
       <template v-if="file">
         <p v-if="!rows.length">{{ t('noHabitsInFile') }}</p>
+        <Button
+          v-if="rows.length > 1"
+          variant="ghost"
+          class="-mb-2 justify-self-end"
+          :disabled="importing"
+          @click="chooseAll"
+          >{{ chosen < rows.length ? t('selectAll') : t('selectNone') }}</Button
+        >
         <div v-for="(h, i) in file.habits" :key="i" class="flex items-center gap-3">
           <span class="w-6 shrink-0 overflow-hidden text-center text-lg" aria-hidden="true">{{ h.emoji }}</span>
           <Label :for="`import-${i}`" class="grid min-w-0 flex-1 gap-0.5 py-1">

@@ -12,7 +12,7 @@ test('export everything and import a part of it', async ({ page }) => {
 
   const save = async (name: string) => {
     const download = page.waitForEvent('download')
-    await page.getByRole('link', { name: `Download: ${name}` }).click()
+    await page.getByRole('button', { name: `Download: ${name}` }).click()
     return download
   }
   expect((await save('Table')).suggestedFilename()).toMatch(/^habit-tracker-.*\.csv$/)
@@ -42,4 +42,55 @@ test('export everything and import a part of it', async ({ page }) => {
   const habits = await api(page, 'GET', '/habits')
   expect(habits).toMatchObject([{ name: 'Run' }, { name: 'Read', current: 1 }])
   expect(await api(page, 'GET', `/habits/${habits[1].id}`)).toMatchObject({ notes: { [day(1)]: 'Chapter 3' } })
+})
+
+const file = JSON.stringify({
+  format: 'habit-tracker',
+  version: 1,
+  habits: ['Run', 'Read'].map((name) => ({ name, emoji: '🏃', color: 'green', rules: [{ kind: 'daily', target: 1 }] })),
+})
+const upload = { name: 'habits.json', mimeType: 'application/json', buffer: Buffer.from(file) }
+
+test('an import whose answer got lost is not made twice', async ({ page }) => {
+  await register(page, 'lars')
+  await openSettings(page, 'Your data')
+  await page.route('**/api/me/import', async (route) => {
+    await route.fetch()
+    await route.abort()
+  })
+  const picker = page.locator('input[type=file]')
+  await picker.setInputFiles(upload)
+  await page.getByRole('button', { name: 'Select none' }).click()
+  await expect(page.getByRole('button', { name: 'Import 0 habits' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Select all' }).click()
+  await page.getByRole('button', { name: 'Import 2 habits' }).click()
+  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await expect(page.getByRole('switch')).toHaveCount(0)
+  await picker.setInputFiles(upload)
+  await expect(page.getByText('Already exists')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Import 0 habits' })).toBeDisabled()
+})
+
+test('a running import is not forgotten and failed downloads are reported', async ({ page }) => {
+  await register(page, 'lars')
+  await openSettings(page, 'Your data')
+  let finish = () => {}
+  const held = new Promise<void>((resolve) => (finish = resolve))
+  await page.route('**/api/me/import', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.locator('input[type=file]').setInputFiles(upload)
+  await page.getByRole('button', { name: 'Import 2 habits' }).click()
+  await openSettings(page, 'Profile and account')
+  await openSettings(page, 'Your data')
+  const choose = page.getByRole('button', { name: 'Choose file' })
+  await expect(choose).toBeDisabled()
+  finish()
+  await expect(page.getByText('2 habits imported')).toBeVisible()
+  await expect(choose).toBeEnabled()
+
+  await page.route('**/api/me/export/json', (route) => route.fulfill({ status: 503, json: { error: 'server_busy' } }))
+  await page.getByRole('button', { name: 'Download: All habits' }).click()
+  await expect(page.getByText('The server is busy.')).toBeVisible()
 })

@@ -257,6 +257,8 @@ export const de: Messages = {
   importText:
     'Fügt Gewohnheiten aus einer exportierten JSON-Datei hinzu und ändert keine vorhandenen. Aus Gruppengewohnheiten werden persönliche, Fotos sind nicht dabei. Pausen für alle Gewohnheiten werden mit übernommen.',
   chooseFile: 'Datei auswählen',
+  selectAll: 'Alle auswählen',
+  selectNone: 'Keine auswählen',
   noHabitsInFile: 'In dieser Datei sind keine Gewohnheiten.',
   loggedDays: (n) => (n === 1 ? '1 Tag eingetragen' : `${n} Tage eingetragen`),
   inArchive: 'Archiviert',
@@ -285,6 +287,8 @@ export const de: Messages = {
   logoutDevice: 'Gerät abmelden',
   logoutDeviceText: 'Dort musst du dich danach neu anmelden.',
   logoutOthers: 'Alle anderen abmelden',
+  deviceLoggedOut: 'Gerät abgemeldet',
+  othersLoggedOut: 'Alle anderen Geräte wurden abgemeldet',
   logoutOthersText: 'Du bleibst nur auf diesem Gerät angemeldet.',
   deleteAccount: 'Konto löschen',
   deleteAccountText:

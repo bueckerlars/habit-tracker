@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { LogOut } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { locale, t } from '@/lib/i18n'
 import type { Device } from '@/lib/types'
@@ -12,6 +13,7 @@ import type { Device } from '@/lib/types'
 const devices = ref<Device[]>()
 const target = ref<Device>() // none means all others
 const confirming = ref(false)
+const others = useTemplateRef('others')
 
 async function load() {
   devices.value = await api('GET', '/me/sessions')
@@ -25,9 +27,15 @@ function ask(device?: Device) {
 const [busy, logOut] = useBusy(async () => {
   try {
     await api('DELETE', target.value ? `/me/sessions/${target.value.id}` : '/me/sessions')
+  } catch (error) {
+    // The device logged out by itself in the meantime.
+    if (!(error instanceof ApiError) || error.message !== 'not_found') throw error
   } finally {
     await load()
   }
+  toast.success(t(target.value ? 'deviceLoggedOut' : 'othersLoggedOut'))
+  await nextTick()
+  others.value?.$el.focus() // the button that had it may be gone
 })
 const name = (d: Device) =>
   d.browser && d.system ? t('deviceOn', d.browser, d.system) : d.browser || d.system || t('unknownDevice')
@@ -69,7 +77,7 @@ const lastUsed = (d: Device) =>
         </li>
       </ul>
       <!-- Always there, because sessions that are not listed can exist. -->
-      <Button variant="outline" class="justify-self-start" :disabled="busy" @click="ask()">{{
+      <Button ref="others" variant="outline" class="justify-self-start" :disabled="busy" @click="ask()">{{
         t('logoutOthers')
       }}</Button>
     </CardContent>

@@ -258,6 +258,8 @@ export const en = {
   importText:
     'Adds habits from an exported JSON file and changes none of your existing ones. Group habits become personal ones, photos are not included. Breaks for all habits are added too.',
   chooseFile: 'Choose file',
+  selectAll: 'Select all',
+  selectNone: 'Select none',
   noHabitsInFile: 'There are no habits in this file.',
   loggedDays: (n: number) => (n === 1 ? '1 day logged' : `${n} days logged`),
   inArchive: 'Archived',
@@ -285,6 +287,8 @@ export const en = {
   logoutDevice: 'Log out device',
   logoutDeviceText: 'You will need to log in there again.',
   logoutOthers: 'Log out all others',
+  deviceLoggedOut: 'Device logged out',
+  othersLoggedOut: 'All other devices were logged out',
   logoutOthersText: 'You stay logged in only on this device.',
   deleteAccount: 'Delete account',
   deleteAccountText:
