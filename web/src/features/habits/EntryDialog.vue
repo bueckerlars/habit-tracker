@@ -6,6 +6,7 @@ import { today } from '@/lib/clock'
 import { amountText, t } from '@/lib/i18n'
 import type { Progress } from '@/lib/types'
 import EntryDetails from './EntryDetails.vue'
+import { cleanOn } from './format'
 
 // Shows a day that cannot be edited: of someone else, or in the archive.
 defineProps<{ habit: Progress; userId: number; username: string }>()
@@ -33,6 +34,7 @@ defineEmits<{ changed: [] }>()
         />
       </div>
       <p v-if="habit.rule.kind === 'quit' && habit.days[day ?? '']">{{ t('relapse') }}</p>
+      <p v-else-if="cleanOn(habit, day ?? '', today)">{{ t('clean') }}</p>
       <p v-else>
         {{ habit.days[day ?? ''] ? `${t('count')}: ${amountText(habit.days[day!]!.count, habit.unit)}` : t('nothing') }}
       </p>

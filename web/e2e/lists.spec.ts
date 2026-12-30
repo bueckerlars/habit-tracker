@@ -125,3 +125,32 @@ test('the filter works without a connection, also with a copy from an older vers
   await page.reload()
   await expect(cards(page)).toHaveCount(2)
 })
+
+test('closing the dialog while it saves keeps everything that was entered', async ({ page }) => {
+  await page.goto('/')
+  const dialog = page.getByRole('dialog')
+  const start = async (name: string, category: string) => {
+    await page.getByRole('button', { name: 'New habit' }).first().click()
+    await dialog.getByLabel('Name').fill(name)
+    await dialog.getByLabel('Category').fill(category)
+  }
+  await page.route('**/api/habits', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((resolve) => setTimeout(resolve, 1000))
+    await route.continue()
+  })
+  await start('Run', 'Sport')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await start('Read', 'Books')
+  await expect(page.getByText('Run', { exact: true })).toBeAttached() // behind the dialog
+  await expect(dialog.getByLabel('Name')).toHaveValue('Read')
+  expect(await api(page, 'GET', '/habits')).toMatchObject([{ name: 'Run', category: 'Sport' }])
+
+  // A field that is hidden now does not have to be filled in.
+  await dialog.getByLabel('Per tap').fill('')
+  await dialog.getByLabel('Schedule').click()
+  await page.getByRole('option', { name: 'Quit something' }).click()
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByRole('link', { name: /Read/ })).toBeVisible()
+})

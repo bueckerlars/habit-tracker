@@ -8,6 +8,8 @@ import { t } from '@/lib/i18n'
 import type { Place, Progress } from '@/lib/types'
 import { categoriesOf, timesOfDay, timeText } from './format'
 
+/** Habits to `quit` have their own part of the Today page, whatever the time of day. */
+defineProps<{ quit?: boolean }>()
 const place = defineModel<Place>({ required: true })
 const known = ref<string[]>([])
 
@@ -22,8 +24,8 @@ onMounted(async () => {
 
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-2">
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 sm:gap-3">
-      <div class="grid grid-cols-[minmax(0,1fr)] gap-2">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-3" :class="!quit && 'sm:grid-cols-2'">
+      <div v-if="!quit" class="grid grid-cols-[minmax(0,1fr)] gap-2">
         <Label for="time-of-day">{{ t('timeOfDay') }}</Label>
         <!-- An item of the list cannot have an empty value. -->
         <Select

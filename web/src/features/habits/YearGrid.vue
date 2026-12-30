@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { today } from '@/lib/clock'
 import { amountText, formatDay, t, weekdayName } from '@/lib/i18n'
 import type { DayRange, Days } from '@/lib/types'
+import { cleanOn, pausedOn } from './format'
 
 const props = defineProps<{
   days: Days
@@ -32,10 +33,8 @@ const LEFT = 30
 const TOP = 18
 const opacity = [0, 0.3, 0.52, 0.76, 1]
 
-const isPaused = (day: string) => props.breaks.some((b) => b.from <= day && day <= b.until)
-
-const isClean = (day: string) =>
-  !!props.since && day >= props.since && day < today.value && !props.days[day] && !isPaused(day)
+const isPaused = (day: string) => pausedOn(props.breaks, day)
+const isClean = (day: string) => cleanOn(props, day, today.value)
 const status = (day: string) => {
   const count = props.days[day]?.count
   if (count) return props.since ? t('relapse') : amountText(count, props.unit) + (props.unit ? '' : '×')

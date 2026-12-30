@@ -56,9 +56,11 @@ function fill(h?: Template, description = '') {
     target: h?.rule.target ?? 1,
   }
 }
+let opening = 0 // so that a late answer does not close the dialog after it was opened again
 watch(
   open,
   () => {
+    opening++
     fill(props.habit ?? props.template, props.habit?.description)
     reminder.value = props.habit?.reminder ?? ''
     place.value = placeOf(props.habit)
@@ -67,26 +69,33 @@ watch(
 )
 
 const [busy, save] = useBusy(async () => {
-  const body = { ...form.value, rule: quit.value ? { ...rule.value, target: 1 } : rule.value }
+  // All of it now, because closing the dialog resets the form while the requests still run.
+  const current = opening
+  const wanted = { reminder: quit.value ? '' : reminder.value, place: { ...place.value } }
+  // Fields that are hidden may have been left empty.
+  const body = {
+    ...form.value,
+    step: form.value.step || 1,
+    rule: { ...rule.value, times: rule.value.times || 0, target: quit.value ? 1 : rule.value.target },
+  }
   let habit = props.habit
   if (habit) await api('PUT', `/habits/${habit.id}`, body)
   else habit = await api<Habit>('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
   try {
-    if (!quit.value && reminder.value !== habit.reminder)
-      await api('PUT', `/habits/${habit.id}/reminder`, { time: reminder.value })
+    if (wanted.reminder !== habit.reminder) await api('PUT', `/habits/${habit.id}/reminder`, { time: wanted.reminder })
   } catch (error) {
     console.error(error)
     toast.error(t('reminderNotSaved', habit.name))
   }
   try {
-    const { time_of_day, category } = place.value
+    const { time_of_day, category } = wanted.place
     if (time_of_day !== habit.time_of_day || category !== habit.category)
-      await api('PUT', `/habits/${habit.id}/place`, place.value)
+      await api('PUT', `/habits/${habit.id}/place`, wanted.place)
   } catch (error) {
     console.error(error)
     toast.error(t('placeNotSaved', habit.name))
   }
-  open.value = false // also without those two, because saving again would create a second habit
+  if (current === opening) open.value = false // also without those two, because saving again would create a second habit
   emit('saved')
 })
 </script>
@@ -205,7 +214,7 @@ const [busy, save] = useBusy(async () => {
           </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>
-        <PlaceFields v-if="!habit || habit.joined" v-model="place" />
+        <PlaceFields v-if="!habit || habit.joined" v-model="place" :quit="quit" />
         <ReminderField v-if="!quit && (!habit || habit.joined)" v-model="reminder" />
         <DialogFooter>
           <Button type="submit" :disabled="busy || (rule.kind === 'weekdays' && !rule.weekdays)">{{

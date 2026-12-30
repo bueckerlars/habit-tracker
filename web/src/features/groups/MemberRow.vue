@@ -58,7 +58,7 @@ const desktop = useMediaQuery('(min-width: 768px)')
             >({{ t('you') }})</span
           >
         </span>
-        <span class="flex items-center gap-1 text-xs"
+        <span v-if="!quit || !entry.habit.days[today]" class="flex items-center gap-1 text-xs"
           ><Flame class="size-3.5" />
           {{ quit ? t('cleanDays', entry.habit.current) : streakText(entry.habit.rule, entry.habit.current) }}</span
         >

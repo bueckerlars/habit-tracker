@@ -1,5 +1,5 @@
 import { amountText, locale, t, weekdayName } from '@/lib/i18n'
-import type { Break, Habit, Place, Rule } from '@/lib/types'
+import type { Break, DayRange, Habit, Place, Progress, Rule } from '@/lib/types'
 
 export function scheduleText(rule: Rule) {
   if (rule.kind === 'daily') return t('daily')
@@ -49,3 +49,9 @@ export function categoriesOf(habits: Habit[]) {
     if (category && !found.has(categoryKey(category))) found.set(categoryKey(category), category)
   return [...found.values()].sort((a, b) => a.localeCompare(b, locale.value))
 }
+
+export const pausedOn = (breaks: DayRange[], day: string) => breaks.some((b) => b.from <= day && day <= b.until)
+
+/** Whether a habit to quit had a day without a relapse. Today is not over yet. */
+export const cleanOn = (h: Pick<Progress, 'since' | 'days' | 'breaks'>, day: string, today: string) =>
+  !!h.since && day >= h.since && day < today && !h.days[day] && !pausedOn(h.breaks, day)

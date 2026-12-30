@@ -40,7 +40,7 @@ const [busy, save] = useBusy(async () => {
         <DialogHeader>
           <DialogTitle class="wrap-break-word">{{ habit.emoji }} {{ habit.name }}</DialogTitle>
         </DialogHeader>
-        <PlaceFields v-model="place" />
+        <PlaceFields v-model="place" :quit="habit.rule.kind === 'quit'" />
         <DialogFooter
           ><Button type="submit" :disabled="busy">{{ t('save') }}</Button></DialogFooter
         >

@@ -22,7 +22,7 @@ const quit = computed(() => props.habit.rule.kind === 'quit')
 const done = computed(() => count.value >= target.value)
 const counted = computed(() => isCounted(props.habit))
 // Phones have no room for it next to the name. It must not depend on the count, or the button would move between taps.
-const long = computed(() => !!props.habit.unit || target.value >= 100)
+const long = computed(() => quit.value || !!props.habit.unit || target.value >= 100)
 
 // Taps show at once and are sent in order. While newer taps are waiting, answers
 // are only remembered, so that a failure falls back to what the server really has.

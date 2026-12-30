@@ -46,7 +46,7 @@ export const de: Messages = {
   welcomeProfileText:
     'Füge ein Bild und ein paar Worte über dich hinzu. Mitglieder deiner Gruppen und Admins können beides sehen.',
   welcomeHabits: 'Deine ersten Gewohnheiten',
-  welcomeHabitsText: 'Nimm eine Vorlage oder erstelle eine eigene. Du kannst später alles ändern.',
+  welcomeHabitsText: 'Nimm eine Vorlage oder erstelle eine eigene. Du kannst sie später bearbeiten.',
   addedHabits: 'Hinzugefügt',
   ownHabit: 'Eigene erstellen',
   welcomeGroup: 'Gemeinsam mit anderen',
@@ -73,7 +73,7 @@ export const de: Messages = {
   category: 'Kategorie',
   filterCategory: 'Nach Kategorie filtern',
   place: 'Zeit und Kategorie',
-  placeHint: 'Danach ordnest du deine Seite „Heute“. Nur du siehst beides.',
+  placeHint: 'Für deine Seite „Heute“. Nur du siehst das.',
   placeNotSaved: (name: string) =>
     `„${name}“ ist gespeichert, aber Tageszeit und Kategorie nicht. Bitte stelle sie noch einmal ein.`,
   quitting: 'Aufhören',
