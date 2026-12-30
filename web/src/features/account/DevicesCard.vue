@@ -68,14 +68,10 @@ const lastUsed = (d: Device) =>
           /></Button>
         </li>
       </ul>
-      <Button
-        v-if="devices.some((d) => !d.current)"
-        variant="outline"
-        class="justify-self-start"
-        :disabled="busy"
-        @click="ask()"
-        >{{ t('logoutOthers') }}</Button
-      >
+      <!-- Always there, because sessions that are not listed can exist. -->
+      <Button variant="outline" class="justify-self-start" :disabled="busy" @click="ask()">{{
+        t('logoutOthers')
+      }}</Button>
     </CardContent>
   </Card>
   <ConfirmDialog

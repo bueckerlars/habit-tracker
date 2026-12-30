@@ -101,7 +101,6 @@ test('devices are listed and can be logged out', async ({ page, browser, baseURL
   await page.getByRole('button', { name: 'Log out all others' }).click()
   await confirm.click()
   await expect(devices).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Log out all others' })).toBeHidden()
   await navigate(script, 'Groups')
   await expect(script.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   await navigate(page, 'Groups')
