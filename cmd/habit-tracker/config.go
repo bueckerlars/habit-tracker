@@ -20,6 +20,8 @@ const envPrefix = "HABIT_TRACKER_"
 type config struct {
 	listenAddr   string
 	databasePath string
+	backupPath   string // empty for no backups
+	backupKeep   int
 	logLevel     slog.Level
 	logFormat    string
 	updateCheck  bool
@@ -36,6 +38,13 @@ func loadConfig(getenv func(string) string) (c config, err error) {
 
 	c.listenAddr = get("LISTEN_ADDR", ":8080")
 	c.databasePath = get("DATABASE_PATH", "habits.db")
+
+	c.backupPath = get("BACKUP_PATH", "")
+	backupKeep, parseErr := strconv.Atoi(get("BACKUP_KEEP", "7"))
+	if parseErr != nil || backupKeep < 1 {
+		invalid("BACKUP_KEEP", "a whole number of at least 1")
+	}
+	c.backupKeep = backupKeep
 
 	if c.logLevel.UnmarshalText([]byte(get("LOG_LEVEL", "info"))) != nil {
 		invalid("LOG_LEVEL", "debug, info, warn or error")

@@ -174,6 +174,14 @@ type Releases interface {
 	Latest(ctx context.Context) (version string, err error) // such as v1.2.3
 }
 
+// Backups are copies of the whole database, named by their time to the minute.
+type Backups interface {
+	Times() ([]time.Time, error) // in any order
+	// Add leaves nothing behind if it fails or ctx ends.
+	Add(ctx context.Context, at time.Time) error
+	Remove(at time.Time) error
+}
+
 // PasskeyVerifier runs the passkey protocol for the website at an origin. Both
 // methods return options for the browser and a function that checks its answer,
 // which fails with domain.ErrPasskey if the answer is not genuine.

@@ -19,7 +19,7 @@ func load(env map[string]string) (config, error) {
 
 func TestConfigDefaults(t *testing.T) {
 	want := config{
-		listenAddr: ":8080", databasePath: "habits.db", logLevel: slog.LevelInfo, logFormat: "text", updateCheck: true,
+		listenAddr: ":8080", databasePath: "habits.db", backupKeep: 7, logLevel: slog.LevelInfo, logFormat: "text", updateCheck: true,
 		http: httpapi.Config{SessionLifetime: 30 * 24 * time.Hour, SecureCookie: httpapi.SecureAuto},
 	}
 	if c, err := load(nil); err != nil || !reflect.DeepEqual(c, want) {
@@ -35,6 +35,8 @@ func TestConfigFromEnvironment(t *testing.T) {
 	c, err := load(map[string]string{
 		"HABIT_TRACKER_LISTEN_ADDR":           "127.0.0.1:9000",
 		"HABIT_TRACKER_DATABASE_PATH":         "/tmp/x.db",
+		"HABIT_TRACKER_BACKUP_PATH":           "/tmp/backups",
+		"HABIT_TRACKER_BACKUP_KEEP":           "3",
 		"HABIT_TRACKER_LOG_LEVEL":             "debug",
 		"HABIT_TRACKER_LOG_FORMAT":            "json",
 		"HABIT_TRACKER_UPDATE_CHECK":          "false",
@@ -43,7 +45,7 @@ func TestConfigFromEnvironment(t *testing.T) {
 		"HABIT_TRACKER_SESSION_COOKIE_SECURE": "always",
 	})
 	want := config{
-		listenAddr: "127.0.0.1:9000", databasePath: "/tmp/x.db", logLevel: slog.LevelDebug, logFormat: "json",
+		listenAddr: "127.0.0.1:9000", databasePath: "/tmp/x.db", backupPath: "/tmp/backups", backupKeep: 3, logLevel: slog.LevelDebug, logFormat: "json",
 		http: httpapi.Config{SessionLifetime: 24 * time.Hour, SecureCookie: httpapi.SecureAlways, TrustedProxies: []netip.Prefix{
 			netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("10.0.0.1/32"), netip.MustParsePrefix("::1/128"),
 		}},
@@ -55,6 +57,7 @@ func TestConfigFromEnvironment(t *testing.T) {
 
 func TestConfigReportsEveryInvalidValue(t *testing.T) {
 	env := map[string]string{
+		"HABIT_TRACKER_BACKUP_KEEP":           "0",
 		"HABIT_TRACKER_LOG_LEVEL":             "loud",
 		"HABIT_TRACKER_LOG_FORMAT":            "xml",
 		"HABIT_TRACKER_UPDATE_CHECK":          "sometimes",

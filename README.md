@@ -75,6 +75,8 @@ Everything works without configuration. To change something, set environment var
 | --- | --- | --- |
 | `HABIT_TRACKER_LISTEN_ADDR` | `:8080` | Address to listen on, as `host:port` |
 | `HABIT_TRACKER_DATABASE_PATH` | `habits.db`, in Docker `/data/habits.db` | SQLite database file |
+| `HABIT_TRACKER_BACKUP_PATH` | none | Folder for daily backups, such as `/data/backups`. Without it there are none. |
+| `HABIT_TRACKER_BACKUP_KEEP` | `7` | How many backups to keep, at least 1 |
 | `HABIT_TRACKER_TRUSTED_PROXIES` | none | IP addresses or networks of your reverse proxies, such as `172.16.0.0/12` |
 | `HABIT_TRACKER_UPDATE_CHECK` | `true` | Ask GitHub twice a day for a newer version and show it in the app |
 | `HABIT_TRACKER_SESSION_LIFETIME` | `720h` | How long a login stays valid |
@@ -88,7 +90,20 @@ The app refuses to start with an invalid value and names each one. Registration 
 
 **Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 
-**Backup:** stop the app, then copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
+**Backup:** set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. The newest 7 are kept. Other files in the folder are left alone.
+
+A backup on the same disk does not help when that disk fails. Mount a folder from another disk into the container, writable for user 1000, and use its path there, or copy the backups elsewhere regularly. They contain password hashes and the key that signs sessions, so keep them private.
+
+To back up by hand, stop the app and copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
+
+To restore a backup, stop the app, delete `habits.db-wal` and `habits.db-shm` if they exist, replace `habits.db` with the backup, and start the app again. This discards everything since the backup. With Compose:
+
+```sh
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq habit-tracker)" alpine sh -c \
+  'cd /data && rm -f habits.db-wal habits.db-shm && cp -p backups/habits-2026-12-30T0300Z.db habits.db'
+docker compose start
+```
 
 **Updates:** `docker compose pull && docker compose up -d`. The database is migrated at startup.
 
