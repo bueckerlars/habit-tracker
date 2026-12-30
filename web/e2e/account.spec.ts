@@ -83,6 +83,60 @@ test('a reset link sets a new password and its token is never sent in an address
   expect(addresses.filter((address) => address.split('#')[0]!.includes(token))).toEqual([])
 })
 
+test('a passkey logs in without username and password', async ({ page, baseURL }) => {
+  // browsers offer no passkeys for IP addresses
+  const url = baseURL!.replace('127.0.0.1', 'localhost')
+  const devtools = await page.context().newCDPSession(page)
+  await devtools.send('WebAuthn.enable')
+  const { authenticatorId } = await devtools.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true }, // prettier-ignore
+  })
+  await register(page, 'lars', `${url}/register`)
+
+  await navigate(page, 'Settings')
+  const add = async (name: string) => {
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a passkey' })
+    await dialog.getByLabel('Name').fill(name)
+    await dialog.getByLabel('Current password').fill(password)
+    await dialog.getByRole('button', { name: 'Add' }).click()
+  }
+  await add('My phone')
+  await expect(page.getByText('My phone')).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await add('Again')
+  await expect(page.getByText('This device already has a passkey for your account.')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await page.goto(`${url}/groups`)
+  const login = page.getByRole('button', { name: 'Log in with a passkey' })
+  await devtools.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false })
+  await login.click()
+  await expect(login).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await devtools.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true })
+  await login.click()
+  await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
+
+  await navigate(page, 'Settings')
+  await page.getByRole('button', { name: 'My phone: Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('My phone')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await login.click()
+  await expect(page.getByText('The passkey could not be verified.')).toBeVisible()
+})
+
+test('passkeys are not offered where browsers refuse them', async ({ page }) => {
+  await register(page, 'lars')
+  await navigate(page, 'Settings')
+  await expect(page.getByText('Passkeys need a current browser')).toBeVisible()
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Log in with a passkey' })).toBeHidden()
+})
+
 test('an admin deletes a user', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
   await api(page, 'PUT', '/admin/mode', { mode: 'open' })

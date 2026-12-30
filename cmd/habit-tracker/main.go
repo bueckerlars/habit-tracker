@@ -15,6 +15,7 @@ import (
 	"habit-tracker/internal/adapter/bcrypt"
 	"habit-tracker/internal/adapter/httpapi"
 	"habit-tracker/internal/adapter/sqlite"
+	"habit-tracker/internal/adapter/webauthn"
 	"habit-tracker/internal/app"
 	"habit-tracker/web"
 )
@@ -46,7 +47,7 @@ func run(ctx context.Context, c config) (err error) {
 	if err != nil {
 		return err
 	}
-	core, err := app.New(store, bcrypt.Hasher{}, time.Now)
+	core, err := app.New(store, bcrypt.Hasher{}, webauthn.Verifier{}, time.Now)
 	if err != nil {
 		return err
 	}

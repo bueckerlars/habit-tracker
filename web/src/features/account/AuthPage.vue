@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { KeyRound } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
+import { loginWithPasskey, passkeysSupported } from '@/lib/passkeys'
 import { session } from '@/lib/session'
 import type { User } from '@/lib/types'
 
@@ -37,8 +39,15 @@ const [busy, submit] = useBusy(async () => {
     token: link.value.get('token') ?? undefined,
   })
   if (session.registration === 'setup') session.registration = 'closed'
-  await router.push(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
+  await enter()
 })
+const [passkeyBusy, passkeyLogin] = useBusy(async () => {
+  const user = await loginWithPasskey()
+  if (!user) return
+  session.user = user
+  await enter()
+})
+const enter = () => router.push(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
 </script>
 
 <template>
@@ -81,7 +90,16 @@ const [busy, submit] = useBusy(async () => {
             />
             <p v-if="mode !== 'login'" class="text-xs text-muted-foreground">{{ t('passwordHint') }}</p>
           </div>
-          <Button type="submit" size="lg" :disabled="busy">{{ text.action }}</Button>
+          <Button type="submit" size="lg" :disabled="busy || passkeyBusy">{{ text.action }}</Button>
+          <Button
+            v-if="mode === 'login' && passkeysSupported"
+            type="button"
+            variant="outline"
+            size="lg"
+            :disabled="busy || passkeyBusy"
+            @click="passkeyLogin"
+            ><KeyRound /> {{ t('passkeyLogin') }}</Button
+          >
         </form>
         <p
           v-if="mode === 'login' && session.registration === 'open'"

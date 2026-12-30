@@ -40,6 +40,8 @@ var (
 	ErrUsernameTaken      = Error{KindConflict, "username_taken"}
 	ErrPasswordLength     = Error{KindInvalid, "password_length"}
 	ErrLastAdmin          = Error{KindConflict, "last_admin"}
+	ErrPasskey            = Error{KindInvalid, "passkey_failed"}
+	ErrTooManyPasskeys    = Error{KindConflict, "too_many_passkeys"}
 
 	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
 	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
