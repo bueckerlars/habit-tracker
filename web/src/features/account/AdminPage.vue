@@ -10,7 +10,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, loadSession } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
@@ -111,6 +117,7 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
           <span>#{{ i.id }} · {{ t('expires', new Date(i.expires_at * 1000).toLocaleDateString(locale)) }}</span>
           <Button
             variant="ghost"
+            class="-mr-2.5"
             @click="
               ask(t('revokeInvite'), t('revokeInviteText'), t('revoke'), () => change('DELETE', `/invites/${i.id}`))
             "
@@ -133,7 +140,9 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
           <Badge v-if="u.is_admin" variant="secondary">Admin</Badge>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button variant="ghost" size="icon" :aria-label="`${u.username}: ${t('more')}`"><MoreVertical /></Button>
+              <Button variant="ghost" size="icon" class="-mr-2" :aria-label="`${u.username}: ${t('more')}`"
+                ><MoreVertical
+              /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-60">
               <DropdownMenuItem @select="reset(u)"><KeyRound /> {{ t('resetLink') }}</DropdownMenuItem>
@@ -149,6 +158,7 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
               <DropdownMenuItem v-else @select="changeUser(u, 'PUT', '/admin', { admin: true })"
                 ><ShieldCheck /> {{ t('makeAdmin') }}</DropdownMenuItem
               >
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 @select="

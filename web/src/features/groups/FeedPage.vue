@@ -24,7 +24,7 @@ onMounted(load)
 
 <template>
   <PageHeader :title="t('feed')" :subtitle="t('feedText')" />
-  <div class="grid max-w-xl grid-cols-[minmax(0,1fr)] gap-6">
+  <div class="grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-6">
     <NewsList />
     <EmptyState v-if="items && !items.length" :title="t('noFeed')" :text="t('noFeedText')" />
     <template v-for="(item, i) in items" :key="item.photo_id">

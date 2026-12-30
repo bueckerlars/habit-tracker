@@ -12,6 +12,7 @@ test('track together, share a habit and leave with the history', async ({ page, 
   await page.getByLabel('Name').fill('Meditate')
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible()
+  await page.getByRole('button', { name: 'Invite' }).click()
   const link = await page.getByRole('textbox', { name: 'Copy' }).inputValue()
 
   // A new user keeps the join link through registration.
@@ -24,7 +25,7 @@ test('track together, share a habit and leave with the history', async ({ page, 
   await expect(anna.getByRole('heading', { name: 'Join “Morning crew”?' })).toBeVisible()
   await anna.getByRole('button', { name: 'Join' }).click()
   await expect(anna.getByRole('heading', { name: 'Morning crew' })).toBeVisible()
-  await expect(anna.getByText('Join link')).toHaveCount(0)
+  await expect(anna.getByRole('button', { name: 'Invite' })).toHaveCount(0)
 
   await anna.getByRole('button', { name: 'Join' }).click()
   await expect(anna.getByRole('link', { name: /anna \(you\)/ })).toBeVisible()
@@ -58,6 +59,7 @@ test('a renewed join link replaces the old one', async ({ page }) => {
   await register(page, 'lars')
   const { id } = await api(page, 'POST', '/groups', { name: 'Runners' })
   await page.goto(`/groups/${id}`)
+  await page.getByRole('button', { name: 'Invite' }).click()
   const link = page.getByRole('textbox', { name: 'Copy' })
   const old = await link.inputValue()
   await page.getByRole('button', { name: 'New link' }).click()

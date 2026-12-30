@@ -4,33 +4,56 @@ import { ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import type { Habit, Progress } from '@/lib/types'
 import HabitDialog from './HabitDialog.vue'
 import ShareDialog from './ShareDialog.vue'
 
-const props = defineProps<{ habit: Habit | Progress; canMoveUp?: boolean; canMoveDown?: boolean }>()
-const emit = defineEmits<{ changed: []; removed: []; move: [offset: number] }>()
+const props = defineProps<{
+  habit: Habit | Progress
+  canMoveUp?: boolean
+  canMoveDown?: boolean
+  /** A prop, because an emit is lost once the menu is gone, for example when archiving is undone. Works with @changed. */
+  onChanged: () => unknown
+}>()
+const emit = defineEmits<{ removed: []; move: [offset: number] }>()
 
 const editing = ref(false)
 const sharing = ref(false)
 const deleting = ref(false)
 const leaving = ref(false)
 
-async function run(method: string, action: string, event: 'changed' | 'removed') {
-  await api(method, `/habits/${props.habit.id}${action}`)
-  if (action === '/archive') toast.success(t('archivedToast'))
-  if (event === 'changed') emit('changed')
-  else emit('removed')
+async function remove(action: string) {
+  await api('DELETE', `/habits/${props.habit.id}${action}`)
+  emit('removed')
+}
+async function archive() {
+  const path = `/habits/${props.habit.id}`
+  await api('POST', `${path}/archive`)
+  toast.success(t('archivedToast'), { action: { label: t('undo'), onClick: () => restore(path) } })
+  props.onChanged()
+}
+async function restore(path = `/habits/${props.habit.id}`) {
+  await api('POST', `${path}/restore`)
+  toast.success(t('restoredToast'))
+  props.onChanged()
 }
 </script>
 
 <template>
   <DropdownMenu v-if="habit.can_edit || habit.joined">
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="icon" :aria-label="`${habit.name}: ${t('more')}`"><MoreVertical /></Button>
+      <Button variant="ghost" size="icon" class="-mr-2" :aria-label="`${habit.name}: ${t('more')}`"
+        ><MoreVertical
+      /></Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-52">
       <template v-if="!habit.archived">
@@ -38,18 +61,17 @@ async function run(method: string, action: string, event: 'changed' | 'removed')
         <DropdownMenuItem v-if="!habit.group_id && 'shares' in habit" @select="sharing = true"
           ><Share2 /> {{ t('share') }}</DropdownMenuItem
         >
+        <DropdownMenuSeparator v-if="habit.can_edit && (canMoveUp || canMoveDown)" />
         <DropdownMenuItem v-if="canMoveUp" @select="emit('move', -1)"><ArrowUp /> {{ t('moveUp') }}</DropdownMenuItem>
         <DropdownMenuItem v-if="canMoveDown" @select="emit('move', 1)"
           ><ArrowDown /> {{ t('moveDown') }}</DropdownMenuItem
         >
-        <DropdownMenuItem v-if="habit.can_edit" @select="run('POST', '/archive', 'changed')"
-          ><Archive /> {{ t('doArchive') }}</DropdownMenuItem
-        >
+        <DropdownMenuSeparator v-if="habit.can_edit || canMoveUp || canMoveDown" />
+        <DropdownMenuItem v-if="habit.can_edit" @select="archive"><Archive /> {{ t('doArchive') }}</DropdownMenuItem>
       </template>
       <template v-else-if="habit.can_edit">
-        <DropdownMenuItem @select="run('POST', '/restore', 'changed')"
-          ><ArchiveRestore /> {{ t('restore') }}</DropdownMenuItem
-        >
+        <DropdownMenuItem @select="restore()"><ArchiveRestore /> {{ t('restore') }}</DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" @select="deleting = true"
           ><Trash2 /> {{ t('delete') }}</DropdownMenuItem
         >
@@ -59,20 +81,20 @@ async function run(method: string, action: string, event: 'changed' | 'removed')
       >
     </DropdownMenuContent>
   </DropdownMenu>
-  <HabitDialog v-model:open="editing" :habit="habit" @saved="emit('changed')" />
-  <ShareDialog v-if="'shares' in habit" v-model:open="sharing" :habit="habit" @saved="emit('changed')" />
+  <HabitDialog v-model:open="editing" :habit="habit" @saved="onChanged" />
+  <ShareDialog v-if="'shares' in habit" v-model:open="sharing" :habit="habit" @saved="onChanged" />
   <ConfirmDialog
     v-model:open="deleting"
     :title="t('deleteHabit')"
     :action="t('delete')"
     :text="habit.group_id ? t('deleteGroupHabitText') : t('deleteHabitText')"
-    @confirm="run('DELETE', '', 'removed')"
+    @confirm="remove('')"
   />
   <ConfirmDialog
     v-model:open="leaving"
     :title="t('leaveHabit')"
     :text="t('leaveHabitText')"
     :action="t('leaveHabit')"
-    @confirm="run('DELETE', '/membership', 'removed')"
+    @confirm="remove('/membership')"
   />
 </template>

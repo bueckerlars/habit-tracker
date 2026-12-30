@@ -69,7 +69,12 @@ async function remove() {
       <div v-for="p in passkeys" :key="p.id" class="flex min-h-9 items-center gap-2">
         <span class="min-w-0 flex-1 truncate">{{ p.name }}</span>
         <span class="text-muted-foreground">{{ new Date(p.created_at * 1000).toLocaleDateString(locale) }}</span>
-        <Button variant="ghost" size="icon" :aria-label="`${p.name}: ${t('delete')}`" @click="askToDelete(p)"
+        <Button
+          variant="ghost"
+          size="icon"
+          class="-mr-2"
+          :aria-label="`${p.name}: ${t('delete')}`"
+          @click="askToDelete(p)"
           ><Trash2
         /></Button>
       </div>

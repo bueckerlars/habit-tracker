@@ -14,8 +14,14 @@ import PhotoButton from './PhotoButton.vue'
 import YearGrid from './YearGrid.vue'
 import { scheduleText, streakText } from './format'
 
-defineProps<{ habit: Progress; canMoveUp?: boolean; canMoveDown?: boolean }>()
-defineEmits<{ updated: [habit: Progress]; reload: []; move: [offset: number] }>()
+defineProps<{
+  habit: Progress
+  canMoveUp?: boolean
+  canMoveDown?: boolean
+  /** A prop, because an emit is lost once the card is gone, for example when archiving is undone. Works with @reload. */
+  onReload: () => unknown
+}>()
+defineEmits<{ updated: [habit: Progress]; move: [offset: number] }>()
 const day = ref<string>()
 </script>
 
@@ -58,8 +64,8 @@ const day = ref<string>()
           :habit="habit"
           :can-move-up="canMoveUp"
           :can-move-down="canMoveDown"
-          @changed="$emit('reload')"
-          @removed="$emit('reload')"
+          @changed="onReload"
+          @removed="onReload"
           @move="$emit('move', $event)"
         />
       </div>
@@ -82,7 +88,7 @@ const day = ref<string>()
           v-else
           :path="`/habits/${habit.id}/entries/${session.user!.id}/${today}`"
           class="justify-self-start"
-          @changed="$emit('reload')"
+          @changed="onReload"
           ><Camera /> {{ t('addPhoto') }}</PhotoButton
         >
       </template>

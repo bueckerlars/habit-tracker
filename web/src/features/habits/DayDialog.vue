@@ -3,14 +3,7 @@ import { Minus, Plus } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, ApiError } from '@/lib/api'
@@ -60,7 +53,7 @@ async function save(discard: boolean) {
         <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
         <DialogDescription>{{ t('editDay') }}</DialogDescription>
       </DialogHeader>
-      <form id="day-form" class="grid gap-4" @submit.prevent="save(false)">
+      <form class="grid gap-4" @submit.prevent="save(false)">
         <div class="grid gap-2">
           <Label for="day">{{ t('date') }}</Label>
           <Input
@@ -104,20 +97,19 @@ async function save(discard: boolean) {
               @click="count++"
               ><Plus
             /></Button>
+            <Button type="submit" :disabled="!full">{{ t('save') }}</Button>
           </div>
         </div>
       </form>
       <EntryDetails
         v-if="day && full?.days[day]"
+        class="border-t pt-4"
         :habit-id="habit.id"
         :user-id="session.user!.id"
         :day="day"
         :archived="habit.archived"
         @changed="refresh"
       />
-      <DialogFooter
-        ><Button type="submit" form="day-form" :disabled="!full">{{ t('save') }}</Button></DialogFooter
-      >
       <ConfirmDialog
         v-model:open="confirming"
         :title="t('deleteEntry')"

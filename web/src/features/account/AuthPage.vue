@@ -47,7 +47,8 @@ const [passkeyBusy, passkeyLogin] = useBusy(async () => {
   session.user = user
   await enter()
 })
-const enter = () => router.push(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
+const enter = () =>
+  router.replace(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
 </script>
 
 <template>

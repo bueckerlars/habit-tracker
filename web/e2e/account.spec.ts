@@ -1,4 +1,4 @@
-import { api, expect, navigate, password, register, secondPage, test } from './fixtures'
+import { api, expect, navigate, password, register, secondPage, test, userMenu } from './fixtures'
 
 test('the first account becomes admin and closes registration', async ({ page, browser, baseURL }) => {
   await page.goto('/groups')
@@ -23,7 +23,9 @@ test('an invite link works exactly once', async ({ page, browser, baseURL }) => 
 
   const anna = await secondPage(browser, baseURL)
   await register(anna, 'anna', link)
-  await expect(anna.getByRole('link', { name: 'Admin' })).toHaveCount(0)
+  await anna.getByRole('button', { name: 'anna: User menu' }).click()
+  await expect(anna.getByRole('menuitem', { name: 'Settings' })).toBeVisible()
+  await expect(anna.getByRole('menuitem', { name: 'Admin' })).toHaveCount(0)
 
   const late = await secondPage(browser, baseURL)
   await late.goto(link)
@@ -55,9 +57,10 @@ test('login returns to the requested page and changing the password signs out ot
   await phone.getByRole('button', { name: 'Log in' }).click()
   await expect(phone.getByRole('heading', { name: 'Settings' })).toBeVisible()
 
+  await phone.getByRole('button', { name: 'Change password' }).click()
   await phone.getByLabel('Current password').fill(password)
   await phone.getByLabel('New password').fill('password2')
-  await phone.getByRole('button', { name: 'Change password' }).click()
+  await phone.getByRole('button', { name: 'Save' }).click()
   await expect(phone.getByText('Password changed.')).toBeVisible()
 
   await navigate(page, 'Groups')
@@ -114,7 +117,7 @@ test('a passkey logs in without username and password', async ({ page, baseURL }
   await expect(page.getByText('This device already has a passkey for your account.')).toBeVisible()
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await userMenu(page, 'Log out')
   await page.goto(`${url}/groups`)
   const login = page.getByRole('button', { name: 'Log in with a passkey' })
   await devtools.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false })
@@ -129,7 +132,7 @@ test('a passkey logs in without username and password', async ({ page, baseURL }
   await page.getByRole('button', { name: 'My phone: Delete' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('My phone')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await userMenu(page, 'Log out')
   await login.click()
   await expect(page.getByText('The passkey could not be verified.')).toBeVisible()
 })
@@ -138,7 +141,7 @@ test('passkeys are not offered where browsers refuse them', async ({ page }) => 
   await register(page, 'lars')
   await navigate(page, 'Settings')
   await expect(page.getByText('Passkeys need a current browser')).toBeVisible()
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await userMenu(page, 'Log out')
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Log in with a passkey' })).toBeHidden()
 })
@@ -192,9 +195,27 @@ test('no page is wider than the screen', async ({ page }) => {
   }
 })
 
-test('the user menu opens the settings and logs out', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'phones have the settings in the bottom bar')
+test('the user menu switches the theme and goes back to following the device', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await register(page, 'lars')
+  await page.getByRole('button', { name: 'lars: User menu' }).click()
+  const toggle = page.getByRole('menuitemcheckbox', { name: 'Dark mode' })
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await page.getByRole('button', { name: 'lars: User menu' }).click()
+  await toggle.click()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveClass(/dark/)
+})
+
+test('the user menu opens the settings and logs out', async ({ page }) => {
+  await register(page, 'lars')
+  const box = (await page.getByRole('button', { name: 'lars: User menu' }).boundingBox())!
+  expect(box.y + box.height, 'at the bottom of the screen').toBeGreaterThan(page.viewportSize()!.height - 20)
   await page.getByRole('button', { name: 'lars: User menu' }).click()
   await page.getByRole('menuitem', { name: 'Settings' }).click()
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
