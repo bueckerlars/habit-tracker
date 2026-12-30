@@ -55,6 +55,10 @@ export async function download(path: string, name: string) {
   const blob = await response.blob().catch(() => {
     throw new ApiError('offline')
   })
+  saveFile(blob, name)
+}
+
+export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   Object.assign(document.createElement('a'), { href: url, download: name }).click()
   setTimeout(() => URL.revokeObjectURL(url), 60_000) // some browsers start reading late

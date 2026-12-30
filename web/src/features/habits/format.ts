@@ -1,5 +1,5 @@
 import { amountText, locale, t, weekdayName } from '@/lib/i18n'
-import type { Break, DayRange, Habit, Place, Progress, Rule } from '@/lib/types'
+import type { Break, DayRange, Days, Habit, Place, Progress, Rule, Share, Statistics } from '@/lib/types'
 
 export function scheduleText(rule: Rule) {
   if (rule.kind === 'daily') return t('daily')
@@ -55,3 +55,10 @@ export const pausedOn = (breaks: DayRange[], day: string) => breaks.some((b) => 
 /** Whether a habit to quit had a day without a relapse. Today is not over yet. */
 export const cleanOn = (h: Pick<Progress, 'since' | 'days' | 'breaks'>, day: string, today: string) =>
   !!h.since && day >= h.since && day < today && !h.days[day] && !pausedOn(h.breaks, day)
+
+const level = ({ done, of }: Share) => (done === of ? 4 : Math.ceil((3 * done) / of))
+
+/** The days over all habits, as YearGrid needs them. */
+export const shareDays = (days: Statistics['days']): Days =>
+  Object.fromEntries(Object.entries(days).map(([day, s]) => [day, { count: s.done, level: level(s) }]))
+export const shareText = (share?: Share) => (share ? t('doneOf', share.done, share.of) : t('nothing'))

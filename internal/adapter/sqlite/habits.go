@@ -143,12 +143,20 @@ func (t tx) CountHabits(userID int64) (int, error) {
 }
 
 func (t tx) Entries(habitID, userID int64) (map[string]int, error) {
+	return t.EntriesBetween(habitID, userID, "", "9999-12-31")
+}
+
+func (t tx) FirstEntry(habitID, userID int64) (string, error) {
+	return get(t, column[string], `SELECT coalesce(min(day), '') FROM entries WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+}
+
+func (t tx) EntriesBetween(habitID, userID int64, from, until string) (map[string]int, error) {
 	type entry struct {
 		day   string
 		count int
 	}
 	rows, err := list(t, func(e *entry) []any { return []any{&e.day, &e.count} },
-		`SELECT day, count FROM entries WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+		`SELECT day, count FROM entries WHERE habit_id = ? AND user_id = ? AND day BETWEEN ? AND ?`, habitID, userID, from, until)
 	entries := make(map[string]int, len(rows))
 	for _, e := range rows {
 		entries[e.day] = e.count

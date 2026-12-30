@@ -78,6 +78,17 @@ Agreed on 2026-12-30, before the first line of code.
 
 Current streak, longest streak, total completed days, completion rate over the last 30 days. For weekly habits the rate is the share of the weekly goal that was reached; days or weeks still running only count once done.
 
+### Statistics
+
+Everything is computed from the entries, so it covers the time before 0.8 too. Only the person sees it.
+
+- **Grid over all habits:** the shade is the share done of what counted that day. What was done always counts. A weekly habit expects no certain day, a break nothing. Today the open ones count as well, so the day fills up.
+- **By weekday:** the share done per weekday in the last 12 months, for all habits and for each one, once there are 4 weeks of data. For a weekly habit it is how its done days are spread, for a habit to quit how the relapses are.
+- Habits to quit are not part of sums over all habits, because days on which nothing happened would fill everything.
+- **Milestones:** 7, 30, 100, 365 days and every further 365; for weekly habits 4, 12, 26, 52 weeks and every further 52. The habit page lists the day each was first reached. Checking off on the Today page says so once a day and device, again after a streak was lost and rebuilt. Several at once share one message. For a habit to quit the message comes when the Today page is opened on that day.
+- **Year in review:** days with something done, how often a target was reached, the longest streak within the year, the most regular habit (at least 30 expected days and half of them done), the weekday and month with the most done, and the clean days of habits to quit. What does not stand out is left out.
+- **Image to share:** drawn in the browser and shown before it leaves the device. Names of habits are only on it if switched on.
+
 ## Groups
 
 - Habits are private by default.
@@ -121,7 +132,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 
 - English and German, defaulting to the browser language.
 - Light, dark and system theme. Language and theme are remembered per device.
-- **Navigation** is the same everywhere: Today, Feed, Groups and Notifications, plus the user menu with the settings, a switch for the dark theme and logging out. The archive is on the Today page.
+- **Navigation** is the same everywhere: Today, Statistics, Feed, Groups and Notifications, plus the user menu with the settings, a switch for the dark theme and logging out. The archive is on the Today page.
 - **Mobile:** bottom navigation, large check buttons and finger-sized controls, dialogs come up from the bottom, grids scroll sideways starting at today.
 - **Settings** are a list of sections with the open one next to it, or on its own on small screens. Registration and users are a group there that only admins see.
 - **Desktop:** sidebar with the running version, habit cards with the full year visible.

@@ -81,6 +81,11 @@ type breakJSON struct {
 	rangeJSON
 }
 
+type milestoneJSON struct {
+	Count int    `json:"count"`
+	Day   string `json:"day"` // on which a streak was that long for the first time
+}
+
 type progressJSON struct {
 	habitJSON
 	Current   int                `json:"current"`
@@ -96,8 +101,57 @@ type progressJSON struct {
 	FirstDay  string             `json:"first_day"`
 	Since     string             `json:"since,omitempty"` // first day that can be clean, only for a habit to quit
 	Shares    []int64            `json:"shares"`
-	Photo     string             `json:"photo"`           // of today's entry, address or empty
-	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
+	Photo     string             `json:"photo"`              // of today's entry, address or empty
+	Notes     map[string]string  `json:"notes,omitempty"`    // text per day, only for their author and with the full history
+	Weekdays  []shareJSON        `json:"weekdays,omitempty"` // Monday first, like the notes; only with at least 4 weeks
+
+	Milestones     []milestoneJSON `json:"milestones"` // in the unit of the streaks
+	NextMilestone  int             `json:"next_milestone"`
+	MilestoneToday int             `json:"milestone_today"` // reached by the current streak today, or 0
+}
+
+type shareJSON struct {
+	Done int `json:"done"` // relapses of a habit to quit
+	Of   int `json:"of"`
+}
+
+// statsJSON covers all habits except those to quit.
+type statsJSON struct {
+	Days     map[string]shareJSON `json:"days"`               // without those on which nothing counted
+	Weekdays []shareJSON          `json:"weekdays,omitempty"` // Monday first, only for the rolling year and with at least 4 weeks
+	FirstDay string               `json:"first_day"`          // empty without habits
+}
+
+// reviewJSON looks back on one calendar year.
+type reviewJSON struct {
+	FirstYear   int                  `json:"first_year"` // with anything to look back on
+	ActiveDays  int                  `json:"active_days"`
+	Done        int                  `json:"done"`
+	Streak      *reviewStreakJSON    `json:"streak"`
+	Regular     *reviewRateJSON      `json:"regular"`
+	BestWeekday int                  `json:"best_weekday"` // 0 = Monday, -1 = none
+	BestMonth   int                  `json:"best_month"`   // 0 = January, -1 = none
+	Clean       []reviewCleanJSON    `json:"clean"`        // habits to quit
+	Days        map[string]shareJSON `json:"days"`
+}
+
+type reviewStreakJSON struct {
+	Name   string `json:"name"`
+	Emoji  string `json:"emoji"`
+	Length int    `json:"length"`
+	Weekly bool   `json:"weekly"` // counted in weeks
+}
+
+type reviewRateJSON struct {
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Rate  int    `json:"rate"` // percent
+}
+
+type reviewCleanJSON struct {
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Days  int    `json:"days"`
 }
 
 type groupJSON struct {
@@ -250,6 +304,23 @@ func toRange(p streak.Pause) rangeJSON {
 
 func toBreak(b domain.Break) breakJSON { return breakJSON{b.ID, b.HabitID, toRange(b.Pause)} }
 
+func toReview(r app.Review) reviewJSON {
+	out := reviewJSON{
+		FirstYear: r.FirstYear, ActiveDays: r.ActiveDays, Done: r.Done,
+		BestWeekday: r.BestWeekday, BestMonth: r.BestMonth, Days: toDayShares(r.Days),
+		Clean: mapAll(r.Clean, func(c app.ReviewClean) reviewCleanJSON {
+			return reviewCleanJSON{c.Habit.Name, c.Habit.Emoji, c.Days}
+		}),
+	}
+	if s := r.Streak; s != nil {
+		out.Streak = &reviewStreakJSON{s.Habit.Name, s.Habit.Emoji, s.Length, s.Weekly}
+	}
+	if b := r.Regular; b != nil {
+		out.Regular = &reviewRateJSON{b.Habit.Name, b.Habit.Emoji, b.Rate}
+	}
+	return out
+}
+
 func toProgress(p app.Progress) progressJSON {
 	days := make(map[string]dayJSON, len(p.Days))
 	for d, v := range p.Days {
@@ -262,8 +333,23 @@ func toProgress(p app.Progress) progressJSON {
 		Days: days, FirstDay: p.FirstDay, Since: p.Since,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
-		Notes:  p.Notes,
+		Notes:  p.Notes, Weekdays: toShares(p.Weekdays),
+
+		Milestones:    mapAll(p.Milestones, func(m streak.Milestone) milestoneJSON { return milestoneJSON(m) }),
+		NextMilestone: p.NextMilestone, MilestoneToday: p.MilestoneToday,
 	}
+}
+
+func toShares(s []streak.Share) []shareJSON {
+	return mapAll(s, func(v streak.Share) shareJSON { return shareJSON(v) })
+}
+
+func toDayShares(s map[string]streak.Share) map[string]shareJSON {
+	days := make(map[string]shareJSON, len(s))
+	for d, v := range s {
+		days[d] = shareJSON(v)
+	}
+	return days
 }
 
 func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerID, g.MemberCount} }

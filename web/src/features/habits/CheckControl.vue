@@ -11,8 +11,11 @@ import { session } from '@/lib/session'
 import type { Progress } from '@/lib/types'
 import { isCounted, stepLabel, stepped } from './format'
 
-const props = defineProps<{ habit: Progress }>()
-const emit = defineEmits<{ updated: [habit: Progress] }>()
+const props = defineProps<{
+  habit: Progress
+  /** A prop, because an emit is lost when the page is left right after a tap. Works with @updated. */
+  onUpdated: (habit: Progress) => unknown
+}>()
 
 const unsent = computed(() => changeOf(props.habit.id, today.value))
 const saved = computed(() => unsent.value?.count ?? props.habit.days[today.value]?.count ?? 0)
@@ -62,7 +65,7 @@ function set(value: number, discard = false) {
     } finally {
       if (turn === latest) {
         count.value = answer && !unsent.value ? (answer.days[today.value]?.count ?? 0) : saved.value
-        if (answer) emit('updated', answer)
+        if (answer) props.onUpdated(answer)
         answer = undefined
       }
     }

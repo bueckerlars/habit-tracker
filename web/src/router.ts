@@ -7,8 +7,10 @@ import GroupsPage from './features/groups/GroupsPage.vue'
 import JoinPage from './features/groups/JoinPage.vue'
 import ArchivePage from './features/habits/ArchivePage.vue'
 import HabitPage from './features/habits/HabitPage.vue'
+import StatsPage from './features/habits/StatsPage.vue'
 import TodayPage from './features/habits/TodayPage.vue'
 import NotificationsPage from './features/groups/NotificationsPage.vue'
+import ReviewPage from './features/review/ReviewPage.vue'
 import { localPath } from './lib/next'
 import { session } from './lib/session'
 
@@ -19,6 +21,8 @@ export const router = createRouter({
     { path: '/', component: TodayPage },
     { path: '/habits/:id', component: HabitPage },
     { path: '/archive', component: ArchivePage },
+    { path: '/stats', component: StatsPage },
+    { path: '/review/:year(\\d{4})', component: ReviewPage },
     { path: '/feed', component: FeedPage },
     { path: '/notifications', component: NotificationsPage },
     { path: '/groups', component: GroupsPage },

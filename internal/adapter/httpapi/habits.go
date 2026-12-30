@@ -12,6 +12,11 @@ func getHabit(c *request) (any, error) {
 	return toProgress(p), err
 }
 
+func getReview(c *request) (any, error) {
+	r, err := c.app.Review(c.r.Context(), c.actor, int(c.pathID("year")))
+	return toReview(r), err
+}
+
 func createHabit(c *request) (any, error) {
 	in, err := decode[detailsJSON](c)
 	if err != nil {

@@ -275,6 +275,15 @@ func FuzzCompute(f *testing.F) {
 			t.Fatalf("pause %v: rate %d, without it %d", pause, p.Rate, s.Rate)
 		}
 
+		// The day of a milestone is the first one on which the streak was that long.
+		for _, m := range Compute([]Rule{r}, []Pause{pause}, entries, day(0), today).Milestones {
+			on := Compute([]Rule{r}, []Pause{pause}, entries, day(0), m.Day)
+			before := Compute([]Rule{r}, []Pause{pause}, entries, day(0), AddDays(m.Day, -1))
+			if on.MilestoneToday != m.Count || on.Current != m.Count || before.Longest >= m.Count {
+				t.Fatalf("milestone %v: %+v, the day before %+v", m, on, before)
+			}
+		}
+
 		// Doing the habit today can only help.
 		entries[today] = 1
 		if d := Compute([]Rule{r}, nil, entries, day(0), today); d.Current < s.Current {

@@ -90,11 +90,14 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/habits/{id}/membership/{previous}", rejoinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)
 
+	authed("GET /api/review/{year}", getReview)
+
 	authed("GET /api/breaks", listBreaks)
 	authed("POST /api/breaks", addBreak)
 	authed("POST /api/breaks/{id}/end", endBreak)
 	authed("DELETE /api/breaks/{id}", deleteBreak)
 
+	authed("GET /api/stats", getStats)
 	authed("GET /api/feed", getFeed)
 	authed("GET /api/news", hasNews)
 	authed("POST /api/news/read", readNews)

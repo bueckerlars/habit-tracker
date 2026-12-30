@@ -97,6 +97,47 @@ export interface Progress extends Habit {
   photo: string
   /** Private text per day, only in the full history of my own habit and only if there are any. */
   notes?: Record<string, string>
+  /** Last 12 months, Monday first. Only like the notes, and with at least 4 weeks. */
+  weekdays?: Share[]
+  /** Those the longest streak covers, in its unit, and the day each was first reached. */
+  milestones: { count: number; day: string }[]
+  next_milestone: number
+  /** Reached by the current streak today, or 0. */
+  milestone_today: number
+}
+
+/** How much of what counted was done. Of a habit to quit: relapses on this weekday and in total. */
+export interface Share {
+  done: number
+  of: number
+}
+/** All my habits together, except those to quit. */
+export interface Statistics {
+  /** Without those on which nothing counted. */
+  days: Record<string, Share>
+  /** Monday first, only for the last 12 months and with at least 4 weeks. */
+  weekdays?: Share[]
+  /** Empty without habits. */
+  first_day: string
+}
+
+/** Looks back on one calendar year. */
+export interface Review {
+  /** With anything to look back on. */
+  first_year: number
+  active_days: number
+  /** Over all habits. */
+  done: number
+  streak: { name: string; emoji: string; length: number; weekly: boolean } | null
+  regular: { name: string; emoji: string; rate: number } | null
+  /** 0 = Monday, -1 = none. */
+  best_weekday: number
+  /** 0 = January, -1 = none. */
+  best_month: number
+  /** Habits to quit. */
+  clean: { name: string; emoji: string; days: number }[]
+  /** Over all habits, or of those to quit if nothing else was done. */
+  days: Statistics['days']
 }
 
 export interface Member {
