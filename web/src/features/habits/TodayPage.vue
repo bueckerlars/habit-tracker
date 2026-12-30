@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Archive, Pause, Plus } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -17,6 +17,8 @@ import BreakDialog from './BreakDialog.vue'
 import HabitCard from './HabitCard.vue'
 import HabitDialog from './HabitDialog.vue'
 import { categoriesOf, categoryKey, isRunning, timesOfDay, timeText } from './format'
+
+defineOptions({ name: 'TodayPage' })
 
 const habits = ref<Progress[]>()
 const loadedAt = ref(new Date())
@@ -39,6 +41,11 @@ async function load(): Promise<void> {
     if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, localDay(loadedAt.value))
 }
 watch([today, outdated], load, { immediate: true })
+let shown = false
+onActivated(() => {
+  if (shown) void load() // the list stayed on screen, but a habit may have changed meanwhile
+  shown = true
+})
 const loadedText = computed(() => {
   const old = localDay(loadedAt.value) !== today.value
   return loadedAt.value.toLocaleString(locale.value, { dateStyle: old ? 'medium' : undefined, timeStyle: 'short' })
