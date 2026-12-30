@@ -26,6 +26,18 @@ func (a *App) UpdateProfile(ctx context.Context, actor Actor, username, descript
 	})
 }
 
+// FinishWelcome ends the guided start on all devices.
+func (a *App) FinishWelcome(ctx context.Context, actor Actor) (domain.User, error) {
+	return query(ctx, a, func(tx Tx) (domain.User, error) {
+		u, err := tx.User(actor.UserID)
+		if err != nil {
+			return u, err
+		}
+		u.Welcomed = true
+		return u, tx.UpdateUser(u)
+	})
+}
+
 func (a *App) SetAvatar(ctx context.Context, actor Actor, image []byte) (domain.User, error) {
 	if err := domain.CheckAvatar(image); err != nil {
 		return domain.User{}, err

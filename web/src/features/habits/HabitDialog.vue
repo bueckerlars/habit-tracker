@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChevronDown } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -18,9 +20,11 @@ import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
 import type { Habit, Rule } from '@/lib/types'
+import { scheduleText } from './format'
+import { type Template, templates } from './templates'
 
-/** Edits `habit`, or creates one, in the group if given. */
-const props = defineProps<{ habit?: Habit; groupId?: number }>()
+/** Edits `habit`, or creates one, in the group if given and starting from `template`. */
+const props = defineProps<{ habit?: Habit; groupId?: number; template?: Template }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [] }>()
 
@@ -30,25 +34,21 @@ const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️'
 const form = ref({ name: '', description: '', emoji: '', color: '' })
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
 
-watch(
-  open,
-  () => {
-    const h = props.habit
-    form.value = {
-      name: h?.name ?? '',
-      description: h?.description ?? '',
-      emoji: h?.emoji ?? '💪',
-      color: h?.color ?? 'green',
-    }
-    rule.value = {
-      kind: h?.rule.kind ?? 'daily',
-      weekdays: h?.rule.weekdays || 0b11111,
-      times: h?.rule.times || 3,
-      target: h?.rule.target ?? 1,
-    }
-  },
-  { immediate: true },
-)
+function fill(h?: Template, description = '') {
+  form.value = {
+    name: h?.name ?? '',
+    description,
+    emoji: h?.emoji ?? '💪',
+    color: h?.color ?? 'green',
+  }
+  rule.value = {
+    kind: h?.rule.kind ?? 'daily',
+    weekdays: h?.rule.weekdays || 0b11111,
+    times: h?.rule.times || 3,
+    target: h?.rule.target ?? 1,
+  }
+}
+watch(open, () => fill(props.habit ?? props.template, props.habit?.description), { immediate: true })
 
 const [busy, save] = useBusy(async () => {
   const body = { ...form.value, rule: rule.value }
@@ -69,6 +69,20 @@ const [busy, save] = useBusy(async () => {
             habit ? t('ruleHint') : t('schedule')
           }}</DialogDescription>
         </DialogHeader>
+        <DropdownMenu v-if="!habit">
+          <DropdownMenuTrigger as-child>
+            <Button type="button" variant="outline" class="justify-between"
+              >{{ t('useTemplate') }} <ChevronDown class="text-muted-foreground"
+            /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem v-for="h in templates" :key="h.emoji" @select="fill(h, form.description)">
+              <span aria-hidden="true">{{ h.emoji }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ h.name }}</span>
+              <span class="text-xs text-muted-foreground">{{ scheduleText(h.rule) }}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <div class="grid grid-cols-[1fr_4.5rem] gap-3">
           <div class="grid gap-2">
             <Label for="name">{{ t('name') }}</Label>

@@ -6,10 +6,10 @@ import (
 	"habit-tracker/internal/domain"
 )
 
-const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.password_hash, u.token_version FROM users u `
+const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.welcomed, u.password_hash, u.token_version FROM users u `
 
 func userFields(u *domain.User) []any {
-	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.PasswordHash, &u.TokenVersion}
+	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.Welcomed, &u.PasswordHash, &u.TokenVersion}
 }
 
 func (t tx) User(id int64) (domain.User, error) {
@@ -25,13 +25,13 @@ func (t tx) AllUsers() ([]domain.User, error) {
 }
 
 func (t tx) AddUser(u domain.User) (int64, error) {
-	return t.insert(`INSERT INTO users (username, password_hash, is_admin, token_version) VALUES (?, ?, ?, ?)`,
-		u.Username, u.PasswordHash, u.IsAdmin, u.TokenVersion)
+	return t.insert(`INSERT INTO users (username, password_hash, is_admin, welcomed, token_version) VALUES (?, ?, ?, ?, ?)`,
+		u.Username, u.PasswordHash, u.IsAdmin, u.Welcomed, u.TokenVersion)
 }
 
 func (t tx) UpdateUser(u domain.User) error {
-	return t.exec(`UPDATE users SET username = ?, description = ?, avatar = ?, password_hash = ?, is_admin = ?, token_version = ? WHERE id = ?`,
-		u.Username, u.Description, u.Avatar, u.PasswordHash, u.IsAdmin, u.TokenVersion, u.ID)
+	return t.exec(`UPDATE users SET username = ?, description = ?, avatar = ?, password_hash = ?, is_admin = ?, welcomed = ?, token_version = ? WHERE id = ?`,
+		u.Username, u.Description, u.Avatar, u.PasswordHash, u.IsAdmin, u.Welcomed, u.TokenVersion, u.ID)
 }
 
 func (t tx) DeleteUser(id int64) error { return t.exec(`DELETE FROM users WHERE id = ?`, id) }

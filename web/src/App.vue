@@ -38,7 +38,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="session.user && !route.meta.public" class="min-h-dvh md:pl-56">
+  <div v-if="session.user && !route.meta.public && !route.meta.fullscreen" class="min-h-dvh md:pl-56">
     <aside class="fixed inset-y-0 left-0 hidden w-56 flex-col border-r bg-sidebar p-3 text-sidebar-foreground md:flex">
       <RouterLink
         to="/"

@@ -1,5 +1,5 @@
 import { t, weekdayName } from '@/lib/i18n'
-import type { Rule } from '@/lib/types'
+import type { Break, Rule } from '@/lib/types'
 
 export function scheduleText(rule: Rule) {
   if (rule.kind === 'daily') return t('daily')
@@ -9,5 +9,7 @@ export function scheduleText(rule: Rule) {
     .map(weekdayName)
     .join(', ')
 }
+
+export const isRunning = (b: Break, today: string) => b.from <= today && (!b.until || b.until >= today)
 
 export const streakText = (rule: Rule, n: number) => (rule.kind === 'weekly' ? t('weeks', n) : t('days', n))

@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, LogOut, MoreVertical, Pencil, Share2, Trash2 } from '@lucide/vue'
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  LogOut,
+  MoreVertical,
+  Pause,
+  Pencil,
+  Share2,
+  Trash2,
+} from '@lucide/vue'
 import { ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -14,6 +25,7 @@ import {
 import { api } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import type { Habit, Progress } from '@/lib/types'
+import BreakDialog from './BreakDialog.vue'
 import HabitDialog from './HabitDialog.vue'
 import ShareDialog from './ShareDialog.vue'
 
@@ -28,6 +40,7 @@ const emit = defineEmits<{ removed: []; move: [offset: number] }>()
 
 const editing = ref(false)
 const sharing = ref(false)
+const pausing = ref(false)
 const deleting = ref(false)
 const leaving = ref(false)
 
@@ -61,7 +74,8 @@ async function restore(path = `/habits/${props.habit.id}`) {
         <DropdownMenuItem v-if="!habit.group_id && 'shares' in habit" @select="sharing = true"
           ><Share2 /> {{ t('share') }}</DropdownMenuItem
         >
-        <DropdownMenuSeparator v-if="habit.can_edit && (canMoveUp || canMoveDown)" />
+        <DropdownMenuItem v-if="habit.joined" @select="pausing = true"><Pause /> {{ t('break') }}…</DropdownMenuItem>
+        <DropdownMenuSeparator v-if="canMoveUp || canMoveDown" />
         <DropdownMenuItem v-if="canMoveUp" @select="emit('move', -1)"><ArrowUp /> {{ t('moveUp') }}</DropdownMenuItem>
         <DropdownMenuItem v-if="canMoveDown" @select="emit('move', 1)"
           ><ArrowDown /> {{ t('moveDown') }}</DropdownMenuItem
@@ -83,6 +97,7 @@ async function restore(path = `/habits/${props.habit.id}`) {
   </DropdownMenu>
   <HabitDialog v-model:open="editing" :habit="habit" @saved="onChanged" />
   <ShareDialog v-if="'shares' in habit" v-model:open="sharing" :habit="habit" @saved="onChanged" />
+  <BreakDialog v-model:open="pausing" :habit="habit" @changed="onChanged" />
   <ConfirmDialog
     v-model:open="deleting"
     :title="t('deleteHabit')"

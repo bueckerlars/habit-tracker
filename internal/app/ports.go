@@ -83,6 +83,13 @@ type Habits interface {
 	Pauses(habitID int64) ([]streak.Pause, error) // oldest first
 	SavePause(habitID int64, p streak.Pause) error
 
+	Breaks(userID int64) ([]domain.Break, error) // latest first
+	AddBreak(userID int64, b domain.Break) error
+	UpdateBreak(b domain.Break) error
+	DeleteBreak(id int64) error
+	MoveBreaks(fromHabitID, toHabitID, userID int64) error // only those for this one habit
+	RemoveBreaks(habitID, userID int64) error              // only those for this one habit
+
 	Participant(habitID, userID int64) (domain.Participant, error)
 	Participants(habitID int64) ([]domain.Participant, error)
 	SaveParticipant(habitID int64, p domain.Participant) error
@@ -92,7 +99,10 @@ type Habits interface {
 
 	Entries(habitID, userID int64) (map[string]int, error)       // count per day
 	SetEntry(habitID, userID int64, day string, count int) error // 0 removes it
-	// MoveEntries keeps everything attached to the entries.
+	// Notes returns private texts per day. Only their author may get them.
+	Notes(habitID, userID int64) (map[string]string, error)
+	SetNote(habitID, userID int64, day, text string) error // an empty text removes it
+	// MoveEntries keeps everything attached to the entries and takes the notes along.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
 	Shares(habitID int64) (groupIDs []int64, err error)

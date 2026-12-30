@@ -47,10 +47,23 @@ const desktop = useMediaQuery('(min-width: 768px)')
         >
         <Badge v-if="!entry.habit.archived" :variant="entry.habit.done_today ? 'default' : 'outline'">
           <Check v-if="entry.habit.done_today" />
-          {{ entry.habit.done_today ? t('doneToday') : entry.habit.due ? t('openToday') : t('notDueShort') }}
+          {{
+            entry.habit.done_today
+              ? t('doneToday')
+              : entry.habit.paused
+                ? t('paused')
+                : entry.habit.due
+                  ? t('openToday')
+                  : t('notDueShort')
+          }}
         </Badge>
       </span>
-      <YearGrid :days="entry.habit.days" :color="entry.habit.color" :weeks="desktop ? undefined : 18" />
+      <YearGrid
+        :days="entry.habit.days"
+        :breaks="entry.habit.breaks"
+        :color="entry.habit.color"
+        :weeks="desktop ? undefined : 18"
+      />
     </RouterLink>
     <button
       v-if="entry.habit.photo"

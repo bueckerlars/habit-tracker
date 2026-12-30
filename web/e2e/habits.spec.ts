@@ -124,6 +124,47 @@ test('editing an old day shows its real count', async ({ page }) => {
   await expect(page.getByLabel('Count')).toHaveValue('6')
 })
 
+test('notes are saved with the count, but need no entry', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  for (let i = 1; i <= 10; i++)
+    await api(page, 'PUT', `/habits/${id}/days/${day(i)}/note`, { text: `Note from ${i} days ago` })
+  await page.reload()
+  const dialog = page.getByRole('dialog')
+
+  // only a note
+  await page.locator(`[data-day="${day(0)}"]`).click()
+  await dialog.getByLabel('Note').fill('Knee hurts')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  expect((await api(page, 'GET', `/habits/${id}`)).days).toEqual({})
+
+  // both, then without the entry
+  await page.goto(`/habits/${id}`)
+  for (const [button, opacity] of [
+    ['Add one', '1'],
+    ['Remove one', '0'],
+  ] as const) {
+    // prettier-ignore
+    await page.getByRole('button', { name: 'Today Knee hurts' }).click()
+    await expect(dialog.getByLabel('Note')).toHaveValue('Knee hurts')
+    await dialog.getByRole('button', { name: button }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', opacity)
+  }
+
+  await expect(page.getByText('Note from 9 days ago')).toBeVisible()
+  await expect(page.getByText('Note from 10 days ago')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show all 11 notes' }).click()
+  await expect(page.getByText('Note from 10 days ago')).toBeVisible()
+
+  await api(page, 'POST', `/habits/${id}/archive`)
+  await page.reload()
+  await page.getByRole('button', { name: 'Today Knee hurts' }).click()
+  await expect(dialog.getByText('Knee hurts')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
+})
+
 test('the grid starts at today', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Run'))
   await page.reload()
@@ -191,3 +232,47 @@ for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
     await expect(traveller.locator(`[data-day="${localToday}"]`)).toHaveAttribute('fill-opacity', '1')
   })
 }
+
+test('late answers do not touch another day', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  for (const ago of [1, 2]) {
+    await api(page, 'PUT', `/habits/${id}/days/${day(ago)}`, { count: 1 })
+    await api(page, 'POST', `/habits/${id}/entries/1/${day(ago)}/comments`, { text: 'Keep me' })
+  }
+  await page.goto(`/habits/${id}`)
+  const dialog = page.getByRole('dialog')
+  const open = async (ago: number) => {
+    await page.locator(`[data-day="${day(ago)}"]`).click()
+    await expect(dialog.getByLabel('Date')).toHaveValue(day(ago))
+  }
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(`**/days/${day(1)}`, async (route) => {
+    await held
+    await route.continue()
+  })
+
+  // The server will ask whether to delete the entry with its comment, but by then another day is open.
+  await open(1)
+  await dialog.getByLabel('Count').fill('0')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await open(2)
+  await dialog.getByLabel('Note').fill('Typed')
+  const refused = page.waitForResponse(`**/days/${day(1)}`)
+  answer()
+  await refused
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(dialog.getByLabel('Note')).toHaveValue('Typed')
+
+  // Another date keeps the text.
+  await dialog.getByLabel('Date').fill(day(3))
+  await expect(dialog.getByLabel('Note')).toHaveValue('Typed')
+})
+
+test('long names stay inside the card', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Every evening twenty minutes of guitar and stretching'))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /Mark as done/ })).toBeInViewport({ ratio: 1 })
+})

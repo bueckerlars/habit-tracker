@@ -39,6 +39,19 @@ func TestProfile(t *testing.T) {
 	c.call(200, "POST", "/login", obj{"username": "lars.b", "password": "password1"})
 }
 
+func TestWelcomeEndsOnAllDevices(t *testing.T) {
+	c := newServer(t)
+	lars, _ := c.signup("lars")
+	c.call(401, "POST", "/me/welcomed", nil)
+	if u := lars.call(200, "PUT", "/me/profile", obj{"username": "lars", "description": "Runs"}); u["welcomed"] != false {
+		t.Errorf("after the first step: %v", u)
+	}
+	lars.call(200, "POST", "/me/welcomed", nil)
+	if u := c.call(200, "POST", "/login", obj{"username": "lars", "password": "password1"}); u["welcomed"] != true || u["description"] != "Runs" {
+		t.Errorf("on another device: %v", u)
+	}
+}
+
 func TestAvatar(t *testing.T) {
 	c := newServer(t)
 	admin, _ := c.signup("admin")

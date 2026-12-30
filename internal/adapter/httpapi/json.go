@@ -14,6 +14,7 @@ type userJSON struct {
 	Description string `json:"description"`
 	Avatar      string `json:"avatar"` // address of the picture or empty
 	IsAdmin     bool   `json:"is_admin"`
+	Welcomed    bool   `json:"welcomed"` // finished or skipped the guided start
 }
 
 type inviteJSON struct {
@@ -57,19 +58,34 @@ type dayJSON struct {
 	Level int `json:"level"`
 }
 
+// rangeJSON includes both days.
+type rangeJSON struct {
+	From  string `json:"from"`
+	Until string `json:"until"` // empty = open-ended
+}
+
+type breakJSON struct {
+	ID      int64 `json:"id"`
+	HabitID int64 `json:"habit_id"` // 0 = all habits
+	rangeJSON
+}
+
 type progressJSON struct {
 	habitJSON
 	Current   int                `json:"current"`
 	Longest   int                `json:"longest"`
 	Total     int                `json:"total"`
-	Rate      int                `json:"rate"`
+	Rate      int                `json:"rate"` // -1 if nothing was expected
 	Due       bool               `json:"due"`
+	Paused    bool               `json:"paused"` // on a break today
+	Breaks    []rangeJSON        `json:"breaks"` // up to today
 	WeekDone  int                `json:"week_done"`
 	DoneToday bool               `json:"done_today"`
 	Days      map[string]dayJSON `json:"days"`
 	FirstDay  string             `json:"first_day"`
 	Shares    []int64            `json:"shares"`
-	Photo     string             `json:"photo"` // of today's entry, address or empty
+	Photo     string             `json:"photo"`           // of today's entry, address or empty
+	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
 }
 
 type groupJSON struct {
@@ -171,7 +187,7 @@ func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
 }
 
 func toUser(u domain.User) userJSON {
-	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin}
+	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin, u.Welcomed}
 }
 
 func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }
@@ -199,6 +215,15 @@ func toHabit(v app.HabitView) habitJSON {
 	return out
 }
 
+func toRange(p streak.Pause) rangeJSON {
+	if p.End == "" {
+		return rangeJSON{From: p.Start}
+	}
+	return rangeJSON{p.Start, streak.AddDays(p.End, -1)}
+}
+
+func toBreak(b domain.Break) breakJSON { return breakJSON{b.ID, b.HabitID, toRange(b.Pause)} }
+
 func toProgress(p app.Progress) progressJSON {
 	days := make(map[string]dayJSON, len(p.Days))
 	for d, v := range p.Days {
@@ -207,10 +232,11 @@ func toProgress(p app.Progress) progressJSON {
 	return progressJSON{
 		habitJSON: toHabit(p.HabitView),
 		Current:   p.Current, Longest: p.Longest, Total: p.Total, Rate: p.Rate,
-		Due: p.Due, WeekDone: p.WeekDone, DoneToday: p.DoneToday,
+		Due: p.Due, Paused: p.Paused, Breaks: mapAll(p.Breaks, toRange), WeekDone: p.WeekDone, DoneToday: p.DoneToday,
 		Days: days, FirstDay: p.FirstDay,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
+		Notes:  p.Notes,
 	}
 }
 

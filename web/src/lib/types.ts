@@ -7,6 +7,8 @@ export interface User {
   /** Address of the picture or empty. */
   avatar: string
   is_admin: boolean
+  /** Finished or skipped the guided start. */
+  welcomed: boolean
 }
 export interface Passkey {
   id: number
@@ -35,14 +37,31 @@ export interface Habit {
   joined: boolean
 }
 
+/** Both days are included. */
+export interface DayRange {
+  from: string
+  /** Empty = open-ended. */
+  until: string
+}
+export interface Break extends DayRange {
+  id: number
+  /** 0 = all habits. */
+  habit_id: number
+}
+
 export type Days = Record<string, { count: number; level: number }>
 
 export interface Progress extends Habit {
   current: number
   longest: number
   total: number
+  /** -1 if nothing was expected in the last 30 days. */
   rate: number
   due: boolean
+  /** On a break today. */
+  paused: boolean
+  /** Up to today. */
+  breaks: DayRange[]
   week_done: number
   done_today: boolean
   days: Days
@@ -50,6 +69,8 @@ export interface Progress extends Habit {
   shares: number[]
   /** Address of the photo of today's entry or empty. */
   photo: string
+  /** Private text per day, only in the full history of my own habit and only if there are any. */
+  notes?: Record<string, string>
 }
 
 export interface Member {

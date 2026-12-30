@@ -27,6 +27,10 @@ func updateProfile(c *request) (any, error) {
 	return changedUser(c.app.UpdateProfile(c.r.Context(), c.actor, in.Username, in.Description))
 }
 
+func finishWelcome(c *request) (any, error) {
+	return changedUser(c.app.FinishWelcome(c.r.Context(), c.actor))
+}
+
 func setAvatar(c *request) (any, error) {
 	in, err := decode[struct{ Image []byte }](c) // base64 in JSON
 	if err != nil {

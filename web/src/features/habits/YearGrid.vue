@@ -2,11 +2,15 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { today } from '@/lib/clock'
 import { formatDay, t, weekdayName } from '@/lib/i18n'
-import type { Days } from '@/lib/types'
+import type { DayRange, Days } from '@/lib/types'
 
 const props = defineProps<{
   days: Days
+  /** Paused days without an entry are drawn as outlines. */
+  breaks: DayRange[]
   color: string
+  /** Text per day, the tooltip mentions that there is one. */
+  notes?: Record<string, string>
   /** Calendar year; without it the grid ends today. */
   year?: number
   /** Length of the rolling view; short grids keep their natural size. */
@@ -24,6 +28,8 @@ const LEFT = 30
 const TOP = 18
 const opacity = [0, 0.3, 0.52, 0.76, 1]
 
+const isPaused = (day: string) => props.breaks.some((b) => b.from <= day && day <= b.until)
+
 const shift = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10)
 const monday = (day: string) => shift(day, -((new Date(day).getUTCDay() + 6) % 7))
 
@@ -40,6 +46,7 @@ const cells = computed(() => {
       y: TOP + (index % 7) * STEP,
       level: props.days[day]?.level ?? 0,
       future: day > today.value,
+      paused: !props.days[day] && isPaused(day),
     })
   }
   return out
@@ -112,7 +119,17 @@ function onClick(event: MouseEvent) {
           :height="CELL"
           rx="2.5"
           class="fill-foreground"
-          :fill-opacity="c.future ? 0.03 : 0.08"
+          :fill-opacity="c.future ? 0.03 : c.paused ? 0 : 0.08"
+        />
+        <rect
+          v-if="c.paused"
+          :x="c.x + 0.5"
+          :y="c.y + 0.5"
+          :width="CELL - 1"
+          :height="CELL - 1"
+          rx="2"
+          fill="none"
+          class="stroke-foreground/25"
         />
         <rect
           v-if="!c.future"
@@ -133,10 +150,13 @@ function onClick(event: MouseEvent) {
       <div
         v-if="hover"
         class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background"
-        :style="{ left: `${hover.x}px`, top: `${hover.y}px` }"
+        :style="{ left: `clamp(7.5rem, ${hover.x}px, 100vw - 7.5rem)`, top: `${hover.y}px` }"
       >
-        <b class="font-medium">{{ days[hover.day]?.count ? `${days[hover.day]!.count}×` : t('nothing') }}</b>
+        <b class="font-medium">{{
+          days[hover.day]?.count ? `${days[hover.day]!.count}×` : isPaused(hover.day) ? t('paused') : t('nothing')
+        }}</b>
         · {{ formatDay(hover.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}
+        <template v-if="notes?.[hover.day]"> · {{ t('note') }}</template>
       </div>
     </Teleport>
   </div>

@@ -42,11 +42,18 @@ export const test = base.extend({
 
 export const password = 'password1'
 
-export async function register(page: Page, username: string, path = '/register') {
+/** Creates an account and stays in the guided start. */
+export async function signUp(page: Page, username: string, path = '/register') {
   await page.goto(path)
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: `Welcome, ${username}` })).toBeVisible()
+}
+
+export async function register(page: Page, username: string, path?: string) {
+  await signUp(page, username, path)
+  await page.getByRole('button', { name: 'Skip setup' }).click()
   await expect(page.getByRole('button', { name: 'New habit' }).first()).toBeVisible()
 }
 

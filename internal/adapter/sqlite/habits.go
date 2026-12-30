@@ -162,8 +162,29 @@ func (t tx) SetEntry(habitID, userID int64, day string, count int) error {
 	return t.exec(`INSERT INTO entries VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET count = excluded.count`, habitID, userID, day, count)
 }
 
+func (t tx) Notes(habitID, userID int64) (map[string]string, error) {
+	type note struct{ day, text string }
+	rows, err := list(t, func(n *note) []any { return []any{&n.day, &n.text} },
+		`SELECT day, text FROM notes WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+	notes := make(map[string]string, len(rows))
+	for _, n := range rows {
+		notes[n.day] = n.text
+	}
+	return notes, err
+}
+
+func (t tx) SetNote(habitID, userID int64, day, text string) error {
+	if text == "" {
+		return t.exec(`DELETE FROM notes WHERE habit_id = ? AND user_id = ? AND day = ?`, habitID, userID, day)
+	}
+	return t.exec(`INSERT INTO notes VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET text = excluded.text`, habitID, userID, day, text)
+}
+
 func (t tx) MoveEntries(fromHabitID, toHabitID, userID int64) error {
-	return t.exec(`UPDATE entries SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID)
+	if err := t.exec(`UPDATE entries SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID); err != nil {
+		return err
+	}
+	return t.exec(`UPDATE notes SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID)
 }
 
 func (t tx) Shares(habitID int64) ([]int64, error) {

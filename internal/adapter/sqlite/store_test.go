@@ -117,6 +117,40 @@ func TestMigrationsDownAndUp(t *testing.T) {
 	}
 }
 
+func TestAccountsFromBeforeTheGuidedStartSkipIt(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "test.db"))
+	files, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, s.db, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.DownTo(t.Context(), 10); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.ExecContext(t.Context(), `INSERT INTO users (username, password_hash) VALUES ('old', 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	err = s.InTx(t.Context(), func(tx app.Tx) error {
+		if err := addUser(tx); err != nil {
+			return err
+		}
+		users, err := tx.AllUsers()
+		if err == nil && (!users[0].Welcomed || users[1].Welcomed) {
+			t.Errorf("got %+v", users)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDatabaseIsPrivate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
 	if err := os.WriteFile(path, nil, 0o644); err != nil { // as created by version 0.1.0

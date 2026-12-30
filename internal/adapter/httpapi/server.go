@@ -32,6 +32,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("GET /api/version", getVersion)
 	authed("GET /api/users/{id}/avatar", getAvatar)
 	authed("PUT /api/me/profile", updateProfile)
+	authed("POST /api/me/welcomed", finishWelcome)
 	authed("PUT /api/me/avatar", setAvatar)
 	authed("DELETE /api/me/avatar", removeAvatar)
 	authed("PUT /api/me/password", changePassword)
@@ -59,6 +60,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/habits/{id}/archive", archiveHabit)
 	authed("POST /api/habits/{id}/restore", restoreHabit)
 	authed("PUT /api/habits/{id}/days/{day}", setDay)
+	authed("PUT /api/habits/{id}/days/{day}/note", setNote)
 	authed("GET /api/habits/{id}/entries/{user}/{day}", getEntry)
 	authed("PUT /api/habits/{id}/entries/{user}/{day}/reactions", setReaction)
 	authed("POST /api/habits/{id}/entries/{user}/{day}/comments", addComment)
@@ -70,6 +72,11 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("PUT /api/habits/{id}/shares", setShares)
 	authed("POST /api/habits/{id}/membership", joinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)
+
+	authed("GET /api/breaks", listBreaks)
+	authed("POST /api/breaks", addBreak)
+	authed("POST /api/breaks/{id}/end", endBreak)
+	authed("DELETE /api/breaks/{id}", deleteBreak)
 
 	authed("GET /api/feed", getFeed)
 	authed("GET /api/news", hasNews)

@@ -42,6 +42,21 @@ Agreed on 2026-12-30, before the first line of code.
   - When a habit switches between day-based and weekly schedules, the running streak continues and is shown in the new unit (days or weeks).
 - Archived time is a pause and never breaks a streak.
 
+### Breaks
+
+- A break is a range of days, for one habit or for all habits of a person, in the past or planned ahead. It can be open-ended and has no reason to fill in.
+- It never breaks a streak and does not lower the 30-day rate. Habits on a break are not due but can still be logged, and what is logged counts. The rate shows a dash if nothing was expected.
+- A person can have up to 200 breaks.
+- It belongs to a person: in group habits it only applies to whoever takes it. Everyone who sees the habit sees that it is paused and which past days were, but no plans and no end date.
+
+### Notes
+
+- One note of up to 1000 characters per habit and day, with or without an entry. Only its author ever sees it, also in groups and shared habits. It is not part of the entry, so removing the entry keeps it.
+
+### Templates
+
+- Ten ready habits to start from, in the guided start and when creating a habit. They only fill in the form.
+
 ### Today list
 
 - Target 1: tap to check, tap again to undo.
@@ -78,6 +93,7 @@ Current streak, longest streak, total completed days, completion rate over the l
   - The browser crops pictures to 256 × 256 pixels and removes metadata such as the location. They are stored in SQLite.
 - The first user becomes admin. After that registration is **Closed** by default. Modes: **Open**, **Closed**, **With invite**.
 - Invite links are created by admins, work once, expire after 7 days and can be revoked. They do not work while registration is closed.
+- **Guided start:** a new account sees three short steps, each of which can be skipped: profile, first habit (from a template or their own), group. Admins also learn how to invite others. Whoever came through a group link joins that group there and ends up in it. It appears once; accounts from before never see it.
 - Admins can list users, create one-time password reset links, promote or demote admins and delete accounts. The last admin cannot be removed. The app never shows admins other users' habits.
 - Users can change their password and delete their account.
 

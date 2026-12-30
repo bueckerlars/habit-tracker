@@ -58,17 +58,24 @@ func deleteGroupHabit(tx Tx, actor Actor, h domain.Habit) error {
 	return tx.DeleteHabit(h.ID)
 }
 
-// detach ends someone's participation in a group habit. Their entries, if any,
-// move to a personal, archived copy.
+// detach ends someone's participation in a group habit. Their entries and
+// notes, if any, move to a personal, archived copy, and so do their breaks for this habit.
 func detach(tx Tx, actor Actor, h domain.Habit, userID int64) error {
 	entries, err := tx.Entries(h.ID, userID)
 	if err != nil {
 		return err
 	}
-	if len(entries) > 0 {
+	notes, err := tx.Notes(h.ID, userID)
+	if err != nil {
+		return err
+	}
+	if len(entries)+len(notes) > 0 {
 		if err := moveToPersonalCopy(tx, actor, h, userID); err != nil {
 			return err
 		}
+	}
+	if err := tx.RemoveBreaks(h.ID, userID); err != nil {
+		return err
 	}
 	return tx.RemoveParticipant(h.ID, userID)
 }
@@ -105,6 +112,9 @@ func moveToPersonalCopy(tx Tx, actor Actor, original domain.Habit, userID int64)
 		return err
 	}
 	if err := tx.MoveEntries(original.ID, id, userID); err != nil {
+		return err
+	}
+	if err := tx.MoveBreaks(original.ID, id, userID); err != nil {
 		return err
 	}
 	if personal.Archived {

@@ -71,6 +71,36 @@ func TestStreaks(t *testing.T) {
 			done("07", "08", "28", "29"), "2026-12-30", 2, 2,
 		},
 		{
+			"overlapping pauses add up, and logged days in them count",
+			[]Rule{daily},
+			[]Pause{{"2026-12-24", ""}, {"2026-12-22", "2026-12-26"}},
+			done("20", "21", "25"), "2026-12-30", 3, 3,
+		},
+		{
+			"a pause before the first entry does nothing",
+			[]Rule{daily},
+			[]Pause{{"2026-11-01", "2026-12-28"}},
+			done("28", "29"), "2026-12-30", 2, 2,
+		},
+		{
+			"an ended pause is due again at once",
+			[]Rule{daily},
+			[]Pause{{"2026-12-22", "2026-12-29"}},
+			done("20", "21"), "2026-12-30", 0, 2,
+		},
+		{
+			"weekly pause from the middle of a week until now",
+			[]Rule{weekly("", 2)},
+			[]Pause{{"2026-12-23", ""}},
+			done("14", "15", "21"), "2026-12-30", 1, 1,
+		},
+		{
+			"weekly goal met in a week with a pause",
+			[]Rule{weekly("", 2)},
+			[]Pause{{"2026-12-23", "2026-12-26"}},
+			done("14", "15", "21", "27"), "2026-12-30", 2, 2,
+		},
+		{
 			"raised target keeps old days",
 			[]Rule{daily, {From: "2026-12-29", Kind: "daily", Target: 5}},
 			nil,
@@ -124,6 +154,40 @@ func TestDueLevelsAndRate(t *testing.T) {
 	}
 	if s.Rate != 25 {
 		t.Errorf("rate %d, want 25 (today is still open)", s.Rate)
+	}
+}
+
+func TestPausedToday(t *testing.T) {
+	daily := []Rule{{Kind: "daily", Target: 1}}
+	weekly := []Rule{{Kind: "weekly", Times: 4, Target: 1}}
+	tests := []struct {
+		name        string
+		rules       []Rule
+		pause       Pause
+		entries     []string
+		paused, due bool
+		rate        int
+	}{
+		{"running", daily, Pause{"2026-12-29", ""}, []string{"2026-12-28"}, true, false, 100},
+		{"last day", daily, Pause{"2026-12-29", "2026-12-31"}, []string{"2026-12-28"}, true, false, 100},
+		{"over since today", daily, Pause{"2026-12-29", "2026-12-30"}, []string{"2026-12-28"}, false, true, 100},
+		{"planned", daily, Pause{"2026-12-31", ""}, []string{"2026-12-28"}, false, true, 50},
+		{"logged in a pause", daily, Pause{"2026-12-28", ""}, []string{"2026-12-29"}, true, false, 100},
+		{"nothing expected", daily, Pause{"2026-12-01", ""}, nil, true, false, -1},
+		{"weekly, still open", weekly, Pause{"2026-12-29", ""}, []string{"2026-12-28"}, true, false, -1},
+		{"weekly, enough for the days before", weekly, Pause{"2026-12-24", ""}, []string{"2026-12-21", "2026-12-22"}, true, false, 100},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entries := map[string]int{}
+			for _, d := range tt.entries {
+				entries[d] = 1
+			}
+			s := Compute(tt.rules, []Pause{tt.pause}, entries, "2026-12-28", "2026-12-30")
+			if s.Paused != tt.paused || s.Due != tt.due || s.Rate != tt.rate {
+				t.Errorf("paused %v, due %v, rate %d, want %v, %v, %d", s.Paused, s.Due, s.Rate, tt.paused, tt.due, tt.rate)
+			}
+		})
 	}
 }
 
@@ -196,7 +260,7 @@ func FuzzCompute(f *testing.F) {
 		}
 		today := day(63)
 		s := Compute([]Rule{r}, nil, entries, day(0), today)
-		if s.Current < 0 || s.Current > s.Longest || s.Longest > s.Total || s.Total != len(entries) || s.Rate < 0 || s.Rate > 100 {
+		if s.Current < 0 || s.Current > s.Longest || s.Longest > s.Total || s.Total != len(entries) || s.Rate < -1 || s.Rate > 100 {
 			t.Fatalf("impossible stats %+v", s)
 		}
 
@@ -205,6 +269,10 @@ func FuzzCompute(f *testing.F) {
 		pause := Pause{day(start), day(start + int(pauseDays)%64)}
 		if p := Compute([]Rule{r}, []Pause{pause}, entries, day(0), today); p.Current < s.Current || p.Longest < s.Longest {
 			t.Fatalf("pause %v: streaks %d/%d, without it %d/%d", pause, p.Current, p.Longest, s.Current, s.Longest)
+		}
+
+		if p := Compute([]Rule{r}, []Pause{pause}, entries, day(0), today); p.Rate >= 0 && p.Rate < s.Rate {
+			t.Fatalf("pause %v: rate %d, without it %d", pause, p.Rate, s.Rate)
 		}
 
 		// Doing the habit today can only help.
