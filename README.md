@@ -61,7 +61,7 @@ docker run -d --name habit-tracker -p 8080:8080 -v habits:/data ghcr.io/bueckerl
 Open http://localhost:8080 and create your account.
 
 > [!IMPORTANT]
-> The first account becomes admin. Create it before others can reach the app. Registration is closed afterwards, until you change it on the admin page.
+> The first account becomes admin. Create it before others can reach the app. Registration is closed afterwards, until you change it in the settings under “Registration”.
 
 ## Configuration
 
@@ -78,7 +78,7 @@ Everything works without configuration. To change something, set environment var
 | `HABIT_TRACKER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. `debug` also logs every API request. |
 | `HABIT_TRACKER_LOG_FORMAT` | `text` | `text` or `json` |
 
-The app refuses to start with an invalid value and names each one. Registration is not configured here but on the admin page.
+The app refuses to start with an invalid value and names each one. Registration is not configured here but in the settings of the app.
 
 **HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. nginx only allows 1 MB unless you set `client_max_body_size 2m`.
 

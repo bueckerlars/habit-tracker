@@ -1,75 +1,103 @@
 <script setup lang="ts">
-import { MessageCircle } from '@lucide/vue'
-import { ref } from 'vue'
+import { Heart, MessageCircle } from '@lucide/vue'
+import { ref, useTemplateRef } from 'vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import CommentList from '@/features/habits/CommentList.vue'
 import ReactionBar from '@/features/habits/ReactionBar.vue'
 import { api } from '@/lib/api'
-import { formatDay, t } from '@/lib/i18n'
+import { today } from '@/lib/clock'
+import { relativeDay, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Entry, FeedItem } from '@/lib/types'
 
 const item = defineModel<FeedItem>('item', { required: true })
 const path = `/habits/${item.value.habit.id}/entries/${item.value.user.id}/${item.value.day}`
-const commenting = ref(false)
+const reactions = useTemplateRef('reactions')
+const comments = useTemplateRef('comments')
 
 async function reload() {
   item.value = { ...item.value, ...(await api<Entry>('GET', path)) }
 }
+
+// Not `dblclick`, which phones do not send reliably.
+let lastTap = -Infinity
+const burst = ref(0)
+function tap(event: MouseEvent) {
+  const double = event.timeStamp - lastTap < 300
+  lastTap = double ? -Infinity : event.timeStamp
+  if (!double || item.value.habit.archived) return
+  burst.value++
+  return reactions.value?.like()
+}
 </script>
 
 <template>
-  <Card>
-    <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <div class="flex items-center gap-3">
-        <UserAvatar :user="item.user" />
-        <div class="min-w-0 flex-1">
-          <h2 class="truncate font-medium">
-            {{ item.user.username }}
-            <span v-if="item.user.id === session.user?.id" class="font-normal text-muted-foreground"
-              >({{ t('you') }})</span
-            >
-          </h2>
-          <p class="truncate text-sm text-muted-foreground">{{ item.habit.emoji }} {{ item.habit.name }}</p>
-        </div>
-        <time :datetime="item.day" class="shrink-0 text-xs text-muted-foreground">{{
-          formatDay(item.day, { day: 'numeric', month: 'short', year: 'numeric' })
-        }}</time>
+  <Card class="gap-0 py-0" :class="`habit-${item.habit.color}`">
+    <div class="flex items-center gap-3 px-4 py-3">
+      <UserAvatar :user="item.user" class="size-9" />
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-medium">
+          {{ item.user.username }}
+          <span v-if="item.user.id === session.user?.id" class="font-normal text-muted-foreground"
+            >({{ t('you') }})</span
+          >
+        </p>
+        <time :datetime="item.day" class="block text-xs text-muted-foreground">{{ relativeDay(item.day, today) }}</time>
       </div>
-      <a
-        :href="item.photo"
-        target="_blank"
-        class="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    </div>
+    <div class="flex items-center gap-3 bg-(--habit)/15 px-4 py-3">
+      <span
+        class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-background text-2xl"
+        >{{ item.habit.emoji }}</span
       >
-        <img
-          :src="item.photo"
-          :alt="`${item.user.username}, ${item.habit.name}: ${t('photo')}`"
-          loading="lazy"
-          class="max-h-128 min-h-40 w-full rounded-lg bg-muted object-contain"
+      <h2 class="min-w-0 text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
+    </div>
+    <!-- The double tap is a shortcut, the button below does the same. -->
+    <div v-if="item.photo" class="relative touch-manipulation select-none" @click="tap">
+      <img
+        :src="item.photo"
+        :alt="`${item.user.username}, ${item.habit.name}: ${t('photo')}`"
+        loading="lazy"
+        draggable="false"
+        class="max-h-160 min-h-40 w-full bg-muted object-cover"
+      />
+      <Heart
+        v-if="burst"
+        :key="burst"
+        aria-hidden="true"
+        class="like-burst pointer-events-none absolute inset-0 m-auto size-24 fill-white text-white drop-shadow-lg"
+      />
+    </div>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-3 px-4 pt-2 pb-4">
+      <div class="-ml-2.5 flex flex-wrap items-center gap-1.5">
+        <ReactionBar
+          ref="reactions"
+          like
+          :path="path"
+          :reactions="item.reactions"
+          :archived="item.habit.archived"
+          @changed="reload"
         />
-      </a>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <ReactionBar :path="path" :reactions="item.reactions" :archived="item.habit.archived" @changed="reload" />
         <Button
           variant="ghost"
           size="lg"
           class="rounded-full"
-          :aria-expanded="commenting"
           :aria-label="`${item.user.username}: ${t('comments')} (${item.comments.length})`"
-          @click="commenting = !commenting"
-          ><MessageCircle /> {{ item.comments.length || '' }}</Button
+          @click="comments?.focus()"
+          ><MessageCircle class="size-5" /> {{ item.comments.length || '' }}</Button
         >
       </div>
       <CommentList
-        v-if="commenting"
+        ref="comments"
+        preview
         :path="path"
         :comments="item.comments"
         :owner-id="item.user.id"
         :archived="item.habit.archived"
         @changed="reload"
       />
-    </CardContent>
+    </div>
   </Card>
 </template>

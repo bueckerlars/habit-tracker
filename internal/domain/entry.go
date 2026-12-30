@@ -79,6 +79,8 @@ type News struct {
 	User                  Member
 	HabitID               int64
 	HabitName, HabitEmoji string
+	HabitColor            string
+	HabitArchived         bool
 	Day                   string
 	Reaction, Comment     string // one of them is empty
 	CreatedAt             time.Time

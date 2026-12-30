@@ -4,7 +4,7 @@ import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -43,7 +43,6 @@ const [removing, removePicture] = useBusy(async () => {
 <template>
   <Card>
     <CardHeader>
-      <CardTitle>{{ t('profile') }}</CardTitle>
       <CardDescription>{{ t('profileText') }}</CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">

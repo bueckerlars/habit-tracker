@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SmilePlus } from '@lucide/vue'
+import { Heart, SmilePlus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
@@ -16,11 +16,14 @@ const props = defineProps<{
   reactions: Reaction[]
   /** Archived entries only allow taking back a reaction. */
   archived?: boolean
+  /** Shows ❤️ as a button of its own that is always there. */
+  like?: boolean
   /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
   onChanged: () => unknown
 }>()
 
-const EMOJIS = ['👏', '🔥', '💪', '❤️', '😂'] // as in internal/domain/entry.go
+const LIKE = '❤️'
+const EMOJIS = ['👏', '🔥', '💪', LIKE, '😂'] // as in internal/domain/entry.go
 const options = computed(() =>
   EMOJIS.map((emoji) => {
     const users = props.reactions.filter((r) => r.emoji === emoji).map((r) => r.user)
@@ -28,6 +31,7 @@ const options = computed(() =>
   }),
 )
 
+const heart = computed(() => options.value.find((o) => o.emoji === LIKE)!)
 const [busy, toggle] = useBusy(async (emoji: string, on: boolean) => {
   await api('PUT', `${props.path}/reactions`, { emoji, on })
   props.onChanged()
@@ -39,12 +43,30 @@ function choose(emoji: string, mine: boolean) {
   removing.value = emoji
   confirming.value = true
 }
+defineExpose({
+  /** Never takes the ❤️ back, like the double tap in other apps. */
+  like: () => {
+    if (!heart.value.mine && !props.archived) return toggle(LIKE, true)
+  },
+})
 </script>
 
 <template>
   <div role="group" :aria-label="t('reactions')" class="flex flex-wrap gap-1.5">
+    <Button
+      v-if="like"
+      variant="ghost"
+      size="lg"
+      class="rounded-full"
+      :disabled="busy || (archived && !heart.mine)"
+      :aria-pressed="heart.mine"
+      :aria-label="heart.count ? `${LIKE} ${heart.names}` : t('like')"
+      :title="heart.names"
+      @click="choose(LIKE, heart.mine)"
+      ><Heart class="size-5" :class="heart.mine && 'fill-red-500 text-red-500'" /> {{ heart.count || '' }}</Button
+    >
     <button
-      v-for="o in options.filter((o) => o.count)"
+      v-for="o in options.filter((o) => o.count && !(like && o.emoji === LIKE))"
       :key="o.emoji"
       type="button"
       class="flex h-9 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-sm tabular-nums transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 enabled:hover:bg-muted"

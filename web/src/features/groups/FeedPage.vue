@@ -20,18 +20,29 @@ const [loading, load] = useBusy(async () => {
   more.value = page.more
 })
 onMounted(load)
+
+/** A post opened from the news can be in the list as well. */
+function sync(post: FeedItem) {
+  items.value = items.value?.map((i) =>
+    i.habit.id === post.habit.id && i.user.id === post.user.id && i.day === post.day
+      ? { ...post, photo_id: i.photo_id }
+      : i,
+  )
+}
 </script>
 
 <template>
-  <PageHeader :title="t('feed')" :subtitle="t('feedText')" />
-  <div class="grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-6">
-    <NewsList />
-    <EmptyState v-if="items && !items.length" :title="t('noFeed')" :text="t('noFeedText')" />
-    <template v-for="(item, i) in items" :key="item.photo_id">
-      <FeedCard v-if="item.photo" v-model:item="items![i]!" />
-    </template>
-    <Button v-if="more" variant="outline" class="justify-self-center" :disabled="loading" @click="load">{{
-      t('loadMore')
-    }}</Button>
+  <div class="mx-auto max-w-lg">
+    <PageHeader :title="t('feed')" :subtitle="t('feedText')" />
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <NewsList @changed="sync" />
+      <EmptyState v-if="items && !items.length" :title="t('noFeed')" :text="t('noFeedText')" />
+      <template v-for="(item, i) in items" :key="item.photo_id">
+        <FeedCard v-if="item.photo" v-model:item="items![i]!" />
+      </template>
+      <Button v-if="more" variant="outline" class="justify-self-center" :disabled="loading" @click="load">{{
+        t('loadMore')
+      }}</Button>
+    </div>
   </div>
 </template>

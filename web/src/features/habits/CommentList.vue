@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SendHorizontal, Trash2 } from '@lucide/vue'
-import { ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
@@ -18,9 +18,18 @@ const props = defineProps<{
   /** Whose entry it is. They can delete every comment. */
   ownerId: number
   archived: boolean
+  /** Shows only the latest ones until asked for all. */
+  preview?: boolean
   /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
   onChanged: () => unknown
 }>()
+
+const PREVIEW = 2
+const all = ref(!props.preview)
+const shown = computed(() => (all.value ? props.comments : props.comments.slice(-PREVIEW)))
+
+const form = useTemplateRef('form')
+defineExpose({ focus: () => form.value?.querySelector('input')?.focus() })
 
 const text = ref('')
 const [sending, send] = useBusy(async () => {
@@ -48,8 +57,16 @@ const time = (c: Comment) =>
 
 <template>
   <section :aria-label="t('comments')" class="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <button
+      v-if="shown.length < comments.length"
+      type="button"
+      class="justify-self-start rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      @click="all = true"
+    >
+      {{ t('allComments', comments.length) }}
+    </button>
     <ul v-if="comments.length" class="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <li v-for="c in comments" :key="c.id" class="flex items-start gap-2">
+      <li v-for="c in shown" :key="c.id" class="flex items-start gap-2">
         <UserAvatar :user="c.user" />
         <div class="min-w-0 flex-1">
           <p class="text-xs text-muted-foreground">
@@ -61,13 +78,14 @@ const time = (c: Comment) =>
           v-if="[c.user.id, ownerId].includes(session.user!.id)"
           variant="ghost"
           size="icon"
+          class="-mr-2"
           :aria-label="`${c.user.username}: ${t('deleteComment')}`"
           @click="askToDelete(c)"
           ><Trash2
         /></Button>
       </li>
     </ul>
-    <form v-if="!archived" class="flex gap-2" @submit.prevent="send">
+    <form v-if="!archived" ref="form" class="flex gap-2" @submit.prevent="send">
       <Input
         v-model="text"
         required

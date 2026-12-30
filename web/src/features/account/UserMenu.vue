@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronsUpDown, LogOut, Moon, Settings, ShieldCheck } from '@lucide/vue'
+import { ChevronsUpDown, LogOut, Moon, Settings } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
 import {
@@ -29,7 +29,7 @@ const route = useRoute()
         tab
           ? 'min-w-0 flex-1 flex-col gap-1 px-1 py-2.5 text-[11px]'
           : 'w-full gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
-        ['/settings', '/admin'].includes(route.path)
+        route.path.startsWith('/settings')
           ? tab
             ? 'font-medium'
             : 'bg-sidebar-accent font-medium'
@@ -50,9 +50,6 @@ const route = useRoute()
     >
       <DropdownMenuItem as-child
         ><RouterLink to="/settings"><Settings /> {{ t('settings') }}</RouterLink></DropdownMenuItem
-      >
-      <DropdownMenuItem v-if="user.is_admin" as-child
-        ><RouterLink to="/admin"><ShieldCheck /> {{ t('admin') }}</RouterLink></DropdownMenuItem
       >
       <!-- Stays open, so that the change can be seen and taken back. -->
       <DropdownMenuCheckboxItem

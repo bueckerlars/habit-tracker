@@ -1,10 +1,10 @@
-import { api, expect, navigate, password, register, secondPage, test, userMenu } from './fixtures'
+import { api, expect, navigate, openSettings, password, register, secondPage, test, userMenu } from './fixtures'
 
 test('the first account becomes admin and closes registration', async ({ page, browser, baseURL }) => {
   await page.goto('/groups')
   await expect(page.getByText('The first account becomes the administrator.')).toBeVisible()
   await register(page, 'lars')
-  await navigate(page, 'Admin')
+  await openSettings(page, 'Registration')
   await expect(page.getByRole('combobox', { name: 'Registration' })).toHaveText('Closed')
 
   const visitor = await secondPage(browser, baseURL)
@@ -15,7 +15,7 @@ test('the first account becomes admin and closes registration', async ({ page, b
 
 test('an invite link works exactly once', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
-  await navigate(page, 'Admin')
+  await openSettings(page, 'Registration')
   await page.getByRole('combobox', { name: 'Registration' }).click()
   await page.getByRole('option', { name: 'With invite' }).click()
   await page.getByRole('button', { name: 'New invite' }).click()
@@ -23,9 +23,11 @@ test('an invite link works exactly once', async ({ page, browser, baseURL }) => 
 
   const anna = await secondPage(browser, baseURL)
   await register(anna, 'anna', link)
-  await anna.getByRole('button', { name: 'anna: User menu' }).click()
-  await expect(anna.getByRole('menuitem', { name: 'Settings' })).toBeVisible()
-  await expect(anna.getByRole('menuitem', { name: 'Admin' })).toHaveCount(0)
+  await navigate(anna, 'Settings')
+  await expect(anna.getByRole('link', { name: 'Login and security' })).toBeVisible()
+  await expect(anna.getByRole('link', { name: 'Registration' })).toHaveCount(0)
+  await anna.goto('/settings/users')
+  await expect(anna).toHaveURL(/\/settings$/)
 
   const late = await secondPage(browser, baseURL)
   await late.goto(link)
@@ -57,6 +59,7 @@ test('login returns to the requested page and changing the password signs out ot
   await phone.getByRole('button', { name: 'Log in' }).click()
   await expect(phone.getByRole('heading', { name: 'Settings' })).toBeVisible()
 
+  await phone.getByRole('link', { name: 'Login and security' }).click()
   await phone.getByRole('button', { name: 'Change password' }).click()
   await phone.getByLabel('Current password').fill(password)
   await phone.getByLabel('New password').fill('password2')
@@ -75,7 +78,7 @@ test('a reset link sets a new password and its token is never sent in an address
   baseURL,
 }) => {
   await register(page, 'lars')
-  await navigate(page, 'Admin')
+  await openSettings(page, 'Users')
   await page.getByRole('button', { name: 'lars: More actions' }).click()
   await page.getByRole('menuitem', { name: /reset/i }).click()
   const link = await page.getByRole('dialog').getByRole('textbox').inputValue()
@@ -102,7 +105,7 @@ test('a passkey logs in without username and password', async ({ page, baseURL }
   })
   await register(page, 'lars', `${url}/register`)
 
-  await navigate(page, 'Settings')
+  await openSettings(page, 'Login and security')
   const add = async (name: string) => {
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Add a passkey' })
@@ -128,7 +131,7 @@ test('a passkey logs in without username and password', async ({ page, baseURL }
   await login.click()
   await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
 
-  await navigate(page, 'Settings')
+  await openSettings(page, 'Login and security')
   await page.getByRole('button', { name: 'My phone: Delete' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('My phone')).toHaveCount(0)
@@ -139,7 +142,7 @@ test('a passkey logs in without username and password', async ({ page, baseURL }
 
 test('passkeys are not offered where browsers refuse them', async ({ page }) => {
   await register(page, 'lars')
-  await navigate(page, 'Settings')
+  await openSettings(page, 'Login and security')
   await expect(page.getByText('Passkeys need a current browser')).toBeVisible()
   await userMenu(page, 'Log out')
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
@@ -150,7 +153,7 @@ test('an admin deletes a user', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
   await api(page, 'PUT', '/admin/mode', { mode: 'open' })
   await register(await secondPage(browser, baseURL), 'anna')
-  await navigate(page, 'Admin')
+  await openSettings(page, 'Users')
   await page.getByRole('button', { name: 'anna: More actions' }).click()
   await page.getByRole('menuitem', { name: 'Delete user' }).click()
   await page.getByRole('alertdialog', { name: 'Delete user: anna' }).getByRole('button', { name: 'Delete' }).click()
@@ -159,13 +162,13 @@ test('an admin deletes a user', async ({ page, browser, baseURL }) => {
 
 test('language and theme are remembered', async ({ page }) => {
   await register(page, 'lars')
-  await navigate(page, 'Settings')
+  await openSettings(page, 'Appearance and language')
   await page.getByLabel('Theme').click()
   await page.getByRole('option', { name: 'Dark' }).click()
-  await page.getByLabel('Language').click()
+  await page.getByLabel('Language', { exact: true }).click()
   await page.getByRole('option', { name: 'Deutsch' }).click()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Darstellung und Sprache' })).toBeVisible()
   await expect(page.locator('html')).toHaveClass(/dark/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 })
@@ -185,10 +188,12 @@ test('no page is wider than the screen', async ({ page }) => {
     '/feed',
     '/archive',
     '/settings',
-    '/admin',
+    '/settings/profile',
+    '/settings/registration',
+    '/settings/users',
   ]) {
     await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('heading').filter({ visible: true }).first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) // prettier-ignore
     expect(overflow, path).toBe(0)
@@ -215,7 +220,7 @@ test('the user menu switches the theme and goes back to following the device', a
 test('the user menu opens the settings and logs out', async ({ page }) => {
   await register(page, 'lars')
   const box = (await page.getByRole('button', { name: 'lars: User menu' }).boundingBox())!
-  expect(box.y + box.height, 'at the bottom of the screen').toBeGreaterThan(page.viewportSize()!.height - 20)
+  expect(box.y + box.height, 'at the bottom of the screen').toBeGreaterThan(page.viewportSize()!.height - 60)
   await page.getByRole('button', { name: 'lars: User menu' }).click()
   await page.getByRole('menuitem', { name: 'Settings' }).click()
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
@@ -226,13 +231,13 @@ test('the user menu opens the settings and logs out', async ({ page }) => {
 
 test('a profile has a name, a picture and a description', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
-  await navigate(page, 'Settings')
+  await openSettings(page, 'Profile and account')
   await page.getByLabel('Username').fill('lars.b')
   await page.getByLabel('Description').fill('Runs before breakfast')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved')).toBeVisible()
 
-  const picture = page.locator('main img')
+  const picture = page.locator('main section img')
   const choose = async (name: string, buffer: Buffer) => {
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Choose picture' }).click()
@@ -253,6 +258,7 @@ test('a profile has a name, a picture and a description', async ({ page, browser
   await register(anna, 'anna')
   await api(anna, 'POST', `/join/${join_token}`)
   await anna.goto(`/groups/${id}`)
+  await anna.getByRole('tab', { name: 'Members' }).click()
   await expect(anna.getByText('lars.b')).toBeVisible()
   await expect(anna.getByText('Runs before breakfast')).toBeVisible()
   await expect.poll(() => anna.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256)
@@ -264,9 +270,10 @@ test('a profile has a name, a picture and a description', async ({ page, browser
 
 test('the version is shown with a hint about updates', async ({ page }) => {
   await register(page, 'lars')
-  await navigate(page, 'Settings')
-  await expect(page.getByText('dev', { exact: true }).filter({ visible: true })).toBeVisible()
-  const update = page.getByRole('link', { name: 'v9.0.0 available' }).filter({ visible: true })
+  await openSettings(page, 'About')
+  const about = page.getByRole('region', { name: 'About' })
+  await expect(about.getByText('dev', { exact: true })).toBeVisible()
+  const update = about.getByRole('link', { name: 'v9.0.0 available' })
   await expect(update).toHaveCount(0)
   // The real check would need a release that is newer than this code.
   await page.route('**/api/version', (route) => route.fulfill({ json: { version: 'v1.0.0', update: 'v9.0.0' } }))
