@@ -12,6 +12,10 @@ func (t tx) AddBreak(userID int64, b domain.Break) error {
 		userID, b.HabitID, b.Start, b.End)
 }
 
+func (t tx) UpdateBreak(b domain.Break) error {
+	return t.exec(`UPDATE breaks SET start_on = ?, end_on = nullif(?, '') WHERE id = ?`, b.Start, b.End, b.ID)
+}
+
 func (t tx) DeleteBreak(id int64) error { return t.exec(`DELETE FROM breaks WHERE id = ?`, id) }
 
 func (t tx) MoveBreaks(fromHabitID, toHabitID, userID int64) error {

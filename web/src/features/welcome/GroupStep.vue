@@ -58,7 +58,7 @@ const [creating, create] = useBusy(async (name: string) => {
   <EmptyState v-if="invited" :title="t('joinGroup', invited.name)" :text="t('joinGroupText')">
     <Button size="lg" :disabled="joining || busy" @click="join">{{ t('join') }}</Button>
   </EmptyState>
-  <div v-else-if="own" class="grid gap-3">
+  <div v-else-if="own" class="grid grid-cols-[minmax(0,1fr)] gap-3">
     <p class="text-sm wrap-break-word">{{ t('welcomeGroupReady', own.name) }}</p>
     <CopyField :value="link" />
   </div>

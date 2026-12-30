@@ -36,7 +36,8 @@ func TestBreaks(t *testing.T) {
 		t.Errorf("another habit: %+v", p.Stats)
 	}
 
-	expect(t, core.EndBreak(t.Context(), actor, breaksOf(t, core, actor)[0].ID), nil)
+	first := breaksOf(t, core, actor)[0].ID
+	expect(t, core.EndBreak(t.Context(), actor, first), nil)
 	p, err = core.Habit(t.Context(), actor, run)
 	expect(t, err, nil)
 	if p.Paused || !p.Due || p.Current != 2 {
@@ -55,7 +56,7 @@ func TestBreaks(t *testing.T) {
 	if len(left) != 1 || left[0].HabitID != run || left[0].End != "2026-12-30" {
 		t.Errorf("breaks %+v", left)
 	}
-	expect(t, core.EndBreak(t.Context(), actor, left[0].ID), nil) // it is over already, for example on another device
+	expect(t, core.EndBreak(t.Context(), actor, first), nil) // it is over already, for example on another device
 	expect(t, core.DeleteBreak(t.Context(), actor, left[0].ID), nil)
 	expect(t, core.DeleteBreak(t.Context(), actor, left[0].ID), domain.ErrNotFound)
 
@@ -84,6 +85,21 @@ func TestBreakLimits(t *testing.T) {
 		expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-30", "2026-12-30"), nil)
 	}
 	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-30", ""), domain.ErrTooManyBreaks)
+}
+
+func TestListsLeaveOutOldBreaks(t *testing.T) {
+	core, _ := newApp(t)
+	actor := register(t, core, "admin")
+	h := create(t, core, actor, "Run").ID
+	expect(t, core.AddBreak(t.Context(), actor, 0, "2020-01-01", "2020-01-31"), nil)
+	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-01", "2026-12-02"), nil)
+	habits, err := core.Habits(t.Context(), actor, false)
+	expect(t, err, nil)
+	full, err := core.Habit(t.Context(), actor, h)
+	expect(t, err, nil)
+	if len(habits[0].Breaks) != 1 || len(full.Breaks) != 2 {
+		t.Errorf("list %v, page %v", habits[0].Breaks, full.Breaks)
+	}
 }
 
 func TestBreaksInGroups(t *testing.T) {

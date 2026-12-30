@@ -232,3 +232,47 @@ for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
     await expect(traveller.locator(`[data-day="${localToday}"]`)).toHaveAttribute('fill-opacity', '1')
   })
 }
+
+test('late answers do not touch another day', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  for (const ago of [1, 2]) {
+    await api(page, 'PUT', `/habits/${id}/days/${day(ago)}`, { count: 1 })
+    await api(page, 'POST', `/habits/${id}/entries/1/${day(ago)}/comments`, { text: 'Keep me' })
+  }
+  await page.goto(`/habits/${id}`)
+  const dialog = page.getByRole('dialog')
+  const open = async (ago: number) => {
+    await page.locator(`[data-day="${day(ago)}"]`).click()
+    await expect(dialog.getByLabel('Date')).toHaveValue(day(ago))
+  }
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(`**/days/${day(1)}`, async (route) => {
+    await held
+    await route.continue()
+  })
+
+  // The server will ask whether to delete the entry with its comment, but by then another day is open.
+  await open(1)
+  await dialog.getByLabel('Count').fill('0')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await open(2)
+  await dialog.getByLabel('Note').fill('Typed')
+  const refused = page.waitForResponse(`**/days/${day(1)}`)
+  answer()
+  await refused
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(dialog.getByLabel('Note')).toHaveValue('Typed')
+
+  // Another date keeps the text.
+  await dialog.getByLabel('Date').fill(day(3))
+  await expect(dialog.getByLabel('Note')).toHaveValue('Typed')
+})
+
+test('long names stay inside the card', async ({ page }) => {
+  await api(page, 'POST', '/habits', habit('Every evening twenty minutes of guitar and stretching'))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /Mark as done/ })).toBeInViewport({ ratio: 1 })
+})

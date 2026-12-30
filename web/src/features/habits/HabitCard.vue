@@ -27,7 +27,7 @@ const day = ref<string>()
 
 <template>
   <Card>
-    <CardContent class="grid gap-4">
+    <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div class="flex items-center gap-3">
         <RouterLink
           :to="`/habits/${habit.id}`"

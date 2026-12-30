@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Minus, Plus } from '@lucide/vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
@@ -24,30 +25,40 @@ const count = ref(0)
 const note = ref('')
 const confirming = ref(false)
 
+const savedNote = (value = day.value) => full.value?.notes?.[value ?? ''] ?? ''
+const view = ref(0) // changes with every day shown, so that late answers do not touch another one
+
 watch(day, async (value, old) => {
+  const current = ++view.value
+  confirming.value = false
+  const typed = value && old && note.value !== savedNote(old) ? note.value : ''
   if (value && !old) {
     full.value = undefined
-    full.value = await api<Progress>('GET', `/habits/${props.habit.id}`)
+    const loaded = await api<Progress>('GET', `/habits/${props.habit.id}`)
+    if (current !== view.value) return
+    full.value = loaded
   }
-  count.value = full.value?.days[day.value ?? '']?.count ?? 0
-  note.value = full.value?.notes?.[day.value ?? ''] ?? ''
+  count.value = full.value?.days[value ?? '']?.count ?? 0
+  note.value = [savedNote(), typed].filter(Boolean).join('\n') // picking another date keeps what was typed
 })
 
 async function refresh() {
   emit('updated', await api<Progress>('GET', `/habits/${props.habit.id}`))
 }
 
-async function save(discard: boolean) {
+const saving = ref(0) // the view that is being saved
+const [busy, save] = useBusy(async (discard: boolean) => {
   // Closing the dialog during a request resets these.
+  const current = (saving.value = view.value)
   const path = `/habits/${props.habit.id}/days/${day.value}`
   const text = note.value
-  const noteChanged = text !== (full.value?.notes?.[day.value ?? ''] ?? '')
+  const noteChanged = text !== savedNote()
   let updated: Progress
   try {
     updated = await api<Progress>('PUT', path, { count: Number(count.value), discard })
   } catch (error) {
     if (!(error instanceof ApiError) || error.message !== 'entry_in_use') throw error
-    confirming.value = true
+    confirming.value = current === view.value
     return
   }
   try {
@@ -55,8 +66,9 @@ async function save(discard: boolean) {
   } finally {
     emit('updated', updated) // the count is saved even if the note is not
   }
-  day.value = undefined
-}
+  if (current === view.value) day.value = undefined
+})
+const locked = computed(() => !full.value || (busy.value && saving.value === view.value))
 </script>
 
 <template>
@@ -76,6 +88,7 @@ async function save(discard: boolean) {
             required
             :min="full?.first_day || '2000-01-01'"
             :max="today"
+            :disabled="locked"
             @change="day = ($event.target as HTMLInputElement).value || day"
           />
         </div>
@@ -87,14 +100,14 @@ async function save(discard: boolean) {
               variant="outline"
               size="icon"
               :aria-label="t('decrease')"
-              :disabled="!full || count <= 0"
+              :disabled="locked || count <= 0"
               @click="count--"
               ><Minus
             /></Button>
             <Input
               id="count"
               v-model.number="count"
-              :disabled="!full"
+              :disabled="locked"
               type="number"
               min="0"
               max="100000"
@@ -106,7 +119,7 @@ async function save(discard: boolean) {
               variant="outline"
               size="icon"
               :aria-label="t('increase')"
-              :disabled="!full"
+              :disabled="locked"
               @click="count++"
               ><Plus
             /></Button>
@@ -116,9 +129,9 @@ async function save(discard: boolean) {
           <Label for="note"
             >{{ t('note') }} <span class="font-normal text-muted-foreground">({{ t('noteHint') }})</span></Label
           >
-          <Textarea id="note" v-model="note" :disabled="!full" maxlength="1000" rows="2" />
+          <Textarea id="note" v-model="note" :disabled="locked" maxlength="1000" rows="2" />
         </div>
-        <Button type="submit" class="sm:justify-self-end" :disabled="!full">{{ t('save') }}</Button>
+        <Button type="submit" class="sm:justify-self-end" :disabled="!full || busy">{{ t('save') }}</Button>
       </form>
       <EntryDetails
         v-if="day && full?.days[day]"

@@ -67,7 +67,11 @@ async function move(section: Progress[], index: number, offset: number) {
     <Button v-if="habits?.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
       ><Pause /> <span class="max-sm:sr-only">{{ t('break') }}</span></Button
     >
-    <Button size="lg" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
+    <Button size="lg" :aria-label="t('newHabit')" @click="creating = true"
+      ><Plus /> <span class="sm:hidden">{{ t('new') }}</span><span class="max-sm:hidden">{{
+        t('newHabit')
+      }}</span></Button
+    >
   </PageHeader>
   <div v-if="allPaused" class="mb-6 flex items-center justify-between gap-3 rounded-xl border p-4">
     <p>{{ t('allPaused') }}</p>

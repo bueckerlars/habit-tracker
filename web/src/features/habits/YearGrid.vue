@@ -150,7 +150,7 @@ function onClick(event: MouseEvent) {
       <div
         v-if="hover"
         class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background"
-        :style="{ left: `${hover.x}px`, top: `${hover.y}px` }"
+        :style="{ left: `clamp(7.5rem, ${hover.x}px, 100vw - 7.5rem)`, top: `${hover.y}px` }"
       >
         <b class="font-medium">{{
           days[hover.day]?.count ? `${days[hover.day]!.count}×` : isPaused(hover.day) ? t('paused') : t('nothing')

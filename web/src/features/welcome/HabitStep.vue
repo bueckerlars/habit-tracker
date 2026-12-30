@@ -25,7 +25,7 @@ function create(from?: Template) {
 </script>
 
 <template>
-  <section v-if="habits.length" class="grid gap-2">
+  <section v-if="habits.length" class="grid grid-cols-[minmax(0,1fr)] gap-2">
     <h2 class="text-sm font-medium">{{ t('addedHabits') }}</h2>
     <ul class="divide-y rounded-xl bg-card ring-1 ring-foreground/10">
       <li v-for="h in habits" :key="h.id" class="flex items-center gap-3 px-3 py-2.5 text-sm">

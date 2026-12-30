@@ -85,6 +85,7 @@ type Habits interface {
 
 	Breaks(userID int64) ([]domain.Break, error) // latest first
 	AddBreak(userID int64, b domain.Break) error
+	UpdateBreak(b domain.Break) error
 	DeleteBreak(id int64) error
 	MoveBreaks(fromHabitID, toHabitID, userID int64) error // only those for this one habit
 	RemoveBreaks(habitID, userID int64) error              // only those for this one habit

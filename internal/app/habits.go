@@ -3,7 +3,8 @@ package app
 import (
 	"context"
 	"errors"
-	"time"
+	"maps"
+	"slices"
 
 	"habit-tracker/internal/domain"
 	"habit-tracker/internal/domain/streak"
@@ -89,7 +90,7 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	p.Stats = streak.Compute(rules, append(pauses, breaks...), entries, participant.JoinedOn, actor.Today)
 	p.Paused = p.Paused && !v.Archived // being archived is not a break
 	if !full {
-		dropOldDays(p.Days, actor.Today)
+		p.dropOldDays(actor.Today)
 	}
 	if p.Photo, err = tx.Photo(domain.EntryID{HabitID: v.ID, UserID: userID, Day: actor.Today}); err != nil {
 		return
@@ -100,15 +101,11 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	return
 }
 
-// dropOldDays keeps only the days that the rolling year grid can show.
-func dropOldDays(days map[string]streak.Day, today string) {
-	t, _ := time.Parse(streak.DayFormat, today)
-	since := t.AddDate(0, 0, -371).Format(streak.DayFormat)
-	for d := range days {
-		if d < since {
-			delete(days, d)
-		}
-	}
+// dropOldDays keeps only the days and breaks that the rolling year grid can show.
+func (p *Progress) dropOldDays(today string) {
+	since := streak.AddDays(today, -371)
+	maps.DeleteFunc(p.Days, func(d string, _ streak.Day) bool { return d < since })
+	p.Breaks = slices.DeleteFunc(p.Breaks, func(b streak.Pause) bool { return b.End <= since })
 }
 
 func ownProgress(tx Tx, actor Actor, id int64, full bool) (Progress, error) {

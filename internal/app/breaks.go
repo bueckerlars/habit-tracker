@@ -56,14 +56,11 @@ func (a *App) EndBreak(ctx context.Context, actor Actor, id int64) error {
 		if err != nil || !b.Covers(actor.Today) {
 			return err
 		}
-		if err := tx.DeleteBreak(id); err != nil {
-			return err
-		}
 		if b.Start == actor.Today {
-			return nil // no day is left
+			return tx.DeleteBreak(id) // no day is left
 		}
 		b.End = actor.Today
-		return tx.AddBreak(actor.UserID, b)
+		return tx.UpdateBreak(b)
 	})
 }
 

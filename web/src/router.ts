@@ -9,7 +9,6 @@ import ArchivePage from './features/habits/ArchivePage.vue'
 import HabitPage from './features/habits/HabitPage.vue'
 import TodayPage from './features/habits/TodayPage.vue'
 import NotificationsPage from './features/groups/NotificationsPage.vue'
-import WelcomePage from './features/welcome/WelcomePage.vue'
 import { localPath } from './lib/next'
 import { session } from './lib/session'
 
@@ -28,7 +27,7 @@ export const router = createRouter({
     { path: '/join/:token', component: JoinPage },
     { path: '/settings/:section?', component: SettingsPage },
     { path: '/admin', redirect: '/settings/registration' },
-    { path: '/welcome', component: WelcomePage, meta: { fullscreen: true } },
+    { path: '/welcome', component: () => import('./features/welcome/WelcomePage.vue'), meta: { fullscreen: true } },
     { path: '/login', component: AuthPage, meta: { public: true } },
     { path: '/register', component: AuthPage, meta: { public: true } },
     { path: '/reset', component: AuthPage, meta: { public: true } },

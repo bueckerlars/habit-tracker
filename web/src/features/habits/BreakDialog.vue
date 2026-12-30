@@ -31,8 +31,10 @@ const deleting = ref<Break>()
 const confirming = ref(false)
 const latest = computed(() => `${Number(today.value.slice(0, 4)) + 2}${today.value.slice(4).replace('02-29', '02-28')}`)
 
+let opening = 0 // so that late answers do not close the dialog after it was opened again
 watch(open, async (isOpen) => {
   if (!isOpen) return
+  opening++
   scope.value = 'habit'
   from.value = today.value
   until.value = ''
@@ -43,8 +45,9 @@ watch(open, async (isOpen) => {
 
 /** Closes first, because the habit moves on the page and takes the dialog with it. */
 const [busy, run] = useBusy(async (method: string, path: string, body?: unknown) => {
+  const current = opening
   await api(method, `/breaks${path}`, body)
-  open.value = false
+  if (current === opening) open.value = false
   props.onChanged()
 })
 async function add() {
