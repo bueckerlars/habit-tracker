@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronsUpDown, LogOut, Moon, Settings } from '@lucide/vue'
+import { LogOut, Moon, Settings } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
 import {
@@ -28,19 +28,20 @@ const route = useRoute()
       :class="[
         tab
           ? 'min-w-0 flex-auto flex-col gap-1 px-1 py-2.5 text-[11px]'
-          : 'w-full gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
+          : 'w-full min-w-0 gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
         route.path.startsWith('/settings')
           ? tab
             ? 'font-medium'
-            : 'bg-sidebar-accent font-medium'
+            : 'bg-sidebar-accent'
           : tab && 'text-muted-foreground',
       ]"
     >
       <UserAvatar :user="user" :class="tab && 'size-5 text-[9px]'" />
-      <span class="truncate" :class="tab ? 'max-w-full' : 'min-w-0 flex-1 font-medium'">{{
-        tab ? t('account') : user.username
-      }}</span>
-      <ChevronsUpDown v-if="!tab" class="size-4 shrink-0 text-muted-foreground" />
+      <span v-if="tab" class="max-w-full truncate">{{ t('account') }}</span>
+      <span v-else class="min-w-0 flex-1 overflow-hidden">
+        <span class="block truncate font-medium">{{ user.username }}</span>
+        <span class="block truncate text-xs font-normal text-muted-foreground">{{ t('account') }}</span>
+      </span>
     </DropdownMenuTrigger>
     <DropdownMenuContent
       side="top"
