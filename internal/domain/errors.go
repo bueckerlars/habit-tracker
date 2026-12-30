@@ -43,6 +43,7 @@ var (
 	ErrPasskey            = Error{KindInvalid, "passkey_failed"}
 	ErrTooManyPasskeys    = Error{KindConflict, "too_many_passkeys"}
 
+	ErrTooManyHabits    = Error{KindConflict, "too_many_habits"}
 	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
 	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
 	ErrEntryInUse       = Error{KindConflict, "entry_in_use"}

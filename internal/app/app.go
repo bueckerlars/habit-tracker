@@ -48,6 +48,15 @@ func query[T any](ctx context.Context, a *App, work func(Tx) (T, error)) (result
 	return
 }
 
+// view executes a use case that only reads.
+func view[T any](ctx context.Context, a *App, work func(Tx) (T, error)) (result T, err error) {
+	err = a.store.InReadTx(ctx, func(tx Tx) error {
+		result, err = work(tx)
+		return err
+	})
+	return
+}
+
 func requireAdmin(tx Tx, actor Actor) error {
 	u, err := tx.User(actor.UserID)
 	if err == nil && !u.IsAdmin {

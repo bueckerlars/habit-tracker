@@ -16,7 +16,7 @@ const (
 )
 
 func (a *App) RegistrationMode(ctx context.Context) (domain.RegistrationMode, error) {
-	return query(ctx, a, Tx.RegistrationMode)
+	return view(ctx, a, Tx.RegistrationMode)
 }
 
 // Password hashing is slow on purpose, so it always happens outside of
@@ -25,7 +25,7 @@ func (a *App) RegistrationMode(ctx context.Context) (domain.RegistrationMode, er
 // Register creates a user as far as the registration mode allows it. The first one becomes admin.
 func (a *App) Register(ctx context.Context, client, username, password, invite string) (u domain.User, err error) {
 	// Check everything once before the slow hashing, so that strangers cannot keep the server busy.
-	mode, err := query(ctx, a, func(tx Tx) (domain.RegistrationMode, error) { return a.admit(tx, invite) })
+	mode, err := view(ctx, a, func(tx Tx) (domain.RegistrationMode, error) { return a.admit(tx, invite) })
 	if err != nil {
 		return
 	}
@@ -109,7 +109,7 @@ func (a *App) Login(ctx context.Context, client, username, password string) (dom
 	if err := a.limiter.attempt(loginKey(client, username), a.now()); err != nil {
 		return domain.User{}, err
 	}
-	u, err := query(ctx, a, func(tx Tx) (domain.User, error) { return tx.UserByName(username) })
+	u, err := view(ctx, a, func(tx Tx) (domain.User, error) { return tx.UserByName(username) })
 	if errors.Is(err, domain.ErrNotFound) {
 		u.PasswordHash = a.dummyHash // same response time as for an existing user
 	} else if err != nil {
@@ -136,7 +136,7 @@ type Session struct {
 
 // Authenticate returns the user of a session, or ErrLoginRequired if the session has ended.
 func (a *App) Authenticate(ctx context.Context, s Session) (domain.User, error) {
-	return query(ctx, a, func(tx Tx) (domain.User, error) {
+	return view(ctx, a, func(tx Tx) (domain.User, error) {
 		u, err := tx.User(s.UserID)
 		if errors.Is(err, domain.ErrNotFound) || err == nil && u.TokenVersion != s.TokenVersion {
 			return domain.User{}, domain.ErrLoginRequired
@@ -188,7 +188,7 @@ func (a *App) confirmPassword(ctx context.Context, actor Actor, password string)
 	if err := a.limiter.attempt(key, a.now()); err != nil {
 		return domain.User{}, err
 	}
-	u, err := query(ctx, a, func(tx Tx) (domain.User, error) { return tx.User(actor.UserID) })
+	u, err := view(ctx, a, func(tx Tx) (domain.User, error) { return tx.User(actor.UserID) })
 	if err != nil {
 		return u, err
 	}
@@ -236,7 +236,7 @@ func (a *App) ResetPassword(ctx context.Context, client, token, password string)
 		}
 		return u, err
 	}
-	if _, err := query(ctx, a, byToken); err != nil { // before the slow hashing
+	if _, err := view(ctx, a, byToken); err != nil { // before the slow hashing
 		return domain.User{}, err
 	}
 	hash, err := a.hash(ctx, password)

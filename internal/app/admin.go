@@ -14,7 +14,7 @@ type AdminOverview struct {
 }
 
 func (a *App) AdminOverview(ctx context.Context, actor Actor) (AdminOverview, error) {
-	return query(ctx, a, func(tx Tx) (o AdminOverview, err error) {
+	return view(ctx, a, func(tx Tx) (o AdminOverview, err error) {
 		if err = requireAdmin(tx, actor); err != nil {
 			return
 		}

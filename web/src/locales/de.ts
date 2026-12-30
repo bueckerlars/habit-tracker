@@ -194,6 +194,7 @@ export const de: Messages = {
   invalid_username: 'Dieser Benutzername ist nicht erlaubt.',
   username_taken: 'Dieser Benutzername ist vergeben.',
   server_busy: 'Der Server ist ausgelastet. Versuche es gleich noch einmal.',
+  too_many_habits: 'Du hast das Limit von 200 Gewohnheiten erreicht. Lösche zuerst archivierte.',
   too_many_attempts: 'Zu viele Versuche. Versuche es in 15 Minuten wieder.',
   archive_first: 'Archiviere die Gewohnheit zuerst.',
   before_joining: 'Du kannst nur Tage seit deinem Beitritt eintragen.',

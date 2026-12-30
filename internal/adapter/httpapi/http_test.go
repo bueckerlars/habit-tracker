@@ -1,7 +1,10 @@
 package httpapi
 
 import (
+	"bytes"
+	"compress/gzip"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -173,4 +176,27 @@ func TestLogoutEndsOnlyThisSession(t *testing.T) {
 	copied.call(401, "GET", "/habits", nil)
 	laptop.call(200, "GET", "/habits", nil)
 	(&client{t: t, h: phone.h}).call(200, "POST", "/logout", nil) // not signed in
+}
+
+func TestLargeAnswersAreCompressed(t *testing.T) {
+	u, _ := newServer(t).signup("admin")
+	small := u.raw("GET", "/api/habits", "", "Accept-Encoding", "gzip")
+	if small.Header().Get("Content-Encoding") != "" {
+		t.Error("a small answer was compressed")
+	}
+	for range 10 {
+		u.call(200, "POST", "/habits", running)
+	}
+	plain := u.raw("GET", "/api/habits", "")
+	zipped := u.raw("GET", "/api/habits", "", "Accept-Encoding", "gzip")
+	if plain.Header().Get("Content-Encoding") != "" || zipped.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("encodings %q and %q", plain.Header(), zipped.Header())
+	}
+	z, err := gzip.NewReader(zipped.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, err := io.ReadAll(z); err != nil || !bytes.Equal(body, plain.Body.Bytes()) {
+		t.Errorf("error %v, body %s", err, body)
+	}
 }

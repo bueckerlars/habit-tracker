@@ -16,7 +16,7 @@ Agreed on 2026-12-30, before the first line of code.
 
 ## Habits
 
-- A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered.
+- A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered. One person can have up to 200, including archived ones.
 - Each day stores a **count** against a **target** (default 1).
 - Schedules: **every day**, **specific weekdays**, or **X times per week**. Not included: X per month, every N days.
 - Any past day can be edited, future days cannot. "Today" follows the device timezone.

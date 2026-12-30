@@ -73,7 +73,7 @@ func New(a *app.App, secret []byte, config Config, frontend http.Handler) http.H
 	authed("POST /api/join/{token}", joinGroup)
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+		writeJSON(w, r, http.StatusNotFound, map[string]string{"error": "not_found"})
 	})
 	mux.Handle("/", frontend)
 

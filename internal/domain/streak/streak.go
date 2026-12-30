@@ -77,7 +77,7 @@ func paused(pauses []Pause, d string) bool {
 // Compute walks every day from the first one up to today. rules must be
 // non-empty and sorted; the first also applies to all days before it.
 func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today string) Stats {
-	s := Stats{Days: map[string]Day{}}
+	s := Stats{Days: make(map[string]Day, len(entries))}
 	start = min(start, today) // after travelling west, today can be before the start
 	for d := range entries {
 		start = min(start, d)
@@ -104,31 +104,33 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 	var segmentExpected float64 // the segment's share of the weekly goal inside the 30 days
 	wholeWeek := false          // the week ran under one rule without pauses, so it can break the streak
 	i := 0
-	for d := first; !d.After(last); d = d.AddDate(0, 0, 1) {
-		date := d.Format(DayFormat)
+	var date []byte // reused, because a string for each day of many years would be slow
+	for d := first; !d.After(last); d = d.Add(24 * time.Hour) {
+		date = d.AppendFormat(date[:0], DayFormat)
+		isToday := d.Equal(last)
 		weekday := (int(d.Weekday()) + 6) % 7
 		if weekday == 0 {
 			weekDone, segmentDone, segmentExpected, weekCounted, wholeWeek = 0, 0, 0, false, true
 		}
-		for i+1 < len(rules) && rules[i+1].From <= date {
+		for i+1 < len(rules) && rules[i+1].From <= string(date) {
 			i++
 			if weekday != 0 {
 				wholeWeek = false
 			}
 		}
 		r := rules[i]
-		isPaused := paused(pauses, date)
+		isPaused := len(pauses) > 0 && paused(pauses, string(date))
 		if isPaused {
 			wholeWeek = false
 		}
-		count := entries[date]
+		count := entries[string(date)]
 		done := count >= r.Target
 		if count > 0 {
 			level := 4
 			if !done {
 				level = (count*3 + r.Target - 1) / r.Target
 			}
-			s.Days[date] = Day{count, level}
+			s.Days[string(date)] = Day{count, level}
 		}
 		if done {
 			s.Total++
@@ -146,14 +148,14 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 			}
 			changesTomorrow := i+1 < len(rules) && rules[i+1].Kind != "weekly" &&
 				rules[i+1].From == d.AddDate(0, 0, 1).Format(DayFormat)
-			if weekday == 6 || date == today || changesTomorrow {
+			if weekday == 6 || isToday || changesTomorrow {
 				met := weekDone >= r.Times
 				if met {
 					extend(segmentDone)
-				} else if weekday == 6 && date != today && wholeWeek {
+				} else if weekday == 6 && !isToday && wholeWeek {
 					reset()
 				}
-				if met || date != today { // an open week does not lower the rate
+				if met || !isToday { // an open week does not lower the rate
 					expected += segmentExpected
 					achieved += segmentExpected * min(1, float64(weekDone)/float64(r.Times))
 				}
@@ -162,10 +164,10 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 		} else if scheduled {
 			if done {
 				extend(1)
-			} else if date != today && !isPaused {
+			} else if !isToday && !isPaused {
 				reset()
 			}
-			if inWindow && (done || date != today) {
+			if inWindow && (done || !isToday) {
 				expected++
 				if done {
 					achieved++
@@ -173,7 +175,7 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 			}
 		}
 
-		if date == today {
+		if isToday {
 			s.DoneToday = done
 			s.WeekDone = weekDone
 			s.Due = scheduled

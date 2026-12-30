@@ -109,12 +109,12 @@ func ownProgress(tx Tx, actor Actor, id int64, full bool) (Progress, error) {
 
 // Habit returns the actor's own progress with its full history.
 func (a *App) Habit(ctx context.Context, actor Actor, id int64) (Progress, error) {
-	return query(ctx, a, func(tx Tx) (Progress, error) { return ownProgress(tx, actor, id, true) })
+	return view(ctx, a, func(tx Tx) (Progress, error) { return ownProgress(tx, actor, id, true) })
 }
 
 // Habits returns the actor's active or archived habits in their own order.
 func (a *App) Habits(ctx context.Context, actor Actor, archived bool) ([]Progress, error) {
-	return query(ctx, a, func(tx Tx) ([]Progress, error) {
+	return view(ctx, a, func(tx Tx) ([]Progress, error) {
 		habits, err := tx.HabitsOf(actor.UserID, archived)
 		if err != nil {
 			return nil, err
@@ -143,6 +143,13 @@ func (a *App) CreateHabit(ctx context.Context, actor Actor, d domain.Details) (P
 func createHabit(tx Tx, actor Actor, group *domain.HabitGroup, d domain.Details) (p Progress, err error) {
 	if err = d.Normalize(); err != nil {
 		return
+	}
+	count, err := tx.CountHabits(actor.UserID)
+	if err != nil {
+		return
+	}
+	if count >= domain.MaxHabits {
+		return p, domain.ErrTooManyHabits
 	}
 	id, err := tx.AddHabit(domain.Habit{Details: d, Group: group})
 	if err != nil {

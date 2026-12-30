@@ -74,7 +74,7 @@ type registration struct {
 }
 
 func (a *App) Passkeys(ctx context.Context, actor Actor) ([]domain.Passkey, error) {
-	return query(ctx, a, func(tx Tx) ([]domain.Passkey, error) { return tx.PasskeysOf(actor.UserID) })
+	return view(ctx, a, func(tx Tx) ([]domain.Passkey, error) { return tx.PasskeysOf(actor.UserID) })
 }
 
 // StartPasskeyRegistration checks the password, because a passkey is a lasting way into the account.

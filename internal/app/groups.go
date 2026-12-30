@@ -73,7 +73,7 @@ func (a *App) asOwner(ctx context.Context, actor Actor, groupID int64, work func
 }
 
 func (a *App) Groups(ctx context.Context, actor Actor) ([]domain.Group, error) {
-	return query(ctx, a, func(tx Tx) ([]domain.Group, error) { return tx.GroupsOf(actor.UserID) })
+	return view(ctx, a, func(tx Tx) ([]domain.Group, error) { return tx.GroupsOf(actor.UserID) })
 }
 
 func (a *App) CreateGroup(ctx context.Context, actor Actor, name string) (domain.Group, error) {
@@ -195,7 +195,7 @@ func groupByToken(tx Tx, token string) (domain.Group, error) {
 
 // PreviewJoin returns the group a join link leads to.
 func (a *App) PreviewJoin(ctx context.Context, token string) (domain.Group, error) {
-	return query(ctx, a, func(tx Tx) (domain.Group, error) { return groupByToken(tx, token) })
+	return view(ctx, a, func(tx Tx) (domain.Group, error) { return groupByToken(tx, token) })
 }
 
 func (a *App) JoinGroup(ctx context.Context, actor Actor, token string) (domain.Group, error) {
@@ -209,7 +209,7 @@ func (a *App) JoinGroup(ctx context.Context, actor Actor, token string) (domain.
 }
 
 func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, error) {
-	return query(ctx, a, func(tx Tx) (d GroupDetail, err error) {
+	return view(ctx, a, func(tx Tx) (d GroupDetail, err error) {
 		if d.Group, err = memberGroup(tx, actor, id); err != nil {
 			return
 		}
@@ -267,7 +267,7 @@ func loadGroupHabit(tx Tx, actor Actor, h domain.Habit, members []domain.Member)
 
 // MemberHabit shows another member's full history, for group habits and shared ones.
 func (a *App) MemberHabit(ctx context.Context, actor Actor, groupID, habitID, userID int64) (MemberProgress, error) {
-	return query(ctx, a, func(tx Tx) (mp MemberProgress, err error) {
+	return view(ctx, a, func(tx Tx) (mp MemberProgress, err error) {
 		if _, err = memberGroup(tx, actor, groupID); err != nil {
 			return
 		}
