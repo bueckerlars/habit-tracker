@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AdminPage from './features/account/AdminPage.vue'
 import AuthPage from './features/account/AuthPage.vue'
 import SettingsPage from './features/account/SettingsPage.vue'
+import FeedPage from './features/groups/FeedPage.vue'
 import GroupPage from './features/groups/GroupPage.vue'
 import GroupsPage from './features/groups/GroupsPage.vue'
 import JoinPage from './features/groups/JoinPage.vue'
@@ -17,6 +18,7 @@ export const router = createRouter({
     { path: '/', component: TodayPage },
     { path: '/habits/:id', component: HabitPage },
     { path: '/archive', component: ArchivePage },
+    { path: '/feed', component: FeedPage },
     { path: '/groups', component: GroupsPage },
     { path: '/groups/:id', component: GroupPage },
     { path: '/groups/:group/habits/:id/:user', component: HabitPage },

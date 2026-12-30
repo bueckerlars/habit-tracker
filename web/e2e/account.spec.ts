@@ -174,7 +174,16 @@ test('no page is wider than the screen', async ({ page }) => {
   const group = await api(page, 'POST', '/groups', { name: long })
   await api(page, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
   await page.evaluate(() => localStorage.setItem('locale', 'de'))
-  for (const path of ['/', `/habits/${id}`, '/groups', `/groups/${group.id}`, '/archive', '/settings', '/admin']) {
+  for (const path of [
+    '/',
+    `/habits/${id}`,
+    '/groups',
+    `/groups/${group.id}`,
+    '/feed',
+    '/archive',
+    '/settings',
+    '/admin',
+  ]) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.waitForLoadState('networkidle')

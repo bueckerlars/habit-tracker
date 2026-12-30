@@ -14,10 +14,10 @@ type Entry struct {
 	Comments  []domain.Comment
 }
 
-// visibleEntry returns the habit and count of an entry the actor may see: their
+// visibleEntry returns the habit of an entry the actor may see: their
 // own, one in a group habit, or one in a habit shared with a group they are in.
 // Whoever sees an entry sees everything attached to it.
-func visibleEntry(tx Tx, actor Actor, e domain.EntryID) (h domain.Habit, count int, err error) {
+func visibleEntry(tx Tx, actor Actor, e domain.EntryID) (h domain.Habit, err error) {
 	if h, err = tx.Habit(e.HabitID); err != nil {
 		return
 	}
@@ -26,7 +26,7 @@ func visibleEntry(tx Tx, actor Actor, e domain.EntryID) (h domain.Habit, count i
 			return
 		}
 	}
-	count, err = tx.EntryCount(e)
+	_, err = tx.EntryCount(e) // must exist
 	return
 }
 
@@ -51,26 +51,34 @@ func requireVisible(tx Tx, actor Actor, h domain.Habit) error {
 }
 
 func (a *App) Entry(ctx context.Context, actor Actor, id domain.EntryID) (Entry, error) {
-	return view(ctx, a, func(tx Tx) (e Entry, err error) {
-		if _, e.Count, err = visibleEntry(tx, actor, id); err != nil {
-			return
+	return view(ctx, a, func(tx Tx) (Entry, error) {
+		if _, err := visibleEntry(tx, actor, id); err != nil {
+			return Entry{}, err
 		}
-		if e.Photo, err = tx.Photo(id); err != nil {
-			return
-		}
-		if e.Reactions, err = tx.Reactions(id); err != nil {
-			return
-		}
-		if e.Comments, err = tx.Comments(id); err != nil {
-			return
-		}
-		for i := range e.Comments {
-			if err = hideAvatar(tx, actor, &e.Comments[i].User); err != nil {
-				return
-			}
-		}
-		return
+		return loadEntry(tx, actor, id)
 	})
+}
+
+// loadEntry leaves the access check to the caller.
+func loadEntry(tx Tx, actor Actor, id domain.EntryID) (e Entry, err error) {
+	if e.Count, err = tx.EntryCount(id); err != nil {
+		return
+	}
+	if e.Photo, err = tx.Photo(id); err != nil {
+		return
+	}
+	if e.Reactions, err = tx.Reactions(id); err != nil {
+		return
+	}
+	if e.Comments, err = tx.Comments(id); err != nil {
+		return
+	}
+	for i := range e.Comments {
+		if err = hideAvatar(tx, actor, &e.Comments[i].User); err != nil {
+			return
+		}
+	}
+	return
 }
 
 // hideAvatar removes a picture that Avatar would refuse: comments can come from
@@ -92,7 +100,7 @@ func (a *App) React(ctx context.Context, actor Actor, id domain.EntryID, emoji s
 		if err := domain.CheckReaction(emoji); err != nil {
 			return err
 		}
-		h, _, err := visibleEntry(tx, actor, id)
+		h, err := visibleEntry(tx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -113,7 +121,7 @@ func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text 
 		if err := c.Normalize(); err != nil {
 			return err
 		}
-		h, _, err := visibleEntry(tx, actor, id)
+		h, err := visibleEntry(tx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -127,7 +135,7 @@ func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text 
 // DeleteComment is for the author and for whoever owns the entry.
 func (a *App) DeleteComment(ctx context.Context, actor Actor, id domain.EntryID, commentID int64) error {
 	return a.run(ctx, func(tx Tx) error {
-		if _, _, err := visibleEntry(tx, actor, id); err != nil {
+		if _, err := visibleEntry(tx, actor, id); err != nil {
 			return err
 		}
 		comments, err := tx.Comments(id)
@@ -175,7 +183,7 @@ func (a *App) RemovePhoto(ctx context.Context, actor Actor, id domain.EntryID) e
 }
 
 func ownEntry(tx Tx, actor Actor, id domain.EntryID) (domain.Habit, error) {
-	h, _, err := visibleEntry(tx, actor, id)
+	h, err := visibleEntry(tx, actor, id)
 	if err == nil && id.UserID != actor.UserID {
 		err = domain.ErrForbidden
 	}
@@ -185,7 +193,7 @@ func ownEntry(tx Tx, actor Actor, id domain.EntryID) (domain.Habit, error) {
 // Photo returns the image to everyone who may see the entry.
 func (a *App) Photo(ctx context.Context, actor Actor, id domain.EntryID) ([]byte, error) {
 	return view(ctx, a, func(tx Tx) ([]byte, error) {
-		if _, _, err := visibleEntry(tx, actor, id); err != nil {
+		if _, err := visibleEntry(tx, actor, id); err != nil {
 			return nil, err
 		}
 		return tx.PhotoImage(id)

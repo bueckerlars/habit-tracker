@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { api, day, expect, habit, menu, register, secondPage, test } from './fixtures'
+import { api, day, expect, habit, menu, navigate, register, secondPage, test } from './fixtures'
 
 async function choose(page: Page, button: string, name: string, buffer: Buffer) {
   const chooser = page.waitForEvent('filechooser')
@@ -45,6 +45,18 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await expect(anna.getByRole('dialog').getByRole('img', { name: 'Photo' })).toBeVisible()
   await expect(anna.getByRole('button', { name: /photo/ })).toHaveCount(0) // nothing to change
 
+  await anna.keyboard.press('Escape')
+  await navigate(anna, 'Feed')
+  await expect(anna.getByRole('img', { name: 'lars, Run: Photo' })).toBeVisible()
+  await anna.getByRole('button', { name: 'React' }).click()
+  await anna.getByRole('menuitem', { name: '💪' }).click()
+  await expect(anna.getByRole('button', { name: '💪 anna' })).toBeVisible()
+  await anna.getByRole('button', { name: 'lars: Comments (0)' }).click()
+  await anna.getByLabel('Write a comment').fill('Fast!')
+  await anna.getByRole('button', { name: 'Send' }).click()
+  await expect(anna.getByRole('button', { name: 'lars: Comments (1)' })).toBeVisible()
+  await expect(anna.getByText('Fast!')).toBeVisible()
+
   await page.getByRole('button', { name: 'Run: Photo' }).click()
   const photo = page.getByRole('dialog').getByRole('img', { name: 'Photo' })
   const before = await photo.getAttribute('src')
@@ -57,4 +69,26 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Add photo' })).toBeVisible()
   expect((await api(page, 'GET', `/habits/${id}/entries/1/${day(0)}`)).count).toBe(1)
+})
+
+test('the feed loads older photos on request', async ({ page }) => {
+  await register(page, 'lars')
+  const group = await api(page, 'POST', '/groups', { name: 'Runners' })
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await navigate(page, 'Feed')
+  await expect(page.getByText('No photos yet')).toBeVisible()
+  await api(page, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+  const image = (await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 40, height: 40 } })).toString(
+    'base64',
+  )
+  for (let ago = 0; ago < 21; ago++) {
+    await api(page, 'PUT', `/habits/${id}/days/${day(ago)}`, { count: 1 })
+    await api(page, 'PUT', `/habits/${id}/entries/1/${day(ago)}/photo`, { image })
+  }
+  await page.reload()
+  const photos = page.getByRole('img', { name: 'lars, Run: Photo' })
+  await expect(photos).toHaveCount(20)
+  await page.getByRole('button', { name: 'Load more' }).click()
+  await expect(photos).toHaveCount(21)
+  await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
 })

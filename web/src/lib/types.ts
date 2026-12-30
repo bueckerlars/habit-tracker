@@ -75,6 +75,12 @@ export interface Entry {
   reactions: Reaction[]
   comments: Comment[]
 }
+export interface FeedItem extends Entry {
+  photo_id: number
+  day: string
+  user: Member
+  habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'archived'>
+}
 export interface MemberProgress {
   user: Member
   habit: Progress

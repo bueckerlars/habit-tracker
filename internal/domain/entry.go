@@ -54,6 +54,7 @@ const maxPhotoSide = 1600
 
 // Photo is the picture of an entry, without the image itself.
 type Photo struct {
+	ID      int64 // rises with every upload; only filled in the feed
 	Entry   EntryID
 	Version string // identifies the current image and is empty without one
 }

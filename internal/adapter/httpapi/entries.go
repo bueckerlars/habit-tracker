@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"fmt"
+	"strconv"
 
 	"habit-tracker/internal/domain"
 )
@@ -64,4 +65,10 @@ func setPhoto(c *request) (any, error) {
 
 func removePhoto(c *request) (any, error) {
 	return nil, c.app.RemovePhoto(c.r.Context(), c.actor, c.entryID())
+}
+
+func getFeed(c *request) (any, error) {
+	before, _ := strconv.ParseInt(c.r.URL.Query().Get("before"), 10, 64) // 0 starts at the newest
+	items, more, err := c.app.Feed(c.r.Context(), c.actor, before)
+	return feedJSON{mapAll(items, toFeedItem), more}, err
 }

@@ -85,7 +85,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 
 - English and German, defaulting to the browser language.
 - Light, dark and system theme. Language and theme are remembered per device.
-- **Mobile:** bottom navigation, large check buttons, grids scroll sideways starting at today.
+- **Mobile:** bottom navigation, with the archive on the settings page, large check buttons, grids scroll sideways starting at today.
 - **Desktop:** sidebar with a menu for the account and the running version, habit cards with the full year visible.
 - Destructive actions always ask for confirmation, even small ones such as taking back a reaction.
 - Installable to the home screen. No reminders or push notifications.

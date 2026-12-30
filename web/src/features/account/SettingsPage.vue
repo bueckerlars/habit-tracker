@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { LogOut } from '@lucide/vue'
+import { Archive, ChevronRight, LogOut } from '@lucide/vue'
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { toast } from 'vue-sonner'
 import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
@@ -46,6 +47,9 @@ async function deleteAccount() {
     <Button variant="outline" size="lg" @click="logout"><LogOut /> {{ t('logout') }}</Button>
   </PageHeader>
   <div class="grid max-w-xl gap-4">
+    <Button variant="outline" size="lg" as-child class="justify-start md:hidden">
+      <RouterLink to="/archive"><Archive /> {{ t('archive') }} <ChevronRight class="ml-auto" /></RouterLink>
+    </Button>
     <ProfileCard v-if="session.user" :user="session.user" />
     <Card>
       <CardHeader

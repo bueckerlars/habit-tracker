@@ -105,6 +105,26 @@ type entryJSON struct {
 	Comments  []commentJSON  `json:"comments"`
 }
 
+type feedItemJSON struct {
+	entryJSON
+	PhotoID int64         `json:"photo_id"`
+	Day     string        `json:"day"`
+	User    memberJSON    `json:"user"`
+	Habit   feedHabitJSON `json:"habit"`
+}
+
+type feedHabitJSON struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Emoji    string `json:"emoji"`
+	Archived bool   `json:"archived"`
+}
+
+type feedJSON struct {
+	Items []feedItemJSON `json:"items"`
+	More  bool           `json:"more"`
+}
+
 type memberProgressJSON struct {
 	User      memberJSON     `json:"user"`
 	Habit     progressJSON   `json:"habit"`
@@ -194,6 +214,13 @@ func toComment(c domain.Comment) commentJSON {
 
 func toEntry(e app.Entry) entryJSON {
 	return entryJSON{e.Count, photoURL(e.Photo), mapAll(e.Reactions, toReaction), mapAll(e.Comments, toComment)}
+}
+
+func toFeedItem(i app.FeedItem) feedItemJSON {
+	return feedItemJSON{
+		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
+		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Archived},
+	}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {

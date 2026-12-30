@@ -2,6 +2,7 @@ export const en = {
   // navigation and common words
   today: 'Today',
   groups: 'Groups',
+  feed: 'Feed',
   archive: 'Archive',
   settings: 'Settings',
   admin: 'Admin',
@@ -86,6 +87,10 @@ export const en = {
   removePhoto: 'Remove photo',
   removePhotoTitle: 'Remove this photo?',
   removePhotoText: 'It will be deleted. The entry stays.',
+  feedText: 'Photos from your groups',
+  noFeed: 'No photos yet',
+  noFeedText: 'Photos on group habits and shared habits appear here.',
+  loadMore: 'Load more',
   comments: 'Comments',
   comment: 'Write a comment',
   send: 'Send',

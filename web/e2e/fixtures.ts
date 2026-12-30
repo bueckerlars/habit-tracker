@@ -76,15 +76,17 @@ export function day(ago = 0) {
   return d.toLocaleDateString('sv')
 }
 
-/** Uses the sidebar or the bottom bar, whichever is visible. The settings are in the user menu of the sidebar. */
+/** Uses the sidebar or the bottom bar, whichever is visible. The settings are in the user menu of the sidebar,
+ * and on phones the archive is on the settings page. */
 export async function navigate(page: Page, name: string) {
+  if (name === 'Archive' && page.viewportSize()!.width < 768) await navigate(page, 'Settings')
   const userMenu = page.getByRole('button', { name: /: User menu$/ })
   if (name === 'Settings' && (await userMenu.isVisible())) {
     await userMenu.click()
     await page.getByRole('menuitem', { name }).click()
     return
   }
-  await page.getByRole('navigation').getByRole('link', { name, exact: true }).filter({ visible: true }).click()
+  await page.getByRole('link', { name, exact: true }).filter({ visible: true }).click()
 }
 
 export async function menu(page: Page, name: string, item: string) {

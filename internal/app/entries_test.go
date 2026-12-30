@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/jpeg"
+	"slices"
 	"strings"
 	"testing"
 
@@ -217,4 +218,51 @@ func TestPhotos(t *testing.T) {
 	expect(t, set(member, encode(8)), domain.ErrForbidden)
 	expect(t, core.RemovePhoto(t.Context(), member, e), nil)
 	expect(t, see(member), domain.ErrNotFound)
+}
+
+func TestFeedShowsWhatTheGroupsShow(t *testing.T) {
+	core, owner, member, outsider, group := newGroup(t)
+	var picture bytes.Buffer
+	expect(t, jpeg.Encode(&picture, image.NewGray(image.Rect(0, 0, 8, 8)), nil), nil)
+	photo := func(actor app.Actor, habit int64, day string) {
+		t.Helper()
+		log(t, core, actor, habit, day)
+		expect(t, core.SetPhoto(t.Context(), actor, domain.EntryID{HabitID: habit, UserID: actor.UserID, Day: day}, picture.Bytes()), nil)
+	}
+	feed := func(actor app.Actor, before int64, want ...string) []app.FeedItem {
+		t.Helper()
+		items, more, err := core.Feed(t.Context(), actor, before)
+		expect(t, err, nil)
+		got := []string{}
+		for _, i := range items {
+			got = append(got, i.Habit.Name+" "+i.Photo.Entry.Day)
+		}
+		if !slices.Equal(got, want) || more {
+			t.Fatalf("feed %v (more: %v), want %v", got, more, want)
+		}
+		return items
+	}
+
+	secret, shared := create(t, core, member, "Secret").ID, create(t, core, member, "Shared").ID
+	g, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
+	expect(t, err, nil)
+	photo(member, secret, "2026-12-30")
+	photo(member, shared, "2026-12-30")
+	photo(owner, g.ID, "2026-12-30")
+	photo(member, shared, "2026-12-01") // the latest upload of an older day
+	feed(owner, 0, "Run 2026-12-30")
+	expect(t, core.ShareHabit(t.Context(), member, shared, []int64{group}), nil)
+
+	all := []string{"Shared 2026-12-01", "Run 2026-12-30", "Shared 2026-12-30"}
+	items := feed(owner, 0, all...)
+	feed(member, 0, all...) // including their own
+	feed(outsider, 0)
+	feed(owner, items[0].Photo.ID, all[1:]...)
+	photo(member, shared, "2026-12-30") // a replaced photo is new again
+	feed(owner, 0, "Shared 2026-12-30", "Shared 2026-12-01", "Run 2026-12-30")
+
+	expect(t, core.ArchiveHabit(t.Context(), member, shared), nil)
+	feed(owner, 0, "Run 2026-12-30")
+	expect(t, core.RemoveMember(t.Context(), member, group, member.UserID), nil)
+	feed(member, 0)
 }

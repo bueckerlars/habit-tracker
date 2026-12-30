@@ -1,0 +1,56 @@
+package app
+
+import (
+	"context"
+	"math"
+
+	"habit-tracker/internal/domain"
+)
+
+const feedPage = 20
+
+// FeedItem is an entry with a photo.
+type FeedItem struct {
+	Entry
+	User  domain.Member
+	Habit domain.Habit
+}
+
+// Feed returns the latest photos the actor can see through a group, their own
+// included, and whether there are more. Before is the photo id to continue from, or 0.
+func (a *App) Feed(ctx context.Context, actor Actor, before int64) (items []FeedItem, more bool, err error) {
+	if before <= 0 {
+		before = math.MaxInt64
+	}
+	items, err = view(ctx, a, func(tx Tx) ([]FeedItem, error) {
+		photos, err := tx.FeedPhotos(actor.UserID, before, feedPage+1)
+		if err != nil {
+			return nil, err
+		}
+		if more = len(photos) > feedPage; more {
+			photos = photos[:feedPage]
+		}
+		items := make([]FeedItem, len(photos))
+		for i, p := range photos {
+			if items[i], err = loadFeedItem(tx, actor, p); err != nil {
+				return nil, err
+			}
+		}
+		return items, nil
+	})
+	return
+}
+
+func loadFeedItem(tx Tx, actor Actor, p domain.Photo) (item FeedItem, err error) {
+	if item.Entry, err = loadEntry(tx, actor, p.Entry); err != nil {
+		return
+	}
+	item.Photo = p
+	u, err := tx.User(p.Entry.UserID)
+	if err != nil {
+		return
+	}
+	item.User = domain.Member{ID: u.ID, Username: u.Username, Avatar: u.Avatar}
+	item.Habit, err = tx.Habit(p.Entry.HabitID)
+	return
+}
