@@ -42,6 +42,7 @@ Self-hosted, for you and the people who keep you going.
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, collected in a feed for your groups
 - 👏 **Reactions and comments**, with replies, likes and a notifications page
+- 🎯 **Shared goals and challenges** for a group and a period, without rankings
 - 👉 **Nudges** for group members who still have something open today
 
 **Self-hosted**
@@ -208,9 +209,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 ## Roadmap
 
-What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next:
-
-- **0.9:** shared goals and challenges in groups, API tokens
+What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next: importing activities from Strava.
 
 ## License
 
