@@ -292,6 +292,10 @@ test('no page is wider than the screen', async ({ page }) => {
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) // prettier-ignore
     expect(overflow, path).toBe(0)
+    const aside = page.locator('aside')
+    if (await aside.isVisible()) {
+      expect(await aside.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0)
+    }
   }
 })
 
