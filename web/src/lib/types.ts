@@ -27,7 +27,8 @@ export interface Device {
 }
 export type Registration = 'setup' | 'open' | 'closed' | 'invite'
 export interface Rule {
-  kind: 'daily' | 'weekdays' | 'weekly'
+  /** With quit, an entry is a relapse. */
+  kind: 'daily' | 'weekdays' | 'weekly' | 'quit'
   weekdays: number
   times: number
   target: number
@@ -89,6 +90,8 @@ export interface Progress extends Habit {
   done_today: boolean
   days: Days
   first_day: string
+  /** First day that can be clean, only for a habit to quit. */
+  since?: string
   shares: number[]
   /** Address of the photo of today's entry or empty. */
   photo: string

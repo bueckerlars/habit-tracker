@@ -21,7 +21,10 @@ const habits = ref<Progress[]>()
 const loadedAt = ref(new Date())
 const creating = ref(false)
 const pausing = ref(false)
-const allPaused = computed(() => !!habits.value?.length && habits.value.every((h) => h.paused))
+const isQuit = (h: Progress) => h.rule.kind === 'quit'
+/** Breaks do not apply to habits to quit. */
+const pausable = computed(() => habits.value?.filter((h) => !isQuit(h)) ?? [])
+const allPaused = computed(() => !!pausable.value.length && pausable.value.every((h) => h.paused))
 
 async function load(): Promise<void> {
   const before = sent.value
@@ -51,7 +54,8 @@ const sections = computed(() => {
       habits: due.filter((h) => h.time_of_day === time),
       faded: false,
     })),
-    { title: t('notDue'), habits: shown.filter((h) => !h.due), faded: true },
+    { title: t('quitting'), habits: shown.filter(isQuit), faded: false },
+    { title: t('notDue'), habits: shown.filter((h) => !h.due && !isQuit(h)), faded: true },
   ]
 })
 
@@ -97,7 +101,7 @@ async function move(section: Progress[], index: number, offset: number) {
         ><Archive /> <span class="max-sm:sr-only">{{ t('archive') }}</span></RouterLink
       ></Button
     >
-    <Button v-if="habits?.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
+    <Button v-if="pausable.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
       ><Pause /> <span class="max-sm:sr-only">{{ t('break') }}</span></Button
     >
     <Button size="lg" :aria-label="t('newHabit')" @click="creating = true"

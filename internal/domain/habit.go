@@ -40,6 +40,9 @@ func (d *Details) Normalize() error {
 	d.Unit = strings.TrimSpace(d.Unit)
 	d.Step = cmp.Or(d.Step, 1) // missing in files from before 0.7
 	r := &d.Rule
+	if r.Quit() {
+		d.Unit, d.Step = "", 1
+	}
 	ok := d.Name != "" && utf8.RuneCountInString(d.Name) <= 60 &&
 		utf8.RuneCountInString(d.Description) <= 500 &&
 		d.Emoji != "" && utf8.RuneCountInString(d.Emoji) <= 16 &&
@@ -56,6 +59,8 @@ func (d *Details) Normalize() error {
 	case "weekly":
 		r.Weekdays = 0
 		ok = ok && r.Times >= 1 && r.Times <= 7
+	case "quit":
+		r.Weekdays, r.Times, r.Target = 0, 0, 1
 	default:
 		ok = false
 	}

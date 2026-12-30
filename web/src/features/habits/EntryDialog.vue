@@ -32,7 +32,8 @@ defineEmits<{ changed: [] }>()
           @change="day = ($event.target as HTMLInputElement).value || day"
         />
       </div>
-      <p>
+      <p v-if="habit.rule.kind === 'quit' && habit.days[day ?? '']">{{ t('relapse') }}</p>
+      <p v-else>
         {{ habit.days[day ?? ''] ? `${t('count')}: ${amountText(habit.days[day!]!.count, habit.unit)}` : t('nothing') }}
       </p>
       <div v-if="habit.notes?.[day ?? '']" class="grid gap-1">

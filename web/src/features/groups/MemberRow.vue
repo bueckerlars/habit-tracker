@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Flame, MessageCircle, Pointer } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { toast } from 'vue-sonner'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -24,6 +24,7 @@ const props = defineProps<{
   /** A prop, because an emit is lost if the row is gone before the server answers. Works with @changed. */
   onChanged: () => unknown
 }>()
+const quit = computed(() => props.entry.habit.rule.kind === 'quit')
 const day = ref<string>()
 const full = ref<Progress>() // the group only knows the last year, but any day can be picked in the dialog
 watch(day, async (value, old) => {
@@ -58,9 +59,11 @@ const desktop = useMediaQuery('(min-width: 768px)')
           >
         </span>
         <span class="flex items-center gap-1 text-xs"
-          ><Flame class="size-3.5" /> {{ streakText(entry.habit.rule, entry.habit.current) }}</span
+          ><Flame class="size-3.5" />
+          {{ quit ? t('cleanDays', entry.habit.current) : streakText(entry.habit.rule, entry.habit.current) }}</span
         >
-        <Badge v-if="!entry.habit.archived" :variant="entry.habit.done_today ? 'default' : 'outline'">
+        <Badge v-if="quit && entry.habit.days[today]" variant="outline">{{ t('relapseToday') }}</Badge>
+        <Badge v-else-if="!quit && !entry.habit.archived" :variant="entry.habit.done_today ? 'default' : 'outline'">
           <Check v-if="entry.habit.done_today" />
           {{
             entry.habit.done_today
@@ -76,6 +79,7 @@ const desktop = useMediaQuery('(min-width: 768px)')
       <YearGrid
         :days="entry.habit.days"
         :breaks="entry.habit.breaks"
+        :since="entry.habit.since"
         :color="entry.habit.color"
         :unit="entry.habit.unit"
         :weeks="desktop ? undefined : 18"

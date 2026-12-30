@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"habit-tracker/internal/domain"
 	"habit-tracker/internal/domain/streak"
@@ -20,7 +21,7 @@ func (a *App) AddBreak(ctx context.Context, actor Actor, habitID int64, from, un
 			if err != nil {
 				return err
 			}
-			if !v.Joined || v.Archived {
+			if !v.Joined || v.Archived || v.Rule.Quit() {
 				return domain.ErrForbidden
 			}
 		}
@@ -80,9 +81,17 @@ func ownBreak(tx Tx, actor Actor, id int64) (domain.Break, error) {
 // habitBreaks returns the breaks of a participant that apply to a habit, and the
 // part of them that everyone who sees the habit may know: nothing after today and
 // nothing from before joining a group habit.
-func habitBreaks(tx Tx, actor Actor, h domain.Habit, p domain.Participant) (all, visible []streak.Pause, err error) {
+// A habit to quit has no breaks, only the time in the archive: archived, or a break
+// for this habit that pausesToBreaks made of it. Both are visible, because they are not clean days.
+func habitBreaks(tx Tx, actor Actor, h domain.Habit, p domain.Participant, archived []streak.Pause) (all, visible []streak.Pause, err error) {
 	breaks, err := tx.Breaks(p.UserID)
 	tomorrow := streak.AddDays(actor.Today, 1)
+	if h.Rule.Quit() {
+		breaks = slices.DeleteFunc(breaks, func(b domain.Break) bool { return b.HabitID == 0 })
+		for _, pause := range archived {
+			breaks = append(breaks, domain.Break{HabitID: h.ID, Pause: pause})
+		}
+	}
 	for _, b := range breaks {
 		if b.HabitID != 0 && b.HabitID != h.ID {
 			continue

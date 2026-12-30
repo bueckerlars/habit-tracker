@@ -126,7 +126,11 @@ func TestImportRejectsBrokenData(t *testing.T) {
 		"no time of day":       func(d *app.HabitData) { d.Reminder = "25:00" },
 		"unknown time of day":  func(d *app.HabitData) { d.Place.TimeOfDay = "night" },
 		"long category":        func(d *app.HabitData) { d.Place.Category = strings.Repeat("ü", 31) },
-		"note in the future":   func(d *app.HabitData) { d.Notes = map[string]string{"2027-01-01": "x"} },
+		"daily, then quit":     func(d *app.HabitData) { d.Rules[1].Kind = "quit" },
+		"reminder to quit": func(d *app.HabitData) {
+			d.Rules, d.Reminder = []streak.Rule{{Kind: "quit", Target: 1}}, "20:00"
+		},
+		"note in the future": func(d *app.HabitData) { d.Notes = map[string]string{"2027-01-01": "x"} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			// The habit before it is fine and must not stay either.

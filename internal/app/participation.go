@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -37,7 +38,7 @@ type PreviousHabit struct {
 // from before 0.6 or from an import are only known by their name. own are all habits of the actor.
 func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out []PreviousHabit, err error) {
 	for _, p := range own {
-		if p.Group != nil || p.OriginID != h.ID && !strings.EqualFold(p.Name, h.Name) {
+		if p.Group != nil || p.Rule.Quit() != h.Rule.Quit() || p.OriginID != h.ID && !strings.EqualFold(p.Name, h.Name) {
 			continue
 		}
 		entries, err := tx.Entries(p.ID, actor.UserID)
@@ -217,7 +218,15 @@ func detach(tx Tx, actor Actor, h domain.Habit, userID int64) error {
 	if err != nil {
 		return err
 	}
-	if len(entries)+len(notes) > 0 {
+	keep := len(entries)+len(notes) > 0
+	if h.Rule.Quit() && !keep { // days without an entry are a history too
+		p, err := tx.Participant(h.ID, userID)
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
+			return err
+		}
+		keep = err == nil && p.JoinedOn < actor.Today
+	}
+	if keep {
 		if err := moveToPersonalCopy(tx, actor, h, userID); err != nil {
 			return err
 		}

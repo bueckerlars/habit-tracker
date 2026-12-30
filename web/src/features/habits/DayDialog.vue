@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
@@ -93,7 +94,16 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
             @change="day = ($event.target as HTMLInputElement).value || day"
           />
         </div>
-        <div class="grid gap-2">
+        <div v-if="habit.rule.kind === 'quit'" class="flex items-center justify-between gap-3">
+          <Label for="relapse">{{ t('relapseOnDay') }}</Label>
+          <Switch
+            id="relapse"
+            :model-value="count > 0"
+            :disabled="locked"
+            @update:model-value="count = $event ? 1 : 0"
+          />
+        </div>
+        <div v-else class="grid gap-2">
           <Label for="count"
             >{{ t('count') }}
             <span v-if="habit.unit" class="font-normal text-muted-foreground">({{ habit.unit }})</span></Label

@@ -21,4 +21,5 @@ export const templates = computed<Template[]>(() => [
   { name: t('templateVegetables'), emoji: '🥗', color: 'green', rule: daily(3) },
   { name: t('templateLanguage'), emoji: '🌍', color: 'yellow', rule: on(0b0011111) },
   { name: t('templateJournal'), emoji: '✍️', color: 'purple', rule: weekly(4) },
+  { name: t('templateSmoke'), emoji: '🚭', color: 'teal', rule: { ...daily(), kind: 'quit' } },
 ])

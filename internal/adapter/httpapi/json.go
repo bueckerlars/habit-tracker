@@ -94,6 +94,7 @@ type progressJSON struct {
 	DoneToday bool               `json:"done_today"`
 	Days      map[string]dayJSON `json:"days"`
 	FirstDay  string             `json:"first_day"`
+	Since     string             `json:"since,omitempty"` // first day that can be clean, only for a habit to quit
 	Shares    []int64            `json:"shares"`
 	Photo     string             `json:"photo"`           // of today's entry, address or empty
 	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
@@ -257,7 +258,7 @@ func toProgress(p app.Progress) progressJSON {
 		habitJSON: toHabit(p.HabitView),
 		Current:   p.Current, Longest: p.Longest, Total: p.Total, Rate: p.Rate,
 		Due: p.Due, Paused: p.Paused, Breaks: mapAll(p.Breaks, toRange), WeekDone: p.WeekDone, DoneToday: p.DoneToday,
-		Days: days, FirstDay: p.FirstDay,
+		Days: days, FirstDay: p.FirstDay, Since: p.Since,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
 		Notes:  p.Notes,

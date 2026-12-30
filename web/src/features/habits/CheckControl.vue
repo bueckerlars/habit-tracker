@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Minus, Plus } from '@lucide/vue'
+import { Check, Minus, Plus, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ const unsent = computed(() => changeOf(props.habit.id, today.value))
 const saved = computed(() => unsent.value?.count ?? props.habit.days[today.value]?.count ?? 0)
 const count = ref(saved.value)
 const target = computed(() => props.habit.rule.target)
+const quit = computed(() => props.habit.rule.kind === 'quit')
 const done = computed(() => count.value >= target.value)
 const counted = computed(() => isCounted(props.habit))
 // Phones have no room for it next to the name. It must not depend on the count, or the button would move between taps.
@@ -89,6 +90,18 @@ const main = () => set(counted.value ? stepped(props.habit, count.value, 1) : do
         <Minus />
       </Button>
       <button
+        v-if="quit"
+        type="button"
+        class="flex h-11 items-center gap-1 rounded-full border-2 px-3 text-sm font-medium transition outline-none hover:border-foreground/50 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
+        :class="done ? 'border-foreground/50 bg-muted' : 'text-muted-foreground'"
+        :aria-label="`${habit.name}: ${t(done ? 'undoRelapse' : 'logRelapse')}`"
+        :aria-pressed="done"
+        @click="main"
+      >
+        <X v-if="done" class="size-4" /> {{ t('relapse') }}
+      </button>
+      <button
+        v-else
         type="button"
         class="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border-2 text-sm font-medium tabular-nums transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
         :class="[done ? 'border-(--habit) bg-(--habit) text-white' : 'hover:border-(--habit)', counted && 'px-3']"

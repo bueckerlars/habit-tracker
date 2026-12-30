@@ -4,6 +4,7 @@ import type { Break, Habit, Place, Rule } from '@/lib/types'
 export function scheduleText(rule: Rule) {
   if (rule.kind === 'daily') return t('daily')
   if (rule.kind === 'weekly') return t('perWeek', rule.times)
+  if (rule.kind === 'quit') return t('quit')
   return [0, 1, 2, 3, 4, 5, 6]
     .filter((i) => (rule.weekdays >> i) & 1)
     .map(weekdayName)

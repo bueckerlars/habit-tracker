@@ -59,7 +59,7 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 	bob.call(200, "PUT", entry+"/reactions", obj{"emoji": "🔥", "on": true})
 
 	file := string(anna.export("json"))
-	for _, want := range []string{`"format":"habit-tracker","version":1`, `"group":"Runners"`, `"` + day0(0) + `":1`, "mine & only", `"reminder":"20:15","time_of_day":"evening","category":"Outside"`} {
+	for _, want := range []string{`"format":"habit-tracker","version":2`, `"group":"Runners"`, `"` + day0(0) + `":1`, "mine & only", `"reminder":"20:15","time_of_day":"evening","category":"Outside"`} {
 		if !strings.Contains(file, want) {
 			t.Errorf("%s is missing in %s", want, file)
 		}
@@ -89,6 +89,10 @@ func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 	u.call(200, "PUT", path+"/days/"+day0(0)+"/note", obj{"text": "@SUM(A1), \"ü\"\nsecond line"})
 	u.call(200, "PUT", path+"/days/"+day0(-2)+"/note", obj{"text": "-1"})
 
+	quit := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "Smoking", "emoji": "🚭", "color": "teal", "rule": obj{"kind": "quit", "target": 1}})))
+	u.call(200, "PUT", quit+"/days/"+day0(-1), obj{"count": 1})
+	u.call(200, "PUT", quit+"/days/"+day0(-2)+"/note", obj{"text": "easy"})
+
 	data := u.export("csv")
 	text, ok := strings.CutPrefix(string(data), "\ufeff")
 	if !ok {
@@ -103,6 +107,8 @@ func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 		{day0(-2), "'=1+1;'=2", "0", "2", "no", "'-1", "'=ml"},
 		{day0(-1), "'=1+1;'=2", "2", "2", "yes", "", "'=ml"},
 		{day0(0), "'=1+1;'=2", "1", "2", "no", "'@SUM(A1), \"ü\"\nsecond line", "'=ml"},
+		{day0(-2), "Smoking", "0", "1", "yes", "easy", ""},
+		{day0(-1), "Smoking", "1", "1", "no", "", ""},
 	}
 	if !slices.EqualFunc(rows, want, slices.Equal[[]string]) {
 		t.Errorf("rows %q", rows)
@@ -191,7 +197,7 @@ func TestImport(t *testing.T) {
 		"no JSON":             {"PNG", "invalid_file"},
 		"another file":        {`{"habits": [` + habit + `]}`, "invalid_file"},
 		"no version":          {`{"format": "habit-tracker", "habits": [` + habit + `]}`, "invalid_file"},
-		"newer version":       {`{"format": "habit-tracker", "version": 2, "habits": [` + habit + `]}`, "newer_file"},
+		"newer version":       {`{"format": "habit-tracker", "version": 3, "habits": [` + habit + `]}`, "newer_file"},
 		"cut off":             {head + `"habits": [` + habit, "invalid_file"},
 		"no habits":           {head + `"habits": null}`, "invalid_file"},
 		"habits are a number": {head + `"habits": 5}`, "invalid_file"},

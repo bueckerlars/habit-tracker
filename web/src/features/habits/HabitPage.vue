@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarPlus, CalendarSearch } from '@lucide/vue'
+import { CalendarPlus, CalendarSearch, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
@@ -61,7 +61,11 @@ onMounted(async () => {
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
-  const first = Object.keys(habit.value?.days ?? {}).reduce((min, d) => Math.min(min, Number(d.slice(0, 4))), current)
+  const logged = Object.keys(habit.value?.days ?? {})
+  const first = [habit.value?.since ?? today.value, ...logged].reduce(
+    (min, d) => Math.min(min, Number(d.slice(0, 4))),
+    current,
+  )
   return Array.from({ length: current - first + 1 }, (_, i) => String(current - i))
 })
 const stats = computed(
@@ -69,7 +73,7 @@ const stats = computed(
     habit.value && [
       { label: t('currentStreak'), value: streakText(habit.value.rule, habit.value.current) },
       { label: t('longestStreak'), value: streakText(habit.value.rule, habit.value.longest) },
-      { label: t('totalDays'), value: habit.value.total },
+      { label: t(habit.value.since ? 'cleanTotal' : 'totalDays'), value: habit.value.total },
       { label: t('rate'), value: habit.value.rate < 0 ? '–' : `${habit.value.rate} %` },
     ],
 )
@@ -125,6 +129,7 @@ const backButton = useTemplateRef('backButton')
           :days="habit.days"
           :notes="habit.notes"
           :breaks="habit.breaks"
+          :since="habit.since"
           :color="habit.color"
           :unit="habit.unit"
           :year="period === 'rolling' ? undefined : Number(period)"
@@ -136,15 +141,25 @@ const backButton = useTemplateRef('backButton')
           :class="`habit-${habit.color}`"
           aria-hidden="true"
         >
-          {{ t('less') }}
-          <span class="size-3 rounded-[3px] bg-foreground/8" />
-          <span
-            v-for="o in [30, 52, 76, 100]"
-            :key="o"
-            class="size-3 rounded-[3px] bg-(--habit)"
-            :style="{ opacity: `${o}%` }"
-          />
-          {{ t('moreScale') }}
+          <template v-if="habit.since">
+            <span class="size-3 rounded-[3px] bg-(--habit)" />
+            {{ t('clean') }}
+            <span class="ml-3 flex size-3 items-center justify-center rounded-[3px] border border-foreground"
+              ><X class="size-2.5 text-foreground" :stroke-width="3"
+            /></span>
+            {{ t('relapse') }}
+          </template>
+          <template v-else>
+            {{ t('less') }}
+            <span class="size-3 rounded-[3px] bg-foreground/8" />
+            <span
+              v-for="o in [30, 52, 76, 100]"
+              :key="o"
+              class="size-3 rounded-[3px] bg-(--habit)"
+              :style="{ opacity: `${o}%` }"
+            />
+            {{ t('moreScale') }}
+          </template>
           <template v-if="habit.breaks.length">
             <span class="ml-3 size-3 rounded-[3px] border border-foreground/25" />
             {{ t('paused') }}

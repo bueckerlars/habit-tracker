@@ -82,7 +82,7 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	if err != nil {
 		return
 	}
-	breaks, visible, err := habitBreaks(tx, actor, v.Habit, participant)
+	breaks, visible, err := habitBreaks(tx, actor, v.Habit, participant, pauses)
 	if err != nil {
 		return
 	}
@@ -193,6 +193,9 @@ func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.D
 		}
 		if h.Archived {
 			return domain.ErrForbidden
+		}
+		if h.Rule.Quit() != d.Rule.Quit() {
+			return domain.ErrInvalid // the entries would change their meaning
 		}
 		h.Details = d
 		if err := tx.UpdateHabit(h); err != nil {

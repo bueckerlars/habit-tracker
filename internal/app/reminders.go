@@ -21,7 +21,7 @@ func (a *App) SetReminder(ctx context.Context, actor Actor, id int64, at string)
 		if err != nil {
 			return err
 		}
-		if !v.Joined || v.Archived {
+		if !v.Joined || v.Archived || v.Rule.Quit() {
 			return domain.ErrForbidden
 		}
 		return a.saveReminder(tx, domain.Reminder{HabitID: v.ID, UserID: actor.UserID}, at)

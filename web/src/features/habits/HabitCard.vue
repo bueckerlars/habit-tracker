@@ -43,7 +43,7 @@ const day = ref<string>()
                 ><Flame class="size-3.5" /> {{ streakText(habit.rule, habit.current) }}</span
               >
               <span v-if="habit.paused">{{ t('paused') }}</span>
-              <span v-else>{{
+              <span v-else-if="habit.rule.kind !== 'quit'">{{
                 habit.rule.kind === 'weekly' && !habit.archived
                   ? t('thisWeek', habit.week_done, habit.rule.times)
                   : scheduleText(habit.rule)
@@ -73,6 +73,7 @@ const day = ref<string>()
       <YearGrid
         :days="habit.days"
         :breaks="habit.breaks"
+        :since="habit.since"
         :color="habit.color"
         :unit="habit.unit"
         :interactive="habit.archived ? undefined : 'all'"
@@ -88,7 +89,7 @@ const day = ref<string>()
           <img :src="habit.photo" :alt="`${habit.name}: ${t('photo')}`" class="size-20 rounded-lg object-cover" />
         </button>
         <PhotoButton
-          v-else
+          v-else-if="habit.rule.kind !== 'quit'"
           :path="`/habits/${habit.id}/entries/${session.user!.id}/${today}`"
           class="justify-self-start"
           @changed="onReload"
