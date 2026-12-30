@@ -49,9 +49,10 @@ type habitJSON struct {
 	GroupID   *int64 `json:"group_id"` // null = personal
 	GroupName string `json:"group_name"`
 	detailsJSON
-	Archived bool `json:"archived"`
-	CanEdit  bool `json:"can_edit"`
-	Joined   bool `json:"joined"`
+	Archived bool   `json:"archived"`
+	CanEdit  bool   `json:"can_edit"`
+	Joined   bool   `json:"joined"`
+	Reminder string `json:"reminder"` // my own, HH:MM or empty
 }
 
 type dayJSON struct {
@@ -216,7 +217,7 @@ func (d detailsJSON) details() domain.Details {
 
 func toHabit(v app.HabitView) habitJSON {
 	out := habitJSON{
-		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined,
+		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder,
 		detailsJSON: detailsJSON{
 			v.Name, v.Description, v.Emoji, v.Color,
 			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},

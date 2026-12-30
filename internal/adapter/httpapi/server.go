@@ -46,6 +46,11 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("DELETE /api/me/sessions", logoutOthers)
 	authed("DELETE /api/me/sessions/{id}", logoutDevice)
 
+	authed("GET /api/me/push", getPushKey)
+	authed("PUT /api/me/push", subscribe)
+	authed("DELETE /api/me/push", unsubscribe)
+	authed("POST /api/me/push/test", testPush)
+
 	authed("GET /api/me/export/json", exportJSON)
 	authed("GET /api/me/export/csv", exportCSV)
 	authed("GET /api/me/export/photos", exportPhotos)
@@ -79,6 +84,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	mux.HandleFunc("PUT /api/habits/{id}/entries/{user}/{day}/photo", s.serve(requireUser(setPhoto), maxPhotoBody))
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/photo", removePhoto)
 	authed("PUT /api/habits/{id}/shares", setShares)
+	authed("PUT /api/habits/{id}/reminder", setReminder)
 	authed("POST /api/habits/{id}/membership", joinHabit)
 	authed("POST /api/habits/{id}/membership/{previous}", rejoinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)

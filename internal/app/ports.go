@@ -27,6 +27,7 @@ type Tx interface {
 	Habits
 	Entries
 	Groups
+	Reminders
 }
 
 type Users interface {
@@ -49,14 +50,14 @@ type Users interface {
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
 	DeleteReset(userID int64) error
 
-	RevokeSession(id string, expiresAt time.Time) error // also takes it off the list
+	RevokeSession(id string, expiresAt time.Time) error // also takes it off the list and ends its push subscription
 	SessionRevoked(id string) (bool, error)
 	DeleteExpiredSessions(now time.Time) error
 	// Listed sessions only inform their user. One that is missing can still be valid.
 	SaveSession(s Session, now time.Time) error                                          // adds it or updates the last use
 	SessionUsed(id string) (time.Time, error)                                            // long ago if it is not listed
 	TrimSessions(userID int64, keep int) error                                           // drops those unused for longest from the list
-	DeleteSessionsOf(userID int64) error                                                 // from the list
+	DeleteSessionsOf(userID int64) error                                                 // from the list, with all push subscriptions
 	Devices(userID int64, currentSession string, now time.Time) ([]domain.Device, error) // current one first, then latest use
 
 	PasskeysOf(userID int64) ([]domain.Passkey, error) // oldest first
@@ -168,6 +169,33 @@ type Groups interface {
 	ShareGroup(userID, otherID int64) (bool, error)
 	AddMember(groupID, userID int64) error // does nothing for members
 	RemoveMember(groupID, userID int64) error
+}
+
+// Reminders covers push notifications and what they are sent for.
+type Reminders interface {
+	// SaveSubscription replaces the earlier one of the session or with the same endpoint. It ends with the session.
+	SaveSubscription(s Session, p domain.Subscription) error
+	Subscriptions(userID int64, now time.Time) ([]domain.Subscription, error) // newest first
+	DeleteSubscription(id int64) error
+	DeleteSubscriptionOf(sessionID string) error
+
+	SetTimeZone(userID int64, zone string) error
+	Reminder(habitID, userID int64) (at string, err error) // empty without one
+	SaveReminder(r domain.Reminder, at, handledOn string) error
+	MarkReminder(r domain.Reminder, day string) error // as handled on that day
+	MoveReminder(fromHabitID, toHabitID, userID int64) error
+	RemoveReminder(habitID, userID int64) error
+	ReminderZones() ([]string, error) // time zones of everyone with a reminder
+	// DueReminders returns those between two times that were not handled on the day yet, in the order of
+	// their user. It leaves out archived habits and users without a device to send to.
+	DueReminders(zone, from, until, day string, now time.Time) ([]domain.Reminder, error)
+}
+
+// Push sends notifications through the push services of the browser makers.
+type Push interface {
+	Key() string // public, for browsers
+	// Send encrypts the payload. It fails with domain.ErrNotFound if the subscription has ended.
+	Send(ctx context.Context, s domain.Subscription, payload []byte) error
 }
 
 // Hasher protects passwords.

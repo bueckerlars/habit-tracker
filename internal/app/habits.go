@@ -13,8 +13,9 @@ import (
 // HabitView is a habit as the actor sees it.
 type HabitView struct {
 	domain.Habit
-	CanEdit bool
-	Joined  bool // the actor participates
+	CanEdit  bool
+	Joined   bool   // the actor participates
+	Reminder string // time of day for the actor, empty without one
 }
 
 // Progress is one participant's view of a habit.
@@ -43,7 +44,8 @@ func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
 	_, err := tx.Participant(h.ID, actor.UserID)
 	if err == nil {
 		v.Joined = true
-		return v, nil
+		v.Reminder, err = tx.Reminder(h.ID, actor.UserID)
+		return v, err
 	}
 	if !errors.Is(err, domain.ErrNotFound) || h.Group == nil {
 		return HabitView{}, err

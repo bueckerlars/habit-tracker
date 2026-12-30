@@ -44,6 +44,8 @@ var (
 	ErrPasskey            = Error{KindInvalid, "passkey_failed"}
 	ErrTooManyPasskeys    = Error{KindConflict, "too_many_passkeys"}
 
+	ErrPush = Error{KindUnavailable, "push_failed"}
+
 	ErrTooManyHabits    = Error{KindConflict, "too_many_habits"}
 	ErrTooManyBreaks    = Error{KindConflict, "too_many_breaks"}
 	ErrArchiveFirst     = Error{KindConflict, "archive_first"}

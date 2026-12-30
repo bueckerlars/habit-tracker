@@ -81,7 +81,7 @@ func (c *request) authenticate() error {
 		return nil //nolint:nilerr // an invalid token means not signed in
 	}
 	id, _ := strconv.ParseInt(cl.Subject, 10, 64) // 0 never exists
-	session := app.Session{ID: cl.ID, UserID: id, TokenVersion: cl.Version, ExpiresAt: cl.ExpiresAt.Time, UserAgent: c.r.UserAgent()}
+	session := app.Session{ID: cl.ID, UserID: id, TokenVersion: cl.Version, ExpiresAt: cl.ExpiresAt.Time, UserAgent: c.r.UserAgent(), TimeZone: c.r.Header.Get("X-Time-Zone")}
 	u, err := c.app.Authenticate(c.r.Context(), session)
 	if errors.Is(err, domain.ErrLoginRequired) {
 		return nil

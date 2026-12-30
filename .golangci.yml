@@ -70,6 +70,14 @@ linters:
           allow:
             - $gostd
             - habit-tracker/internal/app
+        webpush:
+          list-mode: strict
+          files: ["**/internal/adapter/webpush/**"]
+          allow:
+            - $gostd
+            - habit-tracker/internal/app
+            - habit-tracker/internal/domain
+            - github.com/golang-jwt/jwt/v5
         web:
           list-mode: strict
           files: ["**/web/*.go"]
@@ -82,9 +90,9 @@ linters:
             - { pkg: database/sql, desc: "The core must not know the database, use a port." }
             - { pkg: os, desc: "The core gets its configuration from cmd." }
         http-only-in-httpapi:
-          files: ["**/internal/adapter/**", "!**/internal/adapter/httpapi/**", "!**/internal/adapter/github/**"]
+          files: ["**/internal/adapter/**", "!**/internal/adapter/httpapi/**", "!**/internal/adapter/github/**", "!**/internal/adapter/webpush/**"]
           deny:
-            - { pkg: net/http, desc: "Only the httpapi and github adapters know HTTP." }
+            - { pkg: net/http, desc: "Only the httpapi, github and webpush adapters know HTTP." }
         sql-only-in-sqlite:
           files: ["**/internal/adapter/**", "!**/internal/adapter/sqlite/**"]
           deny:
@@ -101,6 +109,7 @@ linters:
             - "!**/internal/adapter/bcrypt/**"
             - "!**/internal/adapter/webauthn/**"
             - "!**/internal/adapter/github/**"
+            - "!**/internal/adapter/webpush/**"
           allow: [$gostd]
 
 formatters:

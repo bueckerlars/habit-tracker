@@ -11,6 +11,9 @@ func (t tx) RevokeSession(id string, expiresAt time.Time) error {
 	if err := t.exec(`DELETE FROM sessions WHERE token_id = ?`, id); err != nil {
 		return err
 	}
+	if err := t.DeleteSubscriptionOf(id); err != nil {
+		return err
+	}
 	return t.exec(`INSERT OR IGNORE INTO revoked_sessions VALUES (?, ?)`, id, expiresAt.Unix())
 }
 
@@ -20,6 +23,9 @@ func (t tx) SessionRevoked(id string) (bool, error) {
 
 func (t tx) DeleteExpiredSessions(now time.Time) error {
 	if err := t.exec(`DELETE FROM sessions WHERE expires_at <= ?`, now.Unix()); err != nil {
+		return err
+	}
+	if err := t.exec(`DELETE FROM push_subscriptions WHERE expires_at <= ?`, now.Unix()); err != nil {
 		return err
 	}
 	return t.exec(`DELETE FROM revoked_sessions WHERE expires_at <= ?`, now.Unix())
@@ -42,6 +48,9 @@ func (t tx) TrimSessions(userID int64, keep int) error {
 }
 
 func (t tx) DeleteSessionsOf(userID int64) error {
+	if err := t.exec(`DELETE FROM push_subscriptions WHERE user_id = ?`, userID); err != nil {
+		return err
+	}
 	return t.exec(`DELETE FROM sessions WHERE user_id = ?`, userID)
 }
 

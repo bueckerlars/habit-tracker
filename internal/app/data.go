@@ -25,6 +25,7 @@ type HabitData struct {
 	Breaks   []streak.Pause // only those for this one habit
 	Entries  map[string]int
 	Notes    map[string]string
+	Reminder string // time of day, empty without one
 }
 
 // OwnPhoto is a photo of the actor with the name of its habit.
@@ -87,6 +88,9 @@ func (a *App) Export(ctx context.Context, actor Actor) (Data, error) {
 				return data, err
 			}
 			if d.Notes, err = tx.Notes(h.ID, actor.UserID); err != nil {
+				return data, err
+			}
+			if d.Reminder, err = tx.Reminder(h.ID, actor.UserID); err != nil {
 				return data, err
 			}
 			data.Habits = append(data.Habits, d)
@@ -176,6 +180,9 @@ func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
 			if err != nil {
 				return err
 			}
+			if err := a.saveReminder(tx, domain.Reminder{HabitID: id, UserID: actor.UserID}, d.Reminder); err != nil {
+				return err
+			}
 			for _, p := range d.Breaks {
 				if err := addBreak(id, p); err != nil {
 					return err
@@ -228,6 +235,9 @@ func (d *HabitData) normalize(today, latest string) error {
 		d.Rules[i] = d.Rule
 	}
 
+	if err := domain.CheckReminder(d.Reminder); err != nil {
+		return err
+	}
 	d.JoinedOn = cmp.Or(d.JoinedOn, today)
 	if !logged(d.JoinedOn) {
 		return domain.ErrInvalid

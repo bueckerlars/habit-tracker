@@ -134,6 +134,7 @@ type Session struct {
 	TokenVersion int
 	ExpiresAt    time.Time
 	UserAgent    string // what the browser calls itself
+	TimeZone     string // what the browser says, not checked
 }
 
 // Authenticate returns the user of a session, or ErrLoginRequired if the session has ended.
@@ -147,6 +148,13 @@ func (a *App) Authenticate(ctx context.Context, s Session) (domain.User, error) 
 		used, err = tx.SessionUsed(s.ID)
 		return u, err
 	})
+	if err == nil && s.TimeZone != u.TimeZone && validZone(s.TimeZone) {
+		short, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+		defer cancel()
+		if err := a.run(short, func(tx Tx) error { return tx.SetTimeZone(u.ID, s.TimeZone) }); err != nil {
+			slog.Warn("cannot note the time zone", "error", err) // the next request tries again
+		}
+	}
 	if err != nil || a.now().Sub(used) < usedInterval {
 		return u, err
 	}

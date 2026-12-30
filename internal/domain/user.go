@@ -14,7 +14,8 @@ type User struct {
 	Welcomed     bool // finished or skipped the guided start
 	NudgesOff    bool // nobody can nudge them
 	PasswordHash string
-	TokenVersion int // rises to end all sessions, for example with a new password
+	TimeZone     string // IANA name, empty if unknown
+	TokenVersion int    // rises to end all sessions, for example with a new password
 }
 
 // SetPassword replaces the password and ends all sessions.

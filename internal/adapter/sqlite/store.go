@@ -4,9 +4,11 @@ package sqlite
 
 import (
 	"context"
+	"crypto/ecdh"
 	"crypto/rand"
 	"database/sql"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"log/slog"
@@ -88,11 +90,30 @@ func migrate(ctx context.Context, db *sql.DB) error {
 func (s *Store) Close() error { return errors.Join(s.readers.Close(), s.db.Close()) }
 
 // SessionSecret returns the key that signs sessions, created on first use.
-func (s *Store) SessionSecret(ctx context.Context) (secret []byte, err error) {
-	if _, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO settings VALUES ('jwt_secret', ?)`, rand.Text()); err != nil {
+func (s *Store) SessionSecret(ctx context.Context) ([]byte, error) {
+	secret, err := s.keep(ctx, "jwt_secret", rand.Text())
+	return []byte(secret), err
+}
+
+// PushKey returns the private key that identifies this server to push services, created on first use.
+func (s *Store) PushKey(ctx context.Context) ([]byte, error) {
+	key, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	kept, err := s.keep(ctx, "push_key", hex.EncodeToString(key.Bytes()))
+	if err != nil {
+		return nil, err
+	}
+	return hex.DecodeString(kept)
+}
+
+// keep returns the value of a setting, which is the given one if there is none yet.
+func (s *Store) keep(ctx context.Context, key, value string) (kept string, err error) {
+	if _, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO settings VALUES (?, ?)`, key, value); err != nil {
 		return
 	}
-	err = s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = 'jwt_secret'`).Scan(&secret)
+	err = s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&kept)
 	return
 }
 

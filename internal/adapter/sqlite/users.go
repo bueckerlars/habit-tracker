@@ -6,10 +6,10 @@ import (
 	"habit-tracker/internal/domain"
 )
 
-const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.welcomed, u.nudges_off, u.password_hash, u.token_version FROM users u `
+const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.welcomed, u.nudges_off, u.password_hash, u.time_zone, u.token_version FROM users u `
 
 func userFields(u *domain.User) []any {
-	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.Welcomed, &u.NudgesOff, &u.PasswordHash, &u.TokenVersion}
+	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.Welcomed, &u.NudgesOff, &u.PasswordHash, &u.TimeZone, &u.TokenVersion}
 }
 
 func (t tx) User(id int64) (domain.User, error) {
