@@ -4,6 +4,7 @@ import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
@@ -60,7 +61,8 @@ useEventListener(['wheel', 'touchstart', 'pointerdown', 'keydown'], () => (follo
     <PageHeader :title="t('feed')" :subtitle="t('feedText')" />
     <div ref="list" class="grid grid-cols-[minmax(0,1fr)] gap-6" @load.capture="follow">
       <FeedCard v-if="extra" v-model:item="extra" wanted />
-      <EmptyState v-else-if="items && !items.length" :title="t('noFeed')" :text="t('noFeedText')" />
+      <PageSkeleton v-else-if="!items" />
+      <EmptyState v-else-if="!items.length" :title="t('noFeed')" :text="t('noFeedText')" />
       <template v-for="(item, i) in items" :key="item.photo_id">
         <FeedCard v-if="item.photo" v-model:item="items![i]!" :wanted="isWanted(item)" />
       </template>

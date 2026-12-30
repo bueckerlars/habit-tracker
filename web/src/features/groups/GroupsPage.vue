@@ -5,6 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import NameDialog from '@/components/NameDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
@@ -31,7 +32,8 @@ const [busy, create] = useBusy(async (name: string) => {
   <PageHeader :title="t('groups')">
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newGroup') }}</Button>
   </PageHeader>
-  <EmptyState v-if="groups && !groups.length" :title="t('noGroups')" :text="t('noGroupsText')">
+  <PageSkeleton v-if="!groups" />
+  <EmptyState v-else-if="!groups.length" :title="t('noGroups')" :text="t('noGroupsText')">
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newGroup') }}</Button>
   </EmptyState>
   <div class="grid gap-3 md:grid-cols-2">

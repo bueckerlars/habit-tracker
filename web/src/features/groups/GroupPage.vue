@@ -3,8 +3,10 @@ import { Crown, LogOut, MoreVertical, Pencil, Plus, RefreshCw, Trash2, UserMinus
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BackButton from '@/components/BackButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import NameDialog from '@/components/NameDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -74,7 +76,11 @@ async function join(id: number, previous?: number) {
 </script>
 
 <template>
-  <template v-if="group">
+  <template v-if="!group">
+    <BackButton to="/groups" />
+    <PageSkeleton />
+  </template>
+  <template v-else>
     <PageHeader :title="group.name" :subtitle="t('memberCount', group.members.length)" back="/groups">
       <Button v-if="isOwner" variant="outline" size="lg" @click="inviting = true"
         ><UserPlus /> {{ t('invitePeople') }}</Button
