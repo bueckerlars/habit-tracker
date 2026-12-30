@@ -20,7 +20,13 @@ function rows(review: Review, names: boolean): Highlight[] {
   return names ? out : out.map((row) => ({ ...row, habit: undefined }))
 }
 
-/** Draws the picture to share. Colors come from the theme of the page, so the canvas must be part of it. */
+let latest = 0
+
+/**
+ * Draws the picture to share and tells whether it did: a newer call may have taken over while
+ * this one waited, and drawing it late could show names that were switched off since.
+ * Colors come from the theme of the page, so the canvas must be part of it.
+ */
 export async function drawReview(
   canvas: HTMLCanvasElement,
   review: Review,
@@ -31,8 +37,11 @@ export async function drawReview(
   const lines = rows(review, names)
   const days = shareDays(review.days)
   const title = t('reviewOfMine', year, today > `${year}-12-31`)
-  // The font comes in parts for different scripts. Without it the picture still works.
-  await document.fonts.load('600 32px "Geist Variable"', title + JSON.stringify(lines)).catch(() => {})
+  // The font comes in parts for different scripts. Without it, or if that takes long, the picture still works.
+  const call = ++latest
+  const font = document.fonts.load('600 32px "Geist Variable"', title + JSON.stringify(lines)).catch(() => {})
+  await Promise.race([font, new Promise((resolve) => setTimeout(resolve, 2000))])
+  if (call !== latest) return false
 
   canvas.width = WIDTH
   canvas.height = HEIGHT
@@ -66,7 +75,7 @@ export async function drawReview(
         [review.active_days, t('activeDays', review.active_days)],
         [review.done, t('timesDone', review.done)],
       ]
-    : [[Object.values(days).filter((d) => d.level === 4).length, t('cleanTotal')]]
+    : [[Math.max(...review.clean.map((h) => h.days)), t('cleanTotal')]] // of the best one, like below
   numbers.forEach(([n, label], i) => {
     const x = MARGIN + (i * INNER) / 2
     text(amountText(n), x, y + 88, 112)
@@ -120,6 +129,7 @@ export async function drawReview(
   }
 
   text('Habit Tracker', MARGIN, HEIGHT - 64, 28, true, 400)
+  return true
 }
 
 function shorten(c: CanvasRenderingContext2D, value: string, width: number) {

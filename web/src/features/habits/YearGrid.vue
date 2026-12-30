@@ -18,6 +18,8 @@ const props = defineProps<{
   notes?: Record<string, string>
   /** Says something else about a day than its count. */
   text?: (day: string) => string
+  /** What the grid shows, if not the days with entries. */
+  label?: string
   /** Calendar year; without it the grid ends today. */
   year?: number
   /** Length of the rolling view; short grids keep their natural size. */
@@ -82,8 +84,9 @@ const months = computed(() => {
   return labels.filter((l) => l.x < width.value - STEP)
 })
 
-const label = computed(() => {
+const labelText = computed(() => {
   const filled = cells.value.filter((c) => c.level).length
+  if (props.label) return `${props.label}: ${filled}`
   return props.since ? t('quitGridLabel', filled, cells.value.filter((c) => c.relapse).length) : t('gridLabel', filled)
 })
 
@@ -117,7 +120,7 @@ function onClick(event: MouseEvent) {
     <svg
       :viewBox="`0 0 ${width} ${height}`"
       role="img"
-      :aria-label="label"
+      :aria-label="labelText"
       class="block"
       :class="!weeks && 'w-full'"
       :style="{ minWidth: `${width}px`, width: weeks ? `${width}px` : undefined }"

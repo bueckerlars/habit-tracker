@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Download, Share } from '@lucide/vue'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import YearGrid from '@/features/habits/YearGrid.vue'
 import { shareDays, shareText } from '@/features/habits/format'
-import { api, saveFile } from '@/lib/api'
+import { api, ApiError, saveFile } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { amountText, locale, t } from '@/lib/i18n'
 import { theme } from '@/lib/theme'
@@ -23,9 +24,16 @@ import { drawReview } from './image'
 const router = useRouter()
 const year = Number(useRoute().params.year)
 const review = ref<Review>()
-onMounted(async () => {
-  review.value = await api<Review>('GET', `/review/${year}`)
-})
+const missing = ref(false)
+async function load() {
+  try {
+    review.value = await api<Review>('GET', `/review/${year}`)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.message !== 'not_found') throw error
+    missing.value = true // in the future or long ago
+  }
+}
+watch([today, outdated], load, { immediate: true })
 
 const over = computed(() => today.value > `${year}-12-31`)
 const years = computed(() => {
@@ -33,7 +41,7 @@ const years = computed(() => {
   const first = Math.min(review.value?.first_year ?? year, year)
   return Array.from({ length: last - first + 1 }, (_, i) => String(last - i))
 })
-const empty = computed(() => review.value && !review.value.active_days && !review.value.clean.length)
+const empty = computed(() => missing.value || (review.value && !review.value.active_days && !review.value.clean.length))
 const stats = computed(() => {
   const r = review.value
   if (!r) return []
@@ -46,10 +54,13 @@ const stats = computed(() => {
 
 const canvas = useTemplateRef('canvas')
 const names = ref(false)
+const drawn = ref(false) // what is shown is what was chosen
 watch(
   [canvas, review, names, theme, locale, today],
   async () => {
-    if (canvas.value && review.value) await drawReview(canvas.value, review.value, year, today.value, names.value)
+    if (!canvas.value || !review.value) return
+    drawn.value = false
+    if (await drawReview(canvas.value, review.value, year, today.value, names.value)) drawn.value = true
   },
   { flush: 'post' },
 )
@@ -90,12 +101,15 @@ const [busy, shareImage] = useBusy(async () => {
     </dl>
     <Card>
       <CardHeader>
-        <CardTitle>{{ t(review.active_days ? 'allHabits' : 'cleanTotal') }}</CardTitle>
+        <CardTitle
+          ><h2>{{ t(review.active_days ? 'allHabits' : 'cleanTotal') }}</h2></CardTitle
+        >
       </CardHeader>
       <CardContent
         ><YearGrid
           :days="shareDays(review.days)"
           :breaks="[]"
+          :label="review.active_days ? undefined : t('cleanTotal')"
           color="green"
           :year="year"
           :text="(day) => shareText(review!.days[day])"
@@ -103,7 +117,9 @@ const [busy, shareImage] = useBusy(async () => {
     </Card>
     <Card>
       <CardHeader>
-        <CardTitle>{{ t('reviewImage') }}</CardTitle>
+        <CardTitle
+          ><h2>{{ t('reviewImage') }}</h2></CardTitle
+        >
         <CardDescription>{{ t('reviewImageText') }}</CardDescription>
       </CardHeader>
       <CardContent class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 md:gap-8">
@@ -120,7 +136,7 @@ const [busy, shareImage] = useBusy(async () => {
             <Label for="names" class="flex-1 py-1">{{ t('showHabitNames') }}</Label>
             <Switch id="names" v-model="names" />
           </div>
-          <Button class="justify-self-start" :disabled="busy" @click="shareImage">
+          <Button class="justify-self-start" :disabled="busy || !drawn" @click="shareImage">
             <component :is="canShare ? Share : Download" /> {{ t(canShare ? 'share' : 'saveImage') }}
           </Button>
         </div>

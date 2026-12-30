@@ -90,3 +90,18 @@ test('a habit to quit says so when the Today page opens', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Smoking.*30 days/ })).toBeVisible()
   await expect(clean).toHaveCount(0)
 })
+
+test('several at once share one message', async ({ page }) => {
+  const names = ['Reading', 'Running', 'Yoga']
+  for (const name of names) await ranFor(page, 29, name, { kind: 'daily', target: 1 })
+  for (const name of names) {
+    await page.getByRole('button', { name: `${name}: Mark as done` }).click()
+    await expect(page.getByText(`30 days in a row: ${name}`)).toBeVisible()
+    await page.waitForTimeout(1500)
+  }
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(1)
+  // Still there after the time of the first one is over.
+  await page.waitForTimeout(3000)
+  for (const name of names) await expect(page.getByText(`30 days in a row: ${name}`)).toBeVisible()
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
+})

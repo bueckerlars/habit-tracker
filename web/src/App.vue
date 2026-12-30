@@ -19,7 +19,7 @@ const router = useRouter()
 
 const links = computed(() => [
   { to: '/', icon: CalendarCheck, label: t('today'), active: /^\/($|habits|archive)/.test(route.path) },
-  { to: '/stats', icon: ChartColumn, label: t('stats'), active: route.path === '/stats' },
+  { to: '/stats', icon: ChartColumn, label: t('stats'), active: /^\/(stats|review)/.test(route.path) },
   { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed' },
   { to: '/groups', icon: Users, label: t('groups'), active: route.path.startsWith('/groups') },
   { to: '/notifications', icon: Bell, label: t('news'), active: route.path === '/notifications', hint: hasNews.value },

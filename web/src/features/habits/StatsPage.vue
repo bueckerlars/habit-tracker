@@ -18,20 +18,22 @@ import YearGrid from './YearGrid.vue'
 import { shareDays, shareText } from './format'
 
 const COLOR = 'green'
-const period = ref('rolling')
 const rolling = ref<Statistics>()
 /** Stays until the days of another period are there. */
 const grid = ref<{ year?: number; days: Statistics['days'] }>()
 
-async function load() {
-  const wanted = period.value
+const period = computed(() => String(grid.value?.year ?? 'rolling'))
+
+let latest = 0
+async function load(wanted = period.value) {
+  const call = ++latest
   const year = wanted === 'rolling' ? undefined : Number(wanted)
   const stats = await api<Statistics>('GET', year ? `/stats?year=${year}` : '/stats')
-  if (period.value !== wanted) return
+  if (call !== latest) return
   if (!year) rolling.value = stats
   grid.value = { year, days: stats.days }
 }
-watch([period, today, outdated, sent], load, { immediate: true })
+watch([today, outdated, sent], () => load(), { immediate: true })
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
@@ -50,7 +52,7 @@ const years = computed(() => {
   <div v-else-if="rolling && grid" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <Card>
       <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <Select v-model="period">
+        <Select :model-value="period" @update:model-value="load(String($event))">
           <SelectTrigger :aria-label="t('period')"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="rolling">{{ t('lastYear') }}</SelectItem>

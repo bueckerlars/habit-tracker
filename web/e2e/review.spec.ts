@@ -92,3 +92,26 @@ test('share the picture through the device', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Share' })).toBeEnabled()
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
 })
+
+test('a font that comes late does not bring back names that were switched off', async ({ page }) => {
+  await page.addInitScript(() => {
+    const load = document.fonts.load.bind(document.fonts)
+    document.fonts.load = async (font, text) => {
+      if (text?.includes('λ')) await new Promise((resolve) => setTimeout(resolve, 1000))
+      return load(font, text)
+    }
+  })
+  await register(page, 'lars')
+  await add(page, '10 → 20 λ', 'daily', entries('03-01', 40))
+  await page.goto(`/review/${year}`)
+  const save = page.getByRole('button', { name: /Save image|Share/ })
+  await expect(save).toBeEnabled()
+  const without = await picture(page)
+  const names = page.getByRole('switch', { name: 'Show names of habits' })
+  await names.click()
+  await expect(save).toBeDisabled()
+  await names.click()
+  await expect(save).toBeEnabled()
+  await page.waitForTimeout(1500)
+  expect(await picture(page)).toBe(without)
+})

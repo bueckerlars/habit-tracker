@@ -21,6 +21,23 @@ function claim(key: string, day: string) {
   return last !== day
 }
 
+let texts: string[] = []
+const clear = () => (texts = [])
+
+/** Adds to a message that is still there: several on top of each other cannot be read. */
+function say(text: string) {
+  texts.push(text)
+  // Another duration also starts the time again.
+  const duration = 4000 + 1000 * texts.length
+  toast.success(texts.join('\n'), {
+    id: 'milestones',
+    class: 'whitespace-pre-line',
+    duration,
+    onAutoClose: clear,
+    onDismiss: clear,
+  })
+}
+
 /** Shows a message if the habit, as it was on the given day, had reached a milestone that day. */
 export async function celebrate(habit: Progress, day: string) {
   const user = session.user?.id
@@ -32,7 +49,11 @@ export async function celebrate(habit: Progress, day: string) {
   const key = `milestone:${user}:${habit.id}` // stays after logging out: only once per device
   const kind = habit.rule.kind
   const text = kind === 'quit' ? 'milestoneClean' : kind === 'weekly' ? 'milestoneWeeks' : 'milestoneDays'
-  const show = () => claim(key, day) && toast.success(t(text, n, habit.name))
+  const show = () => {
+    const first = claim(key, day)
+    if (first) say(t(text, n, habit.name))
+    return first
+  }
   // shortcut: over plain HTTP there are no locks, so two visible tabs can both show it; fine unless someone minds
   if (!navigator.locks) return show()
   // Two tabs can get the answer at the same moment, before one sees what the other stored. The lock is held until it does.
