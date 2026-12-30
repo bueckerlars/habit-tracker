@@ -1,9 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  pull_request: # changes reach main only through pull requests with green checks
   workflow_call: # the release runs the same checks
 
 permissions:

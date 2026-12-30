@@ -7,7 +7,6 @@
 **Every habit gets its own year in squares.**<br>
 Self-hosted, for you and the people who keep you going.
 
-[![CI](https://github.com/bueckerlars/habit-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/bueckerlars/habit-tracker/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/bueckerlars/habit-tracker?sort=semver)](https://github.com/bueckerlars/habit-tracker/releases)
 [![Image](https://img.shields.io/badge/ghcr.io-habit--tracker-2496ED?logo=docker&logoColor=white)](https://github.com/bueckerlars/habit-tracker/pkgs/container/habit-tracker)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
