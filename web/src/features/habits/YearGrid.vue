@@ -31,8 +31,10 @@ const emit = defineEmits<{ select: [day: string] }>()
 const selectable = (day: string) =>
   props.interactive === 'all' || (props.interactive === 'entries' && !!props.days[day])
 
-const CELL = 12
-const STEP = 15
+// Fingers miss the 12px squares, so a coarse pointer gets a larger grid that still scrolls sideways.
+const touch = window.matchMedia('(pointer: coarse)').matches
+const CELL = touch ? 24 : 12
+const STEP = touch ? 28 : 15
 const LEFT = 30
 const TOP = 18
 const opacity = [0, 0.3, 0.52, 0.76, 1]
@@ -98,6 +100,14 @@ async function scrollToEnd() {
 onMounted(scrollToEnd)
 watch(() => props.year, scrollToEnd)
 
+const relapseMark = (x: number, y: number) => {
+  const inset = CELL * 0.0625
+  const box = CELL * 0.875
+  const arm = CELL * 0.2917
+  const cross = CELL * 0.4167
+  return `M${x + inset} ${y + inset}h${box}v${box}h${-box}zM${x + arm} ${y + arm}l${cross} ${cross}m0-${cross}l-${cross} ${cross}`
+}
+
 const hover = ref<{ x: number; y: number; day: string }>()
 function onMove(event: PointerEvent) {
   const day = (event.target as Element).getAttribute('data-day')
@@ -154,7 +164,7 @@ function onClick(event: MouseEvent) {
         />
         <path
           v-if="c.relapse"
-          :d="`M${c.x + 0.75} ${c.y + 0.75}h10.5v10.5h-10.5zM${c.x + 3.5} ${c.y + 3.5}l5 5m0-5l-5 5`"
+          :d="relapseMark(c.x, c.y)"
           fill="none"
           stroke-width="1.5"
           stroke-linejoin="round"
