@@ -86,7 +86,13 @@ const backButton = useTemplateRef('backButton')
 
 <template>
   <BackButton ref="backButton" :to="above" />
-  <div v-if="habit" class="grid grid-cols-[minmax(0,1fr)] gap-6">
+  <div v-if="params.user && !habit" class="grid gap-4" role="status" aria-busy="true">
+    <span class="sr-only">{{ t('loading') }}</span>
+    <div class="h-14 rounded-xl bg-muted" />
+    <div class="h-40 rounded-xl bg-muted" />
+    <div class="h-64 rounded-xl bg-muted" />
+  </div>
+  <div v-else-if="habit" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <header class="flex flex-wrap items-center gap-3">
       <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{
         habit.emoji

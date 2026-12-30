@@ -19,6 +19,7 @@ export const de: Messages = {
   copied: 'Kopiert',
   more: 'Weitere Aktionen',
   back: 'Zurück',
+  loading: 'Wird geladen',
   saved: 'Gespeichert',
   name: 'Name',
   login: 'Anmelden',

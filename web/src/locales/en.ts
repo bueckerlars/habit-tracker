@@ -18,6 +18,7 @@ export const en = {
   copied: 'Copied',
   more: 'More actions',
   back: 'Back',
+  loading: 'Loading',
   saved: 'Saved',
   name: 'Name',
   // accounts
