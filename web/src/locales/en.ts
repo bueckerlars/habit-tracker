@@ -76,6 +76,7 @@ export const en = {
   editDay: 'Edit a day',
   viewDay: 'View a day',
   reactions: 'Reactions',
+  react: 'React',
   deleteEntry: 'Delete this entry?',
   deleteEntryText: 'The reactions to it will be deleted too. This cannot be undone.',
   date: 'Date',

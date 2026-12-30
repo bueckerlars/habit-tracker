@@ -75,6 +75,7 @@ export const de: Messages = {
   editDay: 'Tag bearbeiten',
   viewDay: 'Tag ansehen',
   reactions: 'Reaktionen',
+  react: 'Reagieren',
   deleteEntry: 'Eintrag löschen?',
   deleteEntryText: 'Die Reaktionen darauf werden mitgelöscht. Das lässt sich nicht rückgängig machen.',
   date: 'Datum',

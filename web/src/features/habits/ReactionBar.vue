@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { SmilePlus } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
@@ -37,18 +40,35 @@ async function toggle(emoji: string, on: boolean) {
 <template>
   <div role="group" :aria-label="t('reactions')" class="flex flex-wrap gap-1.5">
     <button
-      v-for="o in options"
+      v-for="o in options.filter((o) => o.count)"
       :key="o.emoji"
       type="button"
       class="flex h-9 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-sm tabular-nums transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 enabled:hover:bg-muted"
-      :class="[o.mine && 'border-foreground/60 bg-muted', !o.count && 'opacity-60']"
+      :class="o.mine && 'border-foreground/60 bg-muted'"
       :disabled="busy || (archived && !o.mine)"
       :aria-pressed="o.mine"
-      :aria-label="o.names ? `${o.emoji} ${o.names}` : o.emoji"
+      :aria-label="`${o.emoji} ${o.names}`"
       :title="o.names"
       @click="toggle(o.emoji, !o.mine)"
     >
-      {{ o.emoji }} <span v-if="o.count">{{ o.count }}</span>
+      {{ o.emoji }} <span>{{ o.count }}</span>
     </button>
+    <DropdownMenu v-if="!archived">
+      <DropdownMenuTrigger as-child>
+        <Button variant="ghost" size="icon-lg" class="rounded-full" :disabled="busy" :aria-label="t('react')"
+          ><SmilePlus
+        /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" class="flex w-auto min-w-0">
+        <DropdownMenuItem
+          v-for="o in options"
+          :key="o.emoji"
+          class="size-10 justify-center text-xl"
+          :class="o.mine && 'bg-muted'"
+          @select="toggle(o.emoji, !o.mine)"
+          >{{ o.emoji }}</DropdownMenuItem
+        >
+      </DropdownMenuContent>
+    </DropdownMenu>
   </div>
 </template>
