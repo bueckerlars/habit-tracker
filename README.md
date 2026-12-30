@@ -35,6 +35,7 @@ Self-hosted, for you and the people who keep you going.
 - 📝 **Private notes** for a day that only you can see
 - ⏰ **Reminders** as push notifications, one time per habit and only while it is still open
 - 📴 **Works offline**: check off without a connection, it is sent later
+- 📊 **Statistics** with a grid over all habits, your weekdays, milestones, and a year in review to share as an image
 
 **Together**
 
@@ -208,7 +209,6 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next:
 
-- **0.8:** a grid over all habits, weekday patterns, milestones, a year in review
 - **0.9:** shared goals and challenges in groups, API tokens
 
 ## License
