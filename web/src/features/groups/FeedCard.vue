@@ -54,7 +54,7 @@ function tap(event: MouseEvent) {
       >
       <h2 class="min-w-0 text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
     </div>
-    <!-- The double tap is a shortcut, the button below does the same. -->
+    <!-- The double tap is a shortcut, the reactions below do the same. -->
     <div v-if="item.photo" class="relative touch-manipulation select-none" @click="tap">
       <img
         :src="item.photo"
@@ -74,7 +74,6 @@ function tap(event: MouseEvent) {
       <div class="-ml-2.5 flex flex-wrap items-center gap-1.5">
         <ReactionBar
           ref="reactions"
-          like
           :path="path"
           :reactions="item.reactions"
           :archived="item.habit.archived"

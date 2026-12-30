@@ -59,24 +59,28 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
 
   // the owner gets a hint until they looked
   await page.goto('/')
-  await expect(page.getByRole('img', { name: 'New for you' }).filter({ visible: true })).toBeVisible()
-  await page.getByRole('link', { name: /Feed/ }).filter({ visible: true }).click()
-  const news = page.getByRole('region', { name: 'New for you' })
+  const hint = page.getByRole('navigation').getByRole('img', { name: 'New' })
+  await expect(hint.filter({ visible: true })).toBeVisible()
+  await page
+    .getByRole('link', { name: /Notifications/ })
+    .filter({ visible: true })
+    .click()
+  const news = page.getByRole('main').getByRole('list').first()
   await expect(news.getByRole('listitem')).toHaveText([/anna\s+commented: Fast!/, /anna\s+reacted with 💪/])
   await expect(news.getByRole('img', { name: 'New' })).toHaveCount(2)
-  await expect(page.getByRole('navigation').getByRole('img', { name: 'New for you' })).toHaveCount(0)
-  // it opens in place, and an answer shows up in the feed below as well
+  await expect(hint).toHaveCount(0)
+  // it opens in place and can be answered there
   await news.getByRole('button', { name: /Fast!/ }).click()
   await expect(news.getByRole('heading', { name: 'Run' })).toBeVisible()
   await news.getByLabel('Write a comment').fill('Thanks')
   await news.getByRole('button', { name: 'Send' }).click()
-  await expect(page.getByRole('button', { name: 'lars: Comments (2)' })).toHaveCount(2)
-  await expect(page).toHaveURL(/\/feed$/)
+  await expect(news.getByRole('button', { name: 'lars: Comments (2)' })).toBeVisible()
+  await expect(page).toHaveURL(/\/notifications$/)
   await news.getByRole('button', { name: /Fast!/ }).click()
   await expect(news.getByRole('heading', { name: 'Run' })).toHaveCount(0)
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Run: Photo' })).toBeVisible()
-  await expect(page.getByRole('navigation').getByRole('img', { name: 'New for you' })).toHaveCount(0)
+  await expect(hint).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Run: Photo' }).click()
   const photo = page.getByRole('dialog').getByRole('img', { name: 'Photo' })
@@ -106,14 +110,14 @@ test('a double tap on a photo in the feed likes it, but never takes the like bac
   const photo = page.getByRole('img', { name: 'lars, Run: Photo' })
   const like = page.getByRole('button', { name: '❤️ lars' })
   await photo.click()
-  await expect(page.getByRole('button', { name: 'Like' })).toBeVisible()
+  await expect(like).toHaveCount(0)
   await photo.dblclick()
   await expect(like).toHaveAttribute('aria-pressed', 'true')
   await photo.dblclick()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await like.click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
-  await expect(page.getByRole('button', { name: 'Like' })).toBeVisible()
+  await expect(like).toHaveCount(0)
 })
 
 test('the feed loads older photos on request', async ({ page }) => {

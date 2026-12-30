@@ -85,7 +85,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 
 - English and German, defaulting to the browser language.
 - Light, dark and system theme. Language and theme are remembered per device.
-- **Navigation** is the same everywhere: Today, Feed and Groups, plus the user menu with the settings, a switch for the dark theme and logging out. The archive is on the Today page.
+- **Navigation** is the same everywhere: Today, Feed, Groups and Notifications, plus the user menu with the settings, a switch for the dark theme and logging out. The archive is on the Today page.
 - **Mobile:** bottom navigation, large check buttons and finger-sized controls, dialogs come up from the bottom, grids scroll sideways starting at today.
 - **Settings** are a list of sections with the open one next to it, or on its own on small screens. Registration and users are a group there that only admins see.
 - **Desktop:** sidebar with the running version, habit cards with the full year visible.
@@ -101,8 +101,8 @@ Agreed on 2026-12-30, built one after the other: reactions, comments, photos, fe
 - **Reactions:** 👏 🔥 💪 ❤️ 😂, each at most once per person and entry. Reacting to your own entries is allowed.
 - **Comments:** plain text up to 500 characters, no editing. The author and the owner of the entry can delete them.
 - **Photos:** one per entry, always optional, also on private habits. The browser shrinks them and removes metadata such as the location. They are stored in SQLite, so a backup stays a single file.
-- **Feed:** entries with a photo from all your groups, newest upload first. It replaces following people: groups already are the circle of friends. Reactions and comments work right there: ❤️ has its own button and a double tap on the photo, the others are in the menu.
-- **News:** a list of new reactions and comments on your entries at the top of the feed, where the entry opens in place, and a dot in the navigation. Still no push notifications.
+- **Feed:** entries with a photo from all your groups, newest upload first. It replaces following people: groups already are the circle of friends. Reactions and comments work right there: a double tap on the photo adds ❤️.
+- **News:** a list of new reactions and comments on your entries on the notifications page, where the entry opens in place, and a dot in the navigation. Still no push notifications.
 - Setting an entry back to 0 deletes what is attached to it, after a confirmation.
 - When someone leaves a group, everything attached moves with their entries. What they left on entries of others stays until they delete their account.
 - Archived habits accept nothing new, but things can be removed.
