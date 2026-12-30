@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"math"
+	"slices"
 
 	"habit-tracker/internal/domain"
 )
@@ -14,6 +15,8 @@ type FeedItem struct {
 	Entry
 	User  domain.Member
 	Habit domain.Habit
+	// Group through which the viewer sees the habit. Nil if that group is not unique.
+	GroupID *int64
 }
 
 // Feed returns the latest photos the actor can see through a group, their own
@@ -50,6 +53,37 @@ func loadFeedItem(tx Tx, actor Actor, id domain.EntryID) (item FeedItem, err err
 		return
 	}
 	item.User = domain.Member{ID: u.ID, Username: u.Username, Avatar: u.Avatar}
-	item.Habit, err = tx.Habit(id.HabitID)
+	if item.Habit, err = tx.Habit(id.HabitID); err != nil {
+		return
+	}
+	item.GroupID, err = feedGroup(tx, actor, item.Habit)
 	return
+}
+
+// feedGroup is the habit's group, or the one group that shares a personal habit with the viewer.
+func feedGroup(tx Tx, actor Actor, h domain.Habit) (*int64, error) {
+	if h.Group != nil {
+		id := h.Group.ID
+		return &id, nil
+	}
+	shares, err := tx.Shares(h.ID)
+	if err != nil {
+		return nil, err
+	}
+	mine, err := tx.GroupsOf(actor.UserID)
+	if err != nil {
+		return nil, err
+	}
+	var found *int64
+	for _, g := range mine {
+		if !slices.Contains(shares, g.ID) {
+			continue
+		}
+		if found != nil {
+			return nil, nil
+		}
+		id := g.ID
+		found = &id
+	}
+	return found, nil
 }
