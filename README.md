@@ -160,6 +160,12 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [x] A feed with the photos from your groups
 - [x] Notifications about new reactions and comments
 - [x] Replies to comments and likes
+- [ ] 0.4: a guided start, templates, breaks for holidays and sick days, private notes
+- [ ] 0.5: export and import, automatic backups, a list of your devices
+- [ ] 0.6: reminders by push notification, checking off while offline, nudges in groups
+- [ ] 0.7: habits to quit, units and steps, times of day and categories
+- [ ] 0.8: a grid over all habits, weekday patterns, milestones, a year in review
+- [ ] 0.9: shared goals and challenges in groups, API tokens
 
 ## License
 
