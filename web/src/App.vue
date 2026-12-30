@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Bell, CalendarCheck, ChartColumn, Images, Users } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
-import { computed, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
@@ -30,6 +30,30 @@ function lookForNews() {
   if (session.user && route.path !== '/notifications' && !document.hidden) checkNews()
 }
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
+
+// Screen readers stay on the old control unless the new heading takes focus.
+let focusWait: MutationObserver | undefined
+watch(
+  () => route.path,
+  async () => {
+    focusWait?.disconnect()
+    await nextTick()
+    if (document.querySelector('[role="dialog"]')) return
+    const main = document.querySelector('main')
+    const place = () => {
+      const heading = main?.querySelector('h1')
+      if (!(heading instanceof HTMLElement)) return false
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+      return true
+    }
+    if (place() || !main) return
+    focusWait = new MutationObserver(() => {
+      if (place()) focusWait?.disconnect()
+    })
+    focusWait.observe(main, { childList: true, subtree: true })
+  },
+)
 useEventListener(document, 'visibilitychange', lookForNews)
 
 watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
