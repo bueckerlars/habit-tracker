@@ -16,6 +16,8 @@ const props = defineProps<{
   since?: string
   /** Text per day, the tooltip mentions that there is one. */
   notes?: Record<string, string>
+  /** Says something else about a day than its count. */
+  text?: (day: string) => string
   /** Calendar year; without it the grid ends today. */
   year?: number
   /** Length of the rolling view; short grids keep their natural size. */
@@ -36,6 +38,7 @@ const opacity = [0, 0.3, 0.52, 0.76, 1]
 const isPaused = (day: string) => pausedOn(props.breaks, day)
 const isClean = (day: string) => cleanOn(props, day, today.value)
 const status = (day: string) => {
+  if (props.text) return props.text(day)
   const count = props.days[day]?.count
   if (count) return props.since ? t('relapse') : amountText(count, props.unit) + (props.unit ? '' : '×')
   return isPaused(day) ? t('paused') : isClean(day) ? t('clean') : t('nothing')

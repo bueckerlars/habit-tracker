@@ -97,6 +97,23 @@ export interface Progress extends Habit {
   photo: string
   /** Private text per day, only in the full history of my own habit and only if there are any. */
   notes?: Record<string, string>
+  /** Last 12 months, Monday first. Only like the notes, and with at least 4 weeks. */
+  weekdays?: Share[]
+}
+
+/** How much of what counted was done. Of a habit to quit: relapses on this weekday and in total. */
+export interface Share {
+  done: number
+  of: number
+}
+/** All my habits together, except those to quit. */
+export interface Statistics {
+  /** Without those on which nothing counted. */
+  days: Record<string, Share>
+  /** Monday first, only for the last 12 months and with at least 4 weeks. */
+  weekdays?: Share[]
+  /** Empty without habits. */
+  first_day: string
 }
 
 export interface Member {

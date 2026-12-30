@@ -29,6 +29,7 @@ type Progress struct {
 	Shares   []int64           // groups, only for the actor's own habits
 	Photo    domain.Photo      // of today's entry
 	Notes    map[string]string // private texts per day, only for the actor's own full history
+	Weekdays []streak.Share    // of the rolling year, like Notes; see streak.HabitByWeekday
 }
 
 // viewHabit returns a habit the actor may see as participant or group member,
@@ -95,6 +96,9 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	p.Paused = p.Paused && !v.Archived // being archived is not a break
 	if !full {
 		p.dropOldDays(actor.Today)
+	} else if userID == actor.UserID {
+		p.Weekdays = streak.HabitByWeekday(v.Rule, streak.Outcomes(rules, append(pauses, breaks...), entries, participant.JoinedOn,
+			streak.YearStart(actor.Today), actor.Today, actor.Today))
 	}
 	if p.Photo, err = tx.Photo(domain.EntryID{HabitID: v.ID, UserID: userID, Day: actor.Today}); err != nil {
 		return

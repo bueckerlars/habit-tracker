@@ -3,6 +3,7 @@ import type { Messages } from './en'
 export const de: Messages = {
   today: 'Heute',
   groups: 'Gruppen',
+  stats: 'Statistik',
   feed: 'Feed',
   archive: 'Archiv',
   settings: 'Einstellungen',
@@ -239,6 +240,15 @@ export const de: Messages = {
   gridLabel: (n) => `Jahresübersicht, Tage mit Einträgen: ${n}`,
   quitGridLabel: (clean, relapses) => `Jahresübersicht, geschaffte Tage: ${clean}, Rückfälle: ${relapses}`,
   nothing: 'Nichts eingetragen',
+  statsText: 'Alle deine Gewohnheiten zusammen, ohne die zum Aufhören',
+  noStats: 'Noch nichts zu sehen',
+  noStatsText:
+    'Sobald du eine Gewohnheit verfolgst, siehst du hier, wie regelmäßig du bist. Gewohnheiten zum Aufhören haben ihre Zahlen auf der eigenen Seite.',
+  doneOf: (done, of) => `${done} von ${of}`,
+  byWeekday: 'Nach Wochentag',
+  weekdayShare: 'Wie viel du in den letzten 12 Monaten geschafft hast',
+  weekdaySpread: 'Wann du es in den letzten 12 Monaten gemacht hast',
+  weekdayRelapses: 'Rückfälle in den letzten 12 Monaten',
   newGroup: 'Neue Gruppe',
   noGroups: 'Noch keine Gruppen',
   noGroupsText: 'Erstelle eine Gruppe und schick den Link an Freunde, damit ihr euch gegenseitig motiviert.',

@@ -107,8 +107,10 @@ type Habits interface {
 	LastPosition(userID int64) (int, error)
 	CountHabits(userID int64) (int, error) // archived ones included
 
-	Entries(habitID, userID int64) (map[string]int, error)       // count per day
-	SetEntry(habitID, userID int64, day string, count int) error // 0 removes it
+	Entries(habitID, userID int64) (map[string]int, error)                            // count per day
+	EntriesBetween(habitID, userID int64, from, until string) (map[string]int, error) // both days included
+	FirstEntry(habitID, userID int64) (day string, err error)                         // empty without one
+	SetEntry(habitID, userID int64, day string, count int) error                      // 0 removes it
 	// Notes returns private texts per day. Only their author may get them.
 	Notes(habitID, userID int64) (map[string]string, error)
 	SetNote(habitID, userID int64, day, text string) error // an empty text removes it

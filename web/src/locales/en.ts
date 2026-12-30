@@ -2,6 +2,7 @@ export const en = {
   // navigation and common words
   today: 'Today',
   groups: 'Groups',
+  stats: 'Statistics',
   feed: 'Feed',
   archive: 'Archive',
   settings: 'Settings',
@@ -235,6 +236,15 @@ export const en = {
   gridLabel: (n: number) => `Year grid, days with entries: ${n}`,
   quitGridLabel: (clean: number, relapses: number) => `Year grid, clean days: ${clean}, relapses: ${relapses}`,
   nothing: 'Nothing logged',
+  statsText: 'All your habits together, without those to quit',
+  noStats: 'Nothing to show yet',
+  noStatsText:
+    'Once you track a habit, you can see here how regular you are. Habits to quit have their numbers on their own page.',
+  doneOf: (done: number, of: number) => `${done} of ${of}`,
+  byWeekday: 'By weekday',
+  weekdayShare: 'Share done in the last 12 months',
+  weekdaySpread: 'When you did it in the last 12 months',
+  weekdayRelapses: 'Relapses in the last 12 months',
   // groups
   newGroup: 'New group',
   noGroups: 'No groups yet',

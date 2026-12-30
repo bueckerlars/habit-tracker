@@ -95,6 +95,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/breaks/{id}/end", endBreak)
 	authed("DELETE /api/breaks/{id}", deleteBreak)
 
+	authed("GET /api/stats", getStats)
 	authed("GET /api/feed", getFeed)
 	authed("GET /api/news", hasNews)
 	authed("POST /api/news/read", readNews)

@@ -96,8 +96,21 @@ type progressJSON struct {
 	FirstDay  string             `json:"first_day"`
 	Since     string             `json:"since,omitempty"` // first day that can be clean, only for a habit to quit
 	Shares    []int64            `json:"shares"`
-	Photo     string             `json:"photo"`           // of today's entry, address or empty
-	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
+	Photo     string             `json:"photo"`              // of today's entry, address or empty
+	Notes     map[string]string  `json:"notes,omitempty"`    // text per day, only for their author and with the full history
+	Weekdays  []shareJSON        `json:"weekdays,omitempty"` // Monday first, like the notes; only with at least 4 weeks
+}
+
+type shareJSON struct {
+	Done int `json:"done"` // relapses of a habit to quit
+	Of   int `json:"of"`
+}
+
+// statsJSON covers all habits except those to quit.
+type statsJSON struct {
+	Days     map[string]shareJSON `json:"days"`               // without those on which nothing counted
+	Weekdays []shareJSON          `json:"weekdays,omitempty"` // Monday first, only for the rolling year and with at least 4 weeks
+	FirstDay string               `json:"first_day"`          // empty without habits
 }
 
 type groupJSON struct {
@@ -262,8 +275,12 @@ func toProgress(p app.Progress) progressJSON {
 		Days: days, FirstDay: p.FirstDay, Since: p.Since,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
-		Notes:  p.Notes,
+		Notes:  p.Notes, Weekdays: toShares(p.Weekdays),
 	}
+}
+
+func toShares(s []streak.Share) []shareJSON {
+	return mapAll(s, func(v streak.Share) shareJSON { return shareJSON(v) })
 }
 
 func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerID, g.MemberCount} }
