@@ -52,6 +52,7 @@ var (
 	ErrTooManyComments  = Error{KindConflict, "too_many_comments"}
 	ErrTooManyPhotos    = Error{KindConflict, "too_many_photos"}
 	ErrOwnerCannotLeave = Error{KindConflict, "owner_cannot_leave"}
+	ErrCannotNudge      = Error{KindConflict, "cannot_nudge"}
 
 	ErrInvalidFile  = Error{KindInvalid, "invalid_file"}
 	ErrNewerFile    = Error{KindInvalid, "newer_file"}

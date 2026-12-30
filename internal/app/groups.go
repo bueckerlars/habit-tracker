@@ -13,6 +13,8 @@ type MemberProgress struct {
 	Habit     Progress
 	Reactions []domain.Reaction // to today's entry
 	Comments  int               // on today's entry
+	CanNudge  bool              // something is open today and they accept nudges
+	Nudged    bool              // by the actor today; only set with CanNudge
 }
 
 func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full bool) (mp MemberProgress, err error) {
@@ -26,6 +28,9 @@ func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full b
 	}
 	comments, err := tx.Comments(today)
 	mp.Comments = len(comments)
+	if err == nil && m.ID != actor.UserID && mp.Habit.isOpen() {
+		mp.CanNudge, mp.Nudged, err = nudgeState(tx, actor, m.ID)
+	}
 	return
 }
 

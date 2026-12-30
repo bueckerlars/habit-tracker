@@ -33,6 +33,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("GET /api/users/{id}/avatar", getAvatar)
 	authed("PUT /api/me/profile", updateProfile)
 	authed("POST /api/me/welcomed", finishWelcome)
+	authed("PUT /api/me/nudges", setNudges)
 	authed("PUT /api/me/avatar", setAvatar)
 	authed("DELETE /api/me/avatar", removeAvatar)
 	authed("PUT /api/me/password", changePassword)
@@ -99,6 +100,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/groups/{id}/habits", createGroupHabit)
 	authed("GET /api/groups/{id}/habits/{habit}/{user}", getMemberHabit)
 	authed("DELETE /api/groups/{id}/members/{user}", removeMember)
+	authed("POST /api/groups/{id}/members/{user}/nudge", nudge)
 	authed("GET /api/join/{token}", previewJoin)
 	authed("POST /api/join/{token}", joinGroup)
 

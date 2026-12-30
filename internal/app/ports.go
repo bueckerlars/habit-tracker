@@ -41,6 +41,9 @@ type Users interface {
 	SaveAvatar(userID int64, image []byte) error
 	DeleteAvatar(userID int64) error
 
+	LastNudge(fromID, toID int64) (day string, err error)         // empty without one
+	SaveNudge(fromID, toID int64, day string, at time.Time) error // replaces the one before
+
 	// SaveReset replaces any earlier reset token of the user.
 	SaveReset(userID int64, tokenHash string, expiresAt time.Time) error
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
@@ -144,7 +147,7 @@ type Entries interface {
 	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
 	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)
 
-	// News returns what others did with the entries and comments of a user, newest first.
+	// News returns what others did with the entries and comments of a user, and nudges, newest first.
 	// It includes entries that the user may no longer see.
 	News(userID int64, limit int) ([]domain.News, error)
 	NewsSeen(userID int64) (time.Time, error)

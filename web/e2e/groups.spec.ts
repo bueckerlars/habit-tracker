@@ -1,4 +1,4 @@
-import { api, day, expect, habit, menu, navigate, password, register, secondPage, test } from './fixtures'
+import { api, day, expect, habit, menu, navigate, openSettings, password, register, secondPage, test } from './fixtures'
 
 test('track together, share a habit and leave with the history', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
@@ -128,4 +128,38 @@ test('react to an entry and keep it from being undone by accident', async ({ pag
   await anna.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(anna.getByRole('dialog')).toHaveCount(0)
   await expect(anna.getByRole('button', { name: 'Guitar: Mark as done' })).toBeVisible()
+})
+
+test('nudge someone once a day, unless they turned it off', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+  const group = await api(page, 'POST', '/groups', { name: 'Runners' })
+  const { join_token } = await api(page, 'GET', `/groups/${group.id}`)
+  const anna = await secondPage(browser, baseURL)
+  await register(anna, 'anna')
+  await api(anna, 'POST', `/join/${join_token}`)
+  const { id } = await api(anna, 'POST', '/habits', habit('Guitar'))
+  await api(anna, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+
+  await page.goto(`/groups/${group.id}`)
+  await page.getByRole('button', { name: 'anna: Nudge', exact: true }).click()
+  await expect(page.getByText('You nudged anna')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'anna: Nudged today' })).toBeDisabled()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'anna: Nudged today' })).toBeDisabled()
+
+  await anna.goto('/groups')
+  await navigate(anna, 'New Notifications') // with the dot
+  await anna.getByRole('link', { name: /lars\s+nudged you\s+Today, \d/ }).click()
+  await expect(anna.getByRole('button', { name: 'Guitar: Mark as done' })).toBeVisible()
+
+  await openSettings(anna, 'Notifications')
+  const saved = anna.waitForResponse('**/api/me/nudges')
+  await anna.getByRole('switch', { name: 'Nudges' }).click()
+  await saved
+  await anna.reload()
+  await expect(anna.getByRole('switch', { name: 'Nudges' })).not.toBeChecked()
+  await page.reload()
+  await expect(page.getByRole('link', { name: /anna.*Open today/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /anna: Nudge/ })).toHaveCount(0)
 })

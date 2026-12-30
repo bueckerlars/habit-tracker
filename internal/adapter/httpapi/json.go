@@ -15,6 +15,7 @@ type userJSON struct {
 	Avatar      string `json:"avatar"` // address of the picture or empty
 	IsAdmin     bool   `json:"is_admin"`
 	Welcomed    bool   `json:"welcomed"` // finished or skipped the guided start
+	NudgesOff   bool   `json:"nudges_off"`
 }
 
 type inviteJSON struct {
@@ -145,14 +146,16 @@ type feedJSON struct {
 	More  bool           `json:"more"`
 }
 
+// newsJSON has neither habit, owner nor text for a nudge.
 type newsJSON struct {
-	Kind   domain.NewsKind `json:"kind"`
-	User   memberJSON      `json:"user"`
-	Habit  feedHabitJSON   `json:"habit"`
-	Day    string          `json:"day"`
-	Owner  memberJSON      `json:"owner"` // whose entry it is
-	Text   string          `json:"text"`  // the emoji or the comment
-	Unseen bool            `json:"unseen"`
+	Kind      domain.NewsKind `json:"kind"`
+	User      memberJSON      `json:"user"`
+	Habit     feedHabitJSON   `json:"habit"`
+	Day       string          `json:"day"`
+	Owner     memberJSON      `json:"owner"` // whose entry it is
+	Text      string          `json:"text"`  // the emoji or the comment
+	CreatedAt int64           `json:"created_at"`
+	Unseen    bool            `json:"unseen"`
 }
 
 type memberProgressJSON struct {
@@ -160,6 +163,8 @@ type memberProgressJSON struct {
 	Habit     progressJSON   `json:"habit"`
 	Reactions []reactionJSON `json:"reactions"` // to today's entry
 	Comments  int            `json:"comments"`  // on today's entry
+	CanNudge  bool           `json:"can_nudge"` // something is open today and they accept nudges
+	Nudged    bool           `json:"nudged"`    // by the reader today; only set with can_nudge
 }
 
 type groupHabitJSON struct {
@@ -187,7 +192,7 @@ func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
 }
 
 func toUser(u domain.User) userJSON {
-	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin, u.Welcomed}
+	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin, u.Welcomed, u.NudgesOff}
 }
 
 func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }
@@ -264,11 +269,11 @@ func toFeedItem(i app.FeedItem) feedItemJSON {
 }
 
 func toNews(n app.News) newsJSON {
-	return newsJSON{n.Kind, toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, toMember(n.Owner), n.Text, n.Unseen}
+	return newsJSON{n.Kind, toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, toMember(n.Owner), n.Text, n.CreatedAt.Unix(), n.Unseen}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
-	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction), mp.Comments}
+	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction), mp.Comments, mp.CanNudge, mp.Nudged}
 }
 
 func toGroupHabit(h app.GroupHabit) groupHabitJSON {
