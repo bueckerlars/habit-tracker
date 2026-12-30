@@ -299,7 +299,8 @@ export const en = {
   goalTargetHint: 'For all together, over the whole time.',
   daysPerPerson: 'Days per person',
   daysPerPersonHint: (n: number) => (n === 1 ? 'Of 1 day in this time.' : `Of ${n} days in this time.`),
-  daysEach: (n: number, of: number, quit: boolean) => `${n} of ${of} ${quit ? 'clean days' : 'days'} each`,
+  daysEach: (n: number, of: number, quit: boolean) =>
+    `${n} of ${of} ${quit ? 'clean ' : ''}${of === 1 ? 'day' : 'days'} each`,
   times: (n: number): string => (n === 1 ? 'time' : 'times'),
   startsIn: (n: number) => (n === 1 ? 'starts tomorrow' : `starts in ${n} days`),
   daysLeft: (n: number) => (n === 1 ? 'last day' : `${n} days left`),
@@ -311,6 +312,7 @@ export const en = {
   reachedTogether: 'Reached together',
   madeIt: (n: number, of: number) => (n === of ? 'Everyone made it' : `${n} of ${of} made it`),
   notReached: 'Not reached this time',
+  cleanTomorrow: 'A day without a relapse counts once it is over.',
   joinChallenge: 'Join the habit to be part of it.',
   endedChallenges: (n: number) => `Ended (${n})`,
   groupHabits: 'Group habits',

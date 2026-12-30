@@ -136,6 +136,9 @@ const bar = computed(() => {
           >{{ t('contributors', challenge.contributors) }}
         </p>
       </div>
+      <p v-if="!together && habit.rule.kind === 'quit' && !upcoming && !ended" class="text-xs text-muted-foreground">
+        {{ t('cleanTomorrow') }}
+      </p>
       <p v-if="result" class="text-sm font-medium">{{ result }}</p>
       <ul v-if="challenge.people.length" class="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-1.5 sm:grid-cols-2">
         <li v-for="p in challenge.people" :key="p.user.id" class="flex items-center gap-2 text-sm">
@@ -156,7 +159,7 @@ const bar = computed(() => {
 
       <div v-if="!habit.joined && !habit.archived && !ended" class="flex items-center gap-3">
         <p class="min-w-0 flex-1 text-sm text-muted-foreground">{{ t('joinChallenge') }}</p>
-        <JoinHabitDialog :previous="habit.previous" :quit="habit.rule.kind === 'quit'" :join="join" />
+        <JoinHabitDialog :name="title" :previous="habit.previous" :quit="habit.rule.kind === 'quit'" :join="join" />
       </div>
     </CardContent>
   </Card>

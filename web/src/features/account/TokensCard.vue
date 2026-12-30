@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, Trash2 } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,7 @@ const permission = ref<'read' | 'log'>('read')
 const password = ref('')
 const secret = ref('')
 const showing = ref(false)
+const opener = useTemplateRef('opener')
 const target = ref<ApiToken>()
 const revoking = ref(false)
 
@@ -43,14 +44,19 @@ function open() {
 }
 // The button that opens the dialog waits as well, so a late answer cannot close one that was opened again.
 const [busy, create] = useBusy(async () => {
-  const { token } = await api<{ token: string }>('POST', '/me/tokens', {
-    name: name.value,
-    can_log: permission.value === 'log',
-    password: password.value,
-  })
-  creating.value = false
-  secret.value = token // even if the dialog was closed meanwhile: there is no other chance to see it
-  showing.value = true
+  try {
+    const { token } = await api<{ token: string }>('POST', '/me/tokens', {
+      name: name.value,
+      can_log: permission.value === 'log',
+      password: password.value,
+    })
+    creating.value = false
+    secret.value = token // even if the dialog was closed meanwhile: there is no other chance to see it
+    showing.value = true
+  } catch (error) {
+    await load().catch(() => {}) // only the answer may have been lost, then there is a token to revoke
+    throw error
+  }
   await load()
 })
 function askToRevoke(token: ApiToken) {
@@ -87,7 +93,9 @@ const createdOn = (token: ApiToken) =>
         ></CardDescription
       >
       <CardAction
-        ><Button variant="outline" :disabled="busy" @click="open"><Plus /> {{ t('createToken') }}</Button></CardAction
+        ><Button ref="opener" variant="outline" :disabled="busy" @click="open"
+          ><Plus /> {{ t('createToken') }}</Button
+        ></CardAction
       >
     </CardHeader>
     <CardContent v-if="tokens?.length">
@@ -113,7 +121,7 @@ const createdOn = (token: ApiToken) =>
     </CardContent>
   </Card>
   <Dialog v-model:open="creating">
-    <DialogContent>
+    <DialogContent class="max-h-[90dvh] overflow-y-auto">
       <form class="grid gap-4" @submit.prevent="create">
         <DialogHeader>
           <DialogTitle>{{ t('createToken') }}</DialogTitle>
@@ -151,8 +159,8 @@ const createdOn = (token: ApiToken) =>
     </DialogContent>
   </Dialog>
   <Dialog v-model:open="showing">
-    <!-- A tap next to the dialog must not lose the token. -->
-    <DialogContent @interact-outside.prevent>
+    <!-- A tap next to the dialog must not lose the token. It was opened by the first dialog, which is gone when it closes. -->
+    <DialogContent @interact-outside.prevent @close-auto-focus.prevent="opener?.$el.focus()">
       <DialogHeader>
         <DialogTitle>{{ t('tokenCreated') }}</DialogTitle>
         <DialogDescription>{{ t('tokenOnce') }}</DialogDescription>

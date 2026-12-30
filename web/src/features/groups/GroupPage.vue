@@ -142,6 +142,7 @@ async function join(id: number, previous?: number) {
                 <Badge v-if="h.archived" variant="secondary">{{ t('archive') }}</Badge>
                 <JoinHabitDialog
                   v-else-if="!h.joined"
+                  :name="h.name"
                   :previous="h.previous"
                   :quit="h.rule.kind === 'quit'"
                   :join="(previous) => join(h.id, previous)"

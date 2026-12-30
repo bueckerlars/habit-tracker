@@ -203,6 +203,7 @@ test('an API token logs until it is revoked', async ({ page, playwright, baseURL
   const created = page.getByRole('dialog', { name: 'Token created' })
   const token = await created.getByRole('textbox').inputValue()
   await created.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('button', { name: 'Create token' })).toBeFocused()
 
   // another program, without the cookie of the browser
   const program = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${token}` } }) // prettier-ignore
@@ -219,6 +220,24 @@ test('an API token logs until it is revoked', async ({ page, playwright, baseURL
   await expect(entry).toHaveCount(0)
   expect((await program.get('/api/v1/habits')).status()).toBe(401)
   await program.dispose()
+})
+
+test('a token shows up even if the answer to creating it was lost', async ({ page }) => {
+  await register(page, 'lars')
+  await openSettings(page, 'Login and security')
+  await page.route('**/api/me/tokens', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    await route.fetch()
+    await route.abort()
+  })
+  await page.getByRole('button', { name: 'Create token' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill('Lost')
+  await dialog.getByLabel('Current password').fill(password)
+  await dialog.getByRole('button', { name: 'Create token' }).click()
+  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('button', { name: 'Lost: Revoke' })).toBeVisible()
 })
 
 test('an admin deletes a user', async ({ page, browser, baseURL }) => {

@@ -3,7 +3,7 @@ import { Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import type { Challenge, GroupDetail } from '@/lib/types'
@@ -40,7 +40,12 @@ function askRemove(challenge: Challenge) {
   deleting.value = true
 }
 async function remove() {
-  await api('DELETE', `/groups/${props.group.id}/challenges/${chosen.value!.id}`)
+  try {
+    await api('DELETE', `/groups/${props.group.id}/challenges/${chosen.value!.id}`)
+  } catch (error) {
+    // Deleted on another device in the meantime.
+    if (!(error instanceof ApiError) || error.message !== 'not_found') throw error
+  }
   props.onChanged()
 }
 </script>

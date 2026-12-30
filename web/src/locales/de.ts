@@ -319,6 +319,7 @@ export const de: Messages = {
   madeIt: (n, of) =>
     n === of ? 'Alle haben es geschafft' : `${n} von ${of} ${n === 1 ? 'hat' : 'haben'} es geschafft`,
   notReached: 'Diesmal nicht erreicht',
+  cleanTomorrow: 'Ein Tag ohne Rückfall zählt, sobald er vorbei ist.',
   joinChallenge: 'Tritt der Gewohnheit bei, um mitzumachen.',
   endedChallenges: (n) => `Beendet (${n})`,
   groupHabits: 'Gemeinsame Gewohnheiten',

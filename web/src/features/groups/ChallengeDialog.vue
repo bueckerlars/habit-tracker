@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
@@ -61,8 +61,14 @@ const [busy, save] = useBusy(async () => {
   const { name, from, until } = form.value
   const body = { habit_id: Number(form.value.habit), kind: kind.value, name, from, until, target: target.value }
   const path = `/groups/${props.groupId}/challenges`
-  if (props.challenge) await api('PUT', `${path}/${props.challenge.id}`, body)
-  else await api('POST', path, body)
+  try {
+    if (props.challenge) await api('PUT', `${path}/${props.challenge.id}`, body)
+    else await api('POST', path, body)
+  } catch (error) {
+    // It or its habit was deleted in the meantime: show what is left.
+    if (error instanceof ApiError && error.message === 'not_found') props.onChanged()
+    throw error
+  }
   if (current === opening) open.value = false
   props.onChanged()
 })

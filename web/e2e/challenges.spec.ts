@@ -83,6 +83,23 @@ test('reach a goal together and a challenge each', async ({ page, browser, baseU
   await expect(page.getByText('1 of 2 made it')).toBeVisible()
 })
 
+test('a goal that was deleted on another device goes away', async ({ page, browser, baseURL }) => {
+  const { id } = await group(page, browser, baseURL)
+  const walk = await api(page, 'POST', `/groups/${id}/habits`, habit('Walk'))
+  const goal = { habit_id: walk.id, kind: 'everyone', from: day(), until: day(), target: 1 }
+  for (const name of ['First', 'Second']) await api(page, 'POST', `/groups/${id}/challenges`, { ...goal, name })
+  await page.goto(`/groups/${id}`)
+  await expect(page.getByText('Target: 1 of 1 day each')).toHaveCount(2)
+  const { challenges } = await api(page, 'GET', `/groups/${id}`)
+  for (const c of challenges) await api(page, 'DELETE', `/groups/${id}/challenges/${c.id}`)
+
+  await page.getByRole('button', { name: /First.*More actions/ }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByRole('heading', { name: 'First' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Second' })).toHaveCount(0)
+})
+
 test('long names and numbers fit on a small phone in German', async ({ page, browser, baseURL }) => {
   const long = 'Donaudampfschifffahrtsgesellschaft_30'.slice(0, 30)
   const { id, other } = await group(page, browser, baseURL, long)

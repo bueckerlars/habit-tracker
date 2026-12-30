@@ -11,6 +11,8 @@ const props = defineProps<{
   previous: PreviousHabit[]
   /** The days with an entry are relapses. */
   quit: boolean
+  /** What is joined, for screen readers where several can be. */
+  name: string
   join: (previous?: number) => Promise<void>
 }>()
 const open = ref(false)
@@ -22,7 +24,7 @@ const start = () => (props.previous.length ? (open.value = true) : choose())
 </script>
 
 <template>
-  <Button :disabled="busy" @click="start">{{ t('join') }}</Button>
+  <Button :disabled="busy" :aria-label="`${t('join')}: ${name}`" @click="start">{{ t('join') }}</Button>
   <Dialog v-model:open="open">
     <DialogContent class="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
       <DialogHeader>

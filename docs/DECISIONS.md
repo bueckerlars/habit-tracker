@@ -111,6 +111,7 @@ The owner of a group sets them for one of its habits and a period of at most 366
 - **No rankings:** people are listed in the order of the group, never by result.
 - Those who join later count from their join day. Those who leave take their entries with them, so a sum can get smaller. Breaks do not change a target.
 - They can start up to 31 days in the past. After the start only the name, the period and the target can change, after the end nothing. A group can have 20 that have not ended, and shows the latest 10 that have.
+- While the habit is archived they stand still.
 - They are part of the group, not of anyone's export, and are deleted with the habit.
 
 ## Accounts
