@@ -136,7 +136,10 @@ watch(
   },
   { flush: 'sync' }, // so that a running sync is still there
 )
-window.addEventListener('online', check)
+window.addEventListener('online', () => {
+  void syncing?.then(check) // one that started without the connection is about to fail
+  check()
+})
 document.addEventListener('visibilitychange', () => !document.hidden && check())
 setInterval(() => !document.hidden && check(), 20_000)
 window.addEventListener('storage', (event) => {
