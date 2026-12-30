@@ -139,6 +139,8 @@ export const de: Messages = {
   picture: 'Bild',
   choosePicture: 'Bild auswählen',
   removePicture: 'Bild entfernen',
+  removePictureTitle: 'Dein Bild entfernen?',
+  removePictureText: 'Andere sehen dann stattdessen deine Initialen.',
   usernameChangeHint: 'Mit diesem Namen meldest du dich an.',
   language: 'Sprache',
   theme: 'Design',

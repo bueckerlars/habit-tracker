@@ -141,6 +141,8 @@ export const en = {
   picture: 'Picture',
   choosePicture: 'Choose picture',
   removePicture: 'Remove picture',
+  removePictureTitle: 'Remove your picture?',
+  removePictureText: 'Others will see your initials instead.',
   usernameChangeHint: 'You log in with this name.',
   language: 'Language',
   theme: 'Theme',

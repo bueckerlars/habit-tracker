@@ -228,6 +228,7 @@ test('a profile has a name, a picture and a description', async ({ page, browser
   await expect.poll(() => anna.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256)
 
   await page.getByRole('button', { name: 'Remove picture' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(picture).toHaveCount(0)
 })
 
