@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, Database, Info, KeyRound, LogOut, Palette, Trash2, UserPlus, Users } from '@lucide/vue'
+import { Bell, ChevronRight, Database, Info, KeyRound, LogOut, Palette, Trash2, UserPlus, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -18,21 +18,24 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { api, loadSession, logout } from '@/lib/api'
+import { api, loadSession } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { forgetUser, logout } from '@/lib/changes'
 import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 import AdminSettings from './AdminSettings.vue'
 import DevicesCard from './DevicesCard.vue'
 import DataSettings from './DataSettings.vue'
+import NudgesCard from './NudgesCard.vue'
+import NotificationsCard from './NotificationsCard.vue'
 import PasskeysCard from './PasskeysCard.vue'
 import PasswordCard from './PasswordCard.vue'
 import ProfileCard from './ProfileCard.vue'
 import VersionInfo from './VersionInfo.vue'
 
 // A list of sections with the open one next to it. Without the space for both, the list comes first.
-type Section = 'profile' | 'appearance' | 'security' | 'data' | 'registration' | 'users' | 'about'
+type Section = 'profile' | 'appearance' | 'notifications' | 'security' | 'data' | 'registration' | 'users' | 'about'
 interface Item {
   id: Section
   icon: Component
@@ -43,6 +46,7 @@ const groups = computed<{ title?: string; items: Item[] }[]>(() => [
   {
     items: [
       { id: 'appearance', icon: Palette, color: 'bg-blue-600' },
+      { id: 'notifications', icon: Bell, color: 'bg-red-600' },
       { id: 'security', icon: KeyRound, color: 'bg-zinc-500' },
       { id: 'data', icon: Database, color: 'bg-purple-600' },
     ],
@@ -84,6 +88,7 @@ function askToDelete() {
 }
 const [busy, deleteAccount] = useBusy(async () => {
   await api('DELETE', '/me', { password: confirmation.value })
+  await forgetUser()
   await loadSession()
 })
 </script>
@@ -170,6 +175,10 @@ const [busy, deleteAccount] = useBusy(async () => {
             </div>
           </CardContent>
         </Card>
+        <template v-else-if="section === 'notifications'">
+          <NotificationsCard />
+          <NudgesCard :user="session.user" />
+        </template>
         <template v-else-if="section === 'security'">
           <PasswordCard />
           <PasskeysCard />

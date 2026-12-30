@@ -9,6 +9,8 @@ export interface User {
   is_admin: boolean
   /** Finished or skipped the guided start. */
   welcomed: boolean
+  /** Nobody can nudge me. */
+  nudges_off: boolean
 }
 export interface Passkey {
   id: number
@@ -43,6 +45,8 @@ export interface Habit {
   rule: Rule
   can_edit: boolean
   joined: boolean
+  /** My own, HH:MM or empty. */
+  reminder: string
 }
 
 /** Both days are included. */
@@ -115,8 +119,9 @@ export interface FeedItem extends Entry {
   user: Member
   habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
 }
+/** A nudge has neither habit, owner nor text. */
 export interface News {
-  kind: 'reaction' | 'comment' | 'reply' | 'like'
+  kind: 'reaction' | 'comment' | 'reply' | 'like' | 'nudge'
   user: Member
   habit: FeedItem['habit']
   day: string
@@ -124,6 +129,7 @@ export interface News {
   owner: Member
   /** The emoji or the comment. */
   text: string
+  created_at: number
   unseen: boolean
 }
 export interface MemberProgress {
@@ -133,6 +139,10 @@ export interface MemberProgress {
   reactions: Reaction[]
   /** On today's entry. */
   comments: number
+  /** Something is open today and they accept nudges. */
+  can_nudge: boolean
+  /** By me today, in any group. Only set with can_nudge. */
+  nudged: boolean
 }
 export interface Group {
   id: number
@@ -140,9 +150,18 @@ export interface Group {
   owner_id: number
   member_count: number
 }
+/** An own habit whose history can move into a group habit when joining it. */
+export interface PreviousHabit {
+  id: number
+  name: string
+  emoji: string
+  days: number
+  /** The group habit had another schedule or target on some of these days. */
+  differs: boolean
+}
 export interface GroupDetail extends Omit<Group, 'member_count'> {
   members: Member[]
-  habits: (Habit & { participants: MemberProgress[] })[]
+  habits: (Habit & { participants: MemberProgress[]; previous: PreviousHabit[] })[]
   shared: MemberProgress[]
   join_token?: string
 }

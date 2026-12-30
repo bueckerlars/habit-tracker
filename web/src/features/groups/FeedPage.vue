@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { outdated } from '@/lib/changes'
 import { t } from '@/lib/i18n'
 import type { FeedItem } from '@/lib/types'
 import FeedCard from './FeedCard.vue'
@@ -19,6 +20,10 @@ const [loading, load] = useBusy(async () => {
   const page = await api<{ items: FeedItem[]; more: boolean }>('GET', `/feed?before=${shown.at(-1)?.photo_id ?? 0}`)
   items.value = [...shown, ...page.items]
   more.value = page.more
+})
+
+watch(outdated, () => {
+  if (!items.value) void load() // it was opened without a connection
 })
 
 // A notification leads to a post, as `?post=<habit>/<user>/<day>`.

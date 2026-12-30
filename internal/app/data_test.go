@@ -31,6 +31,7 @@ func TestImportRestoresAnExport(t *testing.T) {
 	expect(t, core.ArchiveHabit(t.Context(), on(member, "2026-12-25"), water), nil)
 	expect(t, core.RestoreHabit(t.Context(), on(member, "2026-12-27"), water), nil)
 	expect(t, core.UpdateHabit(t.Context(), member, water, daily(3)), nil)
+	expect(t, core.SetReminder(t.Context(), member, water, "20:00"), nil)
 	old := create(t, core, early, "Old").ID
 	log(t, core, early, old, "2026-12-01")
 	for range 2 { // the first time leaves a pause without any day
@@ -60,7 +61,7 @@ func TestImportRestoresAnExport(t *testing.T) {
 			if w.Group != nil {
 				g.Breaks, w.Breaks = nil, nil // group habits hide those from before joining
 			}
-			if g.Details != w.Details || g.Group != nil || g.Archived != w.Archived ||
+			if g.Details != w.Details || g.Group != nil || g.Archived != w.Archived || g.Reminder != w.Reminder ||
 				g.Current != w.Current || g.Longest != w.Longest || g.Total != w.Total || g.Rate != w.Rate ||
 				!maps.Equal(g.Days, w.Days) || !maps.Equal(g.Notes, w.Notes) || !slices.Equal(g.Breaks, w.Breaks) {
 				t.Errorf("imported %+v\nwant %+v", g, w)
@@ -119,6 +120,7 @@ func TestImportRejectsBrokenData(t *testing.T) {
 		"empty entry":          func(d *app.HabitData) { d.Entries = map[string]int{"2026-12-30": 0} },
 		"huge entry":           func(d *app.HabitData) { d.Entries = map[string]int{"2026-12-30": domain.MaxCount + 1} },
 		"long note":            func(d *app.HabitData) { d.Notes = map[string]string{"2026-12-30": strings.Repeat("ü", 1001)} },
+		"no time of day":       func(d *app.HabitData) { d.Reminder = "25:00" },
 		"note in the future":   func(d *app.HabitData) { d.Notes = map[string]string{"2027-01-01": "x"} },
 	} {
 		t.Run(name, func(t *testing.T) {

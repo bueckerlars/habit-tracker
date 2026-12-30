@@ -2,8 +2,11 @@ package app
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
 )
 
 // JoinHabit makes the actor a participant of a group habit.
@@ -21,6 +24,150 @@ func (a *App) JoinHabit(ctx context.Context, actor Actor, id int64) error {
 		}
 		return addParticipant(tx, actor, v.ID)
 	})
+}
+
+// PreviousHabit is a personal habit whose history can move into a group habit.
+type PreviousHabit struct {
+	domain.Habit
+	Days    int  // with an entry
+	Differs bool // on some of these days the group habit had another schedule or target
+}
+
+// previousHabits finds the copies the actor kept when leaving a group habit. Those
+// from before 0.6 or from an import are only known by their name. own are all habits of the actor.
+func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out []PreviousHabit, err error) {
+	for _, p := range own {
+		if p.Group != nil || p.OriginID != h.ID && !strings.EqualFold(p.Name, h.Name) {
+			continue
+		}
+		entries, err := tx.Entries(p.ID, actor.UserID)
+		if err != nil {
+			return nil, err
+		}
+		before, err := tx.Rules(p.ID)
+		if err != nil {
+			return nil, err
+		}
+		after, err := tx.Rules(h.ID)
+		if err != nil {
+			return nil, err
+		}
+		differs := false
+		for day := range entries {
+			a, b := streak.RuleOn(before, day), streak.RuleOn(after, day)
+			a.From, b.From = "", ""
+			differs = differs || a != b
+		}
+		out = append(out, PreviousHabit{p, len(entries), differs})
+	}
+	return
+}
+
+// RejoinHabit makes the actor a participant of a group habit and moves the history
+// of a personal habit into it. The personal one is gone afterwards.
+func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID int64) error {
+	return a.run(ctx, func(tx Tx) error {
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if v.Group == nil || v.Archived || v.Joined {
+			return domain.ErrForbidden
+		}
+		own, err := habitsWithArchive(tx, actor.UserID)
+		if err != nil {
+			return err
+		}
+		previous, err := previousHabits(tx, actor, own, v.Habit)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(previous, func(p PreviousHabit) bool { return p.ID == previousID }) {
+			return domain.ErrNotFound
+		}
+		return moveIntoGroup(tx, actor, previousID, v.ID)
+	})
+}
+
+func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
+	from, err := tx.Participant(fromID, actor.UserID)
+	if err != nil {
+		return err
+	}
+	entries, err := tx.Entries(fromID, actor.UserID)
+	if err != nil {
+		return err
+	}
+	notes, err := tx.Notes(fromID, actor.UserID)
+	if err != nil {
+		return err
+	}
+	if err := addParticipant(tx, actor, toID); err != nil {
+		return err
+	}
+	to, err := tx.Participant(toID, actor.UserID)
+	if err != nil {
+		return err
+	}
+	to.JoinedOn = min(to.JoinedOn, from.JoinedOn)
+	for day := range entries {
+		to.JoinedOn = min(to.JoinedOn, day) // personal habits take entries from before they were created
+	}
+	for day := range notes {
+		to.JoinedOn = min(to.JoinedOn, day)
+	}
+	if err := tx.SaveParticipant(toID, to); err != nil {
+		return err
+	}
+	if err := pausesToBreaks(tx, actor, fromID, toID); err != nil {
+		return err
+	}
+	if err := tx.MoveEntries(fromID, toID, actor.UserID); err != nil {
+		return err
+	}
+	if err := tx.MoveBreaks(fromID, toID, actor.UserID); err != nil {
+		return err
+	}
+	if err := tx.MoveReminder(fromID, toID, actor.UserID); err != nil {
+		return err
+	}
+	return tx.DeleteHabit(fromID)
+}
+
+// pausesToBreaks keeps the time in which the personal habit was archived from
+// counting as missed. The group habit was not archived then, so it becomes a break.
+func pausesToBreaks(tx Tx, actor Actor, fromID, toID int64) error {
+	pauses, err := tx.Pauses(fromID)
+	if err != nil {
+		return err
+	}
+	shared, err := tx.Pauses(toID)
+	if err != nil {
+		return err
+	}
+	breaks, err := tx.Breaks(actor.UserID)
+	if err != nil {
+		return err
+	}
+	count := len(breaks)
+	for _, p := range pauses {
+		if slices.Contains(shared, p) {
+			continue
+		}
+		if p.End == "" {
+			p.End = actor.Today
+		}
+		if p.Start >= p.End {
+			continue // left and joined on the same day
+		}
+		if count++; count > domain.MaxBreaks {
+			return domain.ErrTooManyBreaks
+		}
+		if err := tx.AddBreak(actor.UserID, domain.Break{HabitID: toID, Pause: streak.Pause{Start: p.Start, End: p.End}}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (a *App) LeaveHabit(ctx context.Context, actor Actor, id int64) error {
@@ -59,7 +206,7 @@ func deleteGroupHabit(tx Tx, actor Actor, h domain.Habit) error {
 }
 
 // detach ends someone's participation in a group habit. Their entries and
-// notes, if any, move to a personal, archived copy, and so do their breaks for this habit.
+// notes, if any, move to a personal, archived copy, and so do their breaks and reminder for this habit.
 func detach(tx Tx, actor Actor, h domain.Habit, userID int64) error {
 	entries, err := tx.Entries(h.ID, userID)
 	if err != nil {
@@ -77,12 +224,15 @@ func detach(tx Tx, actor Actor, h domain.Habit, userID int64) error {
 	if err := tx.RemoveBreaks(h.ID, userID); err != nil {
 		return err
 	}
+	if err := tx.RemoveReminder(h.ID, userID); err != nil {
+		return err
+	}
 	return tx.RemoveParticipant(h.ID, userID)
 }
 
 func moveToPersonalCopy(tx Tx, actor Actor, original domain.Habit, userID int64) error {
 	personal := original
-	personal.Group = nil
+	personal.Group, personal.OriginID = nil, original.ID
 	id, err := tx.AddHabit(personal)
 	if err != nil {
 		return err
@@ -115,6 +265,9 @@ func moveToPersonalCopy(tx Tx, actor Actor, original domain.Habit, userID int64)
 		return err
 	}
 	if err := tx.MoveBreaks(original.ID, id, userID); err != nil {
+		return err
+	}
+	if err := tx.MoveReminder(original.ID, id, userID); err != nil {
 		return err
 	}
 	if personal.Archived {

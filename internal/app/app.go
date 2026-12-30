@@ -16,19 +16,21 @@ type App struct {
 	store     Store
 	hasher    Hasher
 	verifier  PasskeyVerifier
+	push      Push
 	now       func() time.Time
 	limiter   limiter
 	hashing   slots // password hashing must leave processors for everything else
 	transfers slots // whole histories need much memory
+	pushes    slots // notifications on their way
 	dummyHash string
 
 	registrations pending[registration]
 	logins        pending[FinishLogin]
 }
 
-func New(store Store, hasher Hasher, verifier PasskeyVerifier, now func() time.Time) (*App, error) {
+func New(store Store, hasher Hasher, verifier PasskeyVerifier, push Push, now func() time.Time) (*App, error) {
 	dummyHash, err := hasher.Hash("dummy password")
-	return &App{store: store, hasher: hasher, verifier: verifier, now: now, dummyHash: dummyHash, hashing: make(slots, max(1, runtime.GOMAXPROCS(0)/2)), transfers: make(slots, 1)}, err
+	return &App{store: store, hasher: hasher, verifier: verifier, push: push, now: now, dummyHash: dummyHash, hashing: make(slots, max(1, runtime.GOMAXPROCS(0)/2)), transfers: make(slots, 1), pushes: make(slots, 20)}, err
 }
 
 // Actor is the signed-in user of a use case and the date on their device.

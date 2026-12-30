@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
+  Bell,
   LogOut,
   MoreVertical,
   Pause,
@@ -27,6 +28,7 @@ import { t } from '@/lib/i18n'
 import type { Habit, Progress } from '@/lib/types'
 import BreakDialog from './BreakDialog.vue'
 import HabitDialog from './HabitDialog.vue'
+import ReminderDialog from './ReminderDialog.vue'
 import ShareDialog from './ShareDialog.vue'
 
 const props = defineProps<{
@@ -41,6 +43,7 @@ const emit = defineEmits<{ removed: []; move: [offset: number] }>()
 const editing = ref(false)
 const sharing = ref(false)
 const pausing = ref(false)
+const reminding = ref(false)
 const deleting = ref(false)
 const leaving = ref(false)
 
@@ -74,6 +77,9 @@ async function restore(path = `/habits/${props.habit.id}`) {
         <DropdownMenuItem v-if="!habit.group_id && 'shares' in habit" @select="sharing = true"
           ><Share2 /> {{ t('share') }}</DropdownMenuItem
         >
+        <DropdownMenuItem v-if="habit.joined && !habit.can_edit" @select="reminding = true"
+          ><Bell /> {{ t('reminder') }}…</DropdownMenuItem
+        >
         <DropdownMenuItem v-if="habit.joined" @select="pausing = true"><Pause /> {{ t('break') }}…</DropdownMenuItem>
         <DropdownMenuSeparator v-if="canMoveUp || canMoveDown" />
         <DropdownMenuItem v-if="canMoveUp" @select="emit('move', -1)"><ArrowUp /> {{ t('moveUp') }}</DropdownMenuItem>
@@ -97,6 +103,7 @@ async function restore(path = `/habits/${props.habit.id}`) {
   </DropdownMenu>
   <HabitDialog v-model:open="editing" :habit="habit" @saved="onChanged" />
   <ShareDialog v-if="'shares' in habit" v-model:open="sharing" :habit="habit" @saved="onChanged" />
+  <ReminderDialog v-model:open="reminding" :habit="habit" @changed="onChanged" />
   <BreakDialog v-model:open="pausing" :habit="habit" @changed="onChanged" />
   <ConfirmDialog
     v-model:open="deleting"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, Plus } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import NameDialog from '@/components/NameDialog.vue'
@@ -9,15 +9,17 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { outdated } from '@/lib/changes'
 import { t } from '@/lib/i18n'
 import type { Group } from '@/lib/types'
 
 const router = useRouter()
 const groups = ref<Group[]>()
 const creating = ref(false)
-onMounted(async () => {
+async function load() {
   groups.value = await api<Group[]>('GET', '/groups')
-})
+}
+watch(outdated, load, { immediate: true })
 
 const [busy, create] = useBusy(async (name: string) => {
   const group = await api<Group>('POST', '/groups', { name })

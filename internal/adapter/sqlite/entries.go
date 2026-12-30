@@ -10,6 +10,19 @@ func (t tx) EntryCount(e domain.EntryID) (int, error) {
 	return get(t, column[int], `SELECT count FROM entries WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
 }
 
+func (t tx) EntryChanged(e domain.EntryID) (time.Time, error) {
+	at, err := get(t, column[int64], `SELECT coalesce(max(changed_at), 0) FROM entry_changes WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
+	return time.UnixMilli(at), err
+}
+
+func (t tx) SaveEntryChange(e domain.EntryID, at time.Time) error {
+	return t.exec(`INSERT OR REPLACE INTO entry_changes VALUES (?, ?, ?, ?)`, e.HabitID, e.UserID, e.Day, at.UnixMilli())
+}
+
+func (t tx) DeleteEntryChanges(before time.Time) error {
+	return t.exec(`DELETE FROM entry_changes WHERE changed_at < ?`, before.UnixMilli())
+}
+
 func (t tx) Reactions(e domain.EntryID) ([]domain.Reaction, error) {
 	return list(t, func(r *domain.Reaction) []any { return []any{&r.User.ID, &r.User.Username, &r.Emoji} },
 		`SELECT u.id, u.username, r.emoji FROM reactions r JOIN users u ON u.id = r.user_id

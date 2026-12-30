@@ -3,11 +3,14 @@ import { Bell, CalendarCheck, Images, Users } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
 import UserMenu from '@/features/account/UserMenu.vue'
 import VersionInfo from '@/features/account/VersionInfo.vue'
-import { t } from '@/lib/i18n'
+import { askingToLogOut, endSession, waiting } from '@/lib/changes'
+import { locale, t } from '@/lib/i18n'
 import { checkNews, hasNews } from '@/lib/news'
+import { pushOn, syncPush } from '@/lib/push'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 
@@ -28,11 +31,20 @@ function lookForNews() {
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
 useEventListener(document, 'visibilitychange', lookForNews)
 
+watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
+
 // Session ended elsewhere, for example by a password change.
 watch(
   () => session.user,
   (user) => {
     if (!user && !route.meta.public) router.push({ path: '/login', query: { next: route.fullPath } })
+  },
+)
+// Someone else logged in from another tab: nothing of the first person may stay on the screen.
+watch(
+  () => session.user?.id,
+  (id, old) => {
+    if (id && old) location.reload()
   },
 )
 </script>
@@ -101,5 +113,12 @@ watch(
     </nav>
   </div>
   <RouterView v-else />
+  <ConfirmDialog
+    v-model:open="askingToLogOut"
+    :title="t('logoutUnsent')"
+    :text="t('logoutUnsentText', waiting.length)"
+    :action="t('logout')"
+    @confirm="endSession"
+  />
   <Toaster position="top-center" :theme="theme === 'dark' ? 'dark' : 'light'" />
 </template>

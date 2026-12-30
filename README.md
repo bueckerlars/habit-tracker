@@ -31,12 +31,15 @@ Self-hosted, for you and the people who keep you going.
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
 - 🏖️ **Breaks** for holidays and sick days that never break a streak
 - 📝 **Private notes** for a day that only you can see
+- ⏰ **Reminders** as push notifications, one time per habit and only while it is still open
+- 📴 **Works offline**: check off without a connection, it is sent later
 
 **Together**
 
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, collected in a feed for your groups
 - 👏 **Reactions and comments**, with replies, likes and a notifications page
+- 👉 **Nudges** for group members who still have something open today
 
 **Self-hosted**
 
@@ -110,6 +113,10 @@ Put a reverse proxy in front of the app:
 
 Passkeys need a domain with HTTPS, or `localhost`; an IP address does not work. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 
+### Reminders and offline use
+
+Both need a domain with HTTPS, or `localhost`, and on an iPhone the app on the home screen. Each person switches notifications on per device in the settings. The server needs no account anywhere, but must reach the push services of the browser makers over HTTPS directly, not through a proxy.
+
 ### Backups
 
 Set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. Other files in the folder are left alone. Every installation needs a folder of its own.
@@ -142,6 +149,7 @@ flowchart LR
     sqlite[sqlite<br/>driven]
     bcrypt[bcrypt<br/>driven]
     webauthn[webauthn<br/>driven]
+    webpush[webpush<br/>driven]
     github[github<br/>driven]
   end
   subgraph core [Core]
@@ -151,6 +159,7 @@ flowchart LR
   sqlite -. implements Store and Backups .-> app
   bcrypt -. implements Hasher .-> app
   webauthn -. implements PasskeyVerifier .-> app
+  webpush -. implements Push .-> app
   github -. implements Releases .-> app
 ```
 
@@ -159,6 +168,7 @@ flowchart LR
 - `internal/adapter/httpapi/`: routes, session cookie, and the JSON format (`json.go`)
 - `internal/adapter/sqlite/`: SQL, and `migrations/`, run by [goose](https://github.com/pressly/goose) at startup. For a schema change add `0000N_name.sql` with `-- +goose Up` and `-- +goose Down` sections; never edit a released file.
 - `internal/adapter/bcrypt/`: password hashing
+- `internal/adapter/webpush/`: encrypts and sends push notifications
 - `internal/adapter/webauthn/`: checks passkeys, using [go-webauthn](https://github.com/go-webauthn/webauthn)
 - `internal/adapter/github/`: asks for the latest release
 - `cmd/habit-tracker/`: reads the configuration and connects the core with its adapters
@@ -196,7 +206,6 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next:
 
-- **0.6:** reminders by push notification, checking off while offline, nudges in groups
 - **0.7:** habits to quit, units and steps, times of day and categories
 - **0.8:** a grid over all habits, weekday patterns, milestones, a year in review
 - **0.9:** shared goals and challenges in groups, API tokens

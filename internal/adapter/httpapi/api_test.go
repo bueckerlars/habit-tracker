@@ -25,16 +25,16 @@ type client struct {
 }
 
 func newServer(t *testing.T) *client {
-	return newServerWith(t, Config{SessionLifetime: time.Hour, SecureCookie: SecureAuto})
+	return newServerWith(t, Config{SessionLifetime: time.Hour, SecureCookie: SecureAuto}, nil)
 }
 
-func newServerWith(t *testing.T, config Config) *client {
+func newServerWith(t *testing.T, config Config, push app.Push) *client {
 	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, webauthn.Verifier{}, time.Now)
+	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, webauthn.Verifier{}, push, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

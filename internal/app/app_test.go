@@ -29,7 +29,7 @@ func newApp(t *testing.T) (*app.App, *time.Time) {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
-	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, webauthn.Verifier{}, func() time.Time { return now })
+	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, webauthn.Verifier{}, nil, func() time.Time { return now })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func newBusyApp(t *testing.T) (*app.App, *busyHasher) {
 	expect(t, err, nil)
 	t.Cleanup(func() { _ = store.Close() })
 	hasher := &busyHasher{Hasher: bcrypt.Hasher{Cost: 4}, visit: func() {}}
-	core, err := app.New(store, hasher, webauthn.Verifier{}, time.Now)
+	core, err := app.New(store, hasher, webauthn.Verifier{}, nil, time.Now)
 	expect(t, err, nil)
 	return core, hasher
 }

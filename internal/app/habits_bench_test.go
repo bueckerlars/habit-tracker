@@ -21,7 +21,7 @@ func BenchmarkHabits(b *testing.B) {
 	}
 	b.Cleanup(func() { _ = store.Close() })
 	today := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
-	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, nil, func() time.Time { return today })
+	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, nil, nil, func() time.Time { return today })
 	if err != nil {
 		b.Fatal(err)
 	}

@@ -53,7 +53,7 @@ func (s *Server) serve(h handler, maxBody int64) http.HandlerFunc {
 		case errors.As(err, &known):
 			status = statusByKind[known.Kind]
 			writeJSON(w, r, status, map[string]string{"error": known.Code})
-		case errors.Is(err, context.Canceled):
+		case errors.Is(err, context.Canceled), err != nil && r.Context().Err() != nil: // the database has its own error for it
 			status = 499 // the client is gone; nginx uses this code too
 		case err != nil:
 			slog.Error("request failed", "route", r.Pattern, "error", err)

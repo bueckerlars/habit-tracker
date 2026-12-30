@@ -27,6 +27,7 @@ type Tx interface {
 	Habits
 	Entries
 	Groups
+	Reminders
 }
 
 type Users interface {
@@ -41,19 +42,22 @@ type Users interface {
 	SaveAvatar(userID int64, image []byte) error
 	DeleteAvatar(userID int64) error
 
+	LastNudge(fromID, toID int64) (day string, err error)         // empty without one
+	SaveNudge(fromID, toID int64, day string, at time.Time) error // replaces the one before
+
 	// SaveReset replaces any earlier reset token of the user.
 	SaveReset(userID int64, tokenHash string, expiresAt time.Time) error
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
 	DeleteReset(userID int64) error
 
-	RevokeSession(id string, expiresAt time.Time) error // also takes it off the list
+	RevokeSession(id string, expiresAt time.Time) error // also takes it off the list and ends its push subscription
 	SessionRevoked(id string) (bool, error)
 	DeleteExpiredSessions(now time.Time) error
 	// Listed sessions only inform their user. One that is missing can still be valid.
 	SaveSession(s Session, now time.Time) error                                          // adds it or updates the last use
 	SessionUsed(id string) (time.Time, error)                                            // long ago if it is not listed
 	TrimSessions(userID int64, keep int) error                                           // drops those unused for longest from the list
-	DeleteSessionsOf(userID int64) error                                                 // from the list
+	DeleteSessionsOf(userID int64) error                                                 // from the list, with all push subscriptions
 	Devices(userID int64, currentSession string, now time.Time) ([]domain.Device, error) // current one first, then latest use
 
 	PasskeysOf(userID int64) ([]domain.Passkey, error) // oldest first
@@ -111,7 +115,7 @@ type Habits interface {
 	// AddEntries and AddNotes fill a new habit. They are much faster than adding single days.
 	AddEntries(habitID, userID int64, entries map[string]int) error
 	AddNotes(habitID, userID int64, notes map[string]string) error
-	// MoveEntries keeps everything attached to the entries and takes the notes along.
+	// MoveEntries keeps everything attached to the entries and takes the notes and change times along.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
 	Shares(habitID int64) (groupIDs []int64, err error)
@@ -124,6 +128,10 @@ type Habits interface {
 // Entries covers single entries and what is attached to them.
 type Entries interface {
 	EntryCount(e domain.EntryID) (int, error)
+	// EntryChanged tells when the count was last set, also to 0. Long ago if that is not known.
+	EntryChanged(e domain.EntryID) (time.Time, error)
+	SaveEntryChange(e domain.EntryID, at time.Time) error
+	DeleteEntryChanges(before time.Time) error
 	Reactions(e domain.EntryID) ([]domain.Reaction, error) // oldest first
 	AddReaction(e domain.EntryID, userID int64, emoji string, at time.Time) error
 	RemoveReaction(e domain.EntryID, userID int64, emoji string) error
@@ -144,7 +152,7 @@ type Entries interface {
 	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
 	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)
 
-	// News returns what others did with the entries and comments of a user, newest first.
+	// News returns what others did with the entries and comments of a user, and nudges, newest first.
 	// It includes entries that the user may no longer see.
 	News(userID int64, limit int) ([]domain.News, error)
 	NewsSeen(userID int64) (time.Time, error)
@@ -165,6 +173,33 @@ type Groups interface {
 	ShareGroup(userID, otherID int64) (bool, error)
 	AddMember(groupID, userID int64) error // does nothing for members
 	RemoveMember(groupID, userID int64) error
+}
+
+// Reminders covers push notifications and what they are sent for.
+type Reminders interface {
+	// SaveSubscription replaces the earlier one of the session or with the same endpoint. It ends with the session.
+	SaveSubscription(s Session, p domain.Subscription) error
+	Subscriptions(userID int64, now time.Time) ([]domain.Subscription, error) // newest first
+	DeleteSubscription(id int64) error
+	DeleteSubscriptionOf(sessionID string) error
+
+	SetTimeZone(userID int64, zone string) error
+	Reminder(habitID, userID int64) (at string, err error) // empty without one
+	SaveReminder(r domain.Reminder, at, handledOn string) error
+	MarkReminder(r domain.Reminder, day string) error // as handled on that day, unless its time was changed meanwhile
+	MoveReminder(fromHabitID, toHabitID, userID int64) error
+	RemoveReminder(habitID, userID int64) error
+	ReminderZones() ([]string, error) // time zones of everyone with a reminder
+	// DueReminders returns those between two times that were not handled on the day yet, in the order of
+	// their user. It leaves out archived habits and users without a device to send to.
+	DueReminders(zone, from, until, day string, now time.Time) ([]domain.Reminder, error)
+}
+
+// Push sends notifications through the push services of the browser makers.
+type Push interface {
+	Key() string // public, for browsers
+	// Send encrypts the payload. It fails with domain.ErrNotFound if the subscription has ended.
+	Send(ctx context.Context, s domain.Subscription, payload []byte) error
 }
 
 // Hasher protects passwords.

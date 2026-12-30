@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
 import { ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -21,6 +22,7 @@ import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
 import type { Habit, Rule } from '@/lib/types'
 import { scheduleText } from './format'
+import ReminderField from './ReminderField.vue'
 import { type Template, templates } from './templates'
 
 /** Edits `habit`, or creates one, in the group if given and starting from `template`. */
@@ -33,6 +35,7 @@ const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️'
 
 const form = ref({ name: '', description: '', emoji: '', color: '' })
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
+const reminder = ref('')
 
 function fill(h?: Template, description = '') {
   form.value = {
@@ -48,13 +51,27 @@ function fill(h?: Template, description = '') {
     target: h?.rule.target ?? 1,
   }
 }
-watch(open, () => fill(props.habit ?? props.template, props.habit?.description), { immediate: true })
+watch(
+  open,
+  () => {
+    fill(props.habit ?? props.template, props.habit?.description)
+    reminder.value = props.habit?.reminder ?? ''
+  },
+  { immediate: true },
+)
 
 const [busy, save] = useBusy(async () => {
   const body = { ...form.value, rule: rule.value }
-  if (props.habit) await api('PUT', `/habits/${props.habit.id}`, body)
-  else await api('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
-  open.value = false
+  let habit = props.habit
+  if (habit) await api('PUT', `/habits/${habit.id}`, body)
+  else habit = await api<Habit>('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
+  try {
+    if (reminder.value !== habit.reminder) await api('PUT', `/habits/${habit.id}/reminder`, { time: reminder.value })
+  } catch (error) {
+    console.error(error)
+    toast.error(t('reminderNotSaved', habit.name))
+  }
+  open.value = false // also without the reminder, because saving again would create a second habit
   emit('saved')
 })
 </script>
@@ -162,6 +179,7 @@ const [busy, save] = useBusy(async () => {
           <Input id="target" v-model.number="rule.target" type="number" min="1" max="1000" required />
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>
+        <ReminderField v-if="!habit || habit.joined" v-model="reminder" />
         <DialogFooter>
           <Button type="submit" :disabled="busy || (rule.kind === 'weekdays' && !rule.weekdays)">{{
             habit ? t('save') : t('create')
