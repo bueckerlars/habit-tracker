@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Archive, CalendarCheck, Images, Settings, ShieldCheck, Users } from '@lucide/vue'
+import { useEventListener } from '@vueuse/core'
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { Toaster } from '@/components/ui/sonner'
 import UserMenu from '@/features/account/UserMenu.vue'
 import VersionInfo from '@/features/account/VersionInfo.vue'
 import { t } from '@/lib/i18n'
+import { checkNews, hasNews } from '@/lib/news'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 
@@ -14,7 +16,7 @@ const router = useRouter()
 
 const links = computed(() => [
   { to: '/', icon: CalendarCheck, label: t('today'), active: route.path === '/' || route.path.startsWith('/habits') },
-  { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed' },
+  { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed', hint: hasNews.value },
   { to: '/groups', icon: Users, label: t('groups'), active: route.path.startsWith('/groups') },
   { to: '/archive', icon: Archive, label: t('archive'), active: route.path === '/archive' },
   ...(session.user?.is_admin
@@ -26,6 +28,13 @@ const mobileLinks = computed(() => [
   ...links.value.filter((link) => link.to !== '/archive'),
   { to: '/settings', icon: Settings, label: t('settings'), active: ['/settings', '/archive'].includes(route.path) },
 ])
+
+// The feed reads the news itself.
+function lookForNews() {
+  if (session.user && route.path !== '/feed' && !document.hidden) checkNews()
+}
+watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
+useEventListener(document, 'visibilitychange', lookForNews)
 
 // Session ended elsewhere, for example by a password change.
 watch(
@@ -51,7 +60,14 @@ watch(
           :class="link.active ? 'bg-sidebar-accent font-medium' : 'text-muted-foreground'"
           :aria-current="link.active ? 'page' : undefined"
         >
-          <component :is="link.icon" class="size-4" /> {{ link.label }}
+          <span class="relative"
+            ><component :is="link.icon" class="size-4" /><span
+              v-if="'hint' in link && link.hint"
+              class="absolute -top-0.5 -right-1 size-2 rounded-full bg-primary"
+              role="img"
+              :aria-label="t('news')"
+          /></span>
+          {{ link.label }}
         </RouterLink>
       </nav>
       <div class="mt-auto grid gap-2">
@@ -77,7 +93,13 @@ watch(
         :class="link.active ? 'font-medium' : 'text-muted-foreground'"
         :aria-current="link.active ? 'page' : undefined"
       >
-        <component :is="link.icon" class="size-5" />
+        <span class="relative"
+          ><component :is="link.icon" class="size-5" /><span
+            v-if="'hint' in link && link.hint"
+            class="absolute -top-0.5 -right-1 size-2 rounded-full bg-primary"
+            role="img"
+            :aria-label="t('news')"
+        /></span>
         <span class="max-w-full truncate">{{ link.label }}</span>
       </RouterLink>
     </nav>

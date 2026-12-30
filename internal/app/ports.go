@@ -106,7 +106,7 @@ type Habits interface {
 type Entries interface {
 	EntryCount(e domain.EntryID) (int, error)
 	Reactions(e domain.EntryID) ([]domain.Reaction, error) // oldest first
-	AddReaction(e domain.EntryID, userID int64, emoji string) error
+	AddReaction(e domain.EntryID, userID int64, emoji string, at time.Time) error
 	RemoveReaction(e domain.EntryID, userID int64, emoji string) error
 
 	Comments(e domain.EntryID) ([]domain.Comment, error) // oldest first
@@ -117,8 +117,14 @@ type Entries interface {
 	PhotoImage(e domain.EntryID) ([]byte, error)
 	SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error // replaces an earlier one
 	DeletePhoto(e domain.EntryID) error
+	CountPhotos(userID int64) (int, error)
 	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
 	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)
+
+	// News returns what others left on the entries of a user, newest first.
+	News(ownerID int64, limit int) ([]domain.News, error)
+	NewsSeen(userID int64) (time.Time, error)
+	SetNewsSeen(userID int64, at time.Time) error
 }
 
 type Groups interface {

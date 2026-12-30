@@ -48,5 +48,7 @@ var (
 	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
 	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
 	ErrEntryInUse       = Error{KindConflict, "entry_in_use"}
+	ErrTooManyComments  = Error{KindConflict, "too_many_comments"}
+	ErrTooManyPhotos    = Error{KindConflict, "too_many_photos"}
 	ErrOwnerCannotLeave = Error{KindConflict, "owner_cannot_leave"}
 )

@@ -2,7 +2,7 @@
 import { ref, useTemplateRef } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
 import { toPhoto } from '@/lib/image'
@@ -13,8 +13,9 @@ const props = defineProps<{
   path: string
   /** Replacing a photo needs a confirmation. */
   replaces?: boolean
+  /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
+  onChanged: () => unknown
 }>()
-const emit = defineEmits<{ changed: [] }>()
 
 const picker = useTemplateRef('picker')
 const confirming = ref(false)
@@ -24,12 +25,17 @@ function picked() {
   file = picker.value?.files?.[0]
   picker.value!.value = '' // so that the same file can be chosen again
   if (props.replaces && file) confirming.value = true
-  else return upload()
+  else return upload(false)
 }
-const [busy, upload] = useBusy(async () => {
+const [busy, upload] = useBusy(async (replace: boolean) => {
   if (!file) return
-  await api('PUT', `${props.path}/photo`, { image: await toPhoto(file) })
-  emit('changed')
+  try {
+    await api('PUT', `${props.path}/photo`, { image: await toPhoto(file), replace })
+    props.onChanged()
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.message !== 'entry_in_use') throw error
+    confirming.value = true // added on another device
+  }
 })
 </script>
 
@@ -42,7 +48,7 @@ const [busy, upload] = useBusy(async () => {
       :title="t('replacePhotoTitle')"
       :text="t('replacePhotoText')"
       :action="t('replacePhoto')"
-      @confirm="upload"
+      @confirm="upload(true)"
     />
   </div>
 </template>

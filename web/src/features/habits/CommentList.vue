@@ -18,14 +18,15 @@ const props = defineProps<{
   /** Whose entry it is. They can delete every comment. */
   ownerId: number
   archived: boolean
+  /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
+  onChanged: () => unknown
 }>()
-const emit = defineEmits<{ changed: [] }>()
 
 const text = ref('')
 const [sending, send] = useBusy(async () => {
   await api('POST', `${props.path}/comments`, { text: text.value })
   text.value = ''
-  emit('changed')
+  props.onChanged()
 })
 
 const target = ref<Comment>()
@@ -35,8 +36,11 @@ function askToDelete(comment: Comment) {
   deleting.value = true
 }
 async function remove() {
-  await api('DELETE', `${props.path}/comments/${target.value!.id}`)
-  emit('changed')
+  try {
+    await api('DELETE', `${props.path}/comments/${target.value!.id}`)
+  } finally {
+    props.onChanged() // it may already be gone
+  }
 }
 const time = (c: Comment) =>
   new Date(c.created_at * 1000).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' })

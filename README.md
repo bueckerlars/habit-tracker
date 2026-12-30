@@ -29,7 +29,7 @@ Self-hosted, for you and the people who keep you going.
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, shrunk in the browser and without their location
-- 🖼️ **Feed** with the latest photos from your groups
+- 🖼️ **Feed** with the latest photos from your groups, and what others left on your entries
 - 👏 **Reactions and comments** on the entries of others in your groups
 - 🙂 **Profiles** with a picture and a few words about you, visible to your groups
 - 📱 **Mobile and desktop** layouts, installable to the home screen
@@ -80,7 +80,7 @@ Everything works without configuration. To change something, set environment var
 
 The app refuses to start with an invalid value and names each one. Registration is not configured here but on the admin page.
 
-**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username.
+**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. nginx only allows 1 MB unless you set `client_max_body_size 2m`.
 
 **Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 
@@ -156,7 +156,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [x] Comments
 - [x] Photos as proof for an entry
 - [x] A feed with the photos from your groups
-- [ ] Hints about new reactions and comments
+- [x] Hints about new reactions and comments
 
 ## License
 

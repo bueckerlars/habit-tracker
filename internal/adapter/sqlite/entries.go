@@ -16,8 +16,9 @@ func (t tx) Reactions(e domain.EntryID) ([]domain.Reaction, error) {
 		WHERE r.habit_id = ? AND r.owner_id = ? AND r.day = ? ORDER BY r.rowid`, e.HabitID, e.UserID, e.Day)
 }
 
-func (t tx) AddReaction(e domain.EntryID, userID int64, emoji string) error {
-	return t.exec(`INSERT INTO reactions VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`, e.HabitID, e.UserID, e.Day, userID, emoji)
+func (t tx) AddReaction(e domain.EntryID, userID int64, emoji string, at time.Time) error {
+	return t.exec(`INSERT INTO reactions (habit_id, owner_id, day, user_id, emoji, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+		e.HabitID, e.UserID, e.Day, userID, emoji, at.UnixMilli())
 }
 
 func (t tx) RemoveReaction(e domain.EntryID, userID int64, emoji string) error {
@@ -37,7 +38,7 @@ func (t tx) Comments(e domain.EntryID) ([]domain.Comment, error) {
 		WHERE c.habit_id = ? AND c.owner_id = ? AND c.day = ? ORDER BY c.id`, e.HabitID, e.UserID, e.Day)
 	out := make([]domain.Comment, len(rows))
 	for i, r := range rows {
-		r.CreatedAt = time.Unix(r.createdAt, 0)
+		r.CreatedAt = time.UnixMilli(r.createdAt)
 		out[i] = r.Comment
 	}
 	return out, err
@@ -45,7 +46,7 @@ func (t tx) Comments(e domain.EntryID) ([]domain.Comment, error) {
 
 func (t tx) AddComment(e domain.EntryID, c domain.Comment) error {
 	return t.exec(`INSERT INTO comments (habit_id, owner_id, day, user_id, text, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		e.HabitID, e.UserID, e.Day, c.User.ID, c.Text, c.CreatedAt.Unix())
+		e.HabitID, e.UserID, e.Day, c.User.ID, c.Text, c.CreatedAt.UnixMilli())
 }
 
 func (t tx) DeleteComment(id int64) error { return t.exec(`DELETE FROM comments WHERE id = ?`, id) }
@@ -67,6 +68,10 @@ func (t tx) SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error {
 
 func (t tx) DeletePhoto(e domain.EntryID) error {
 	return t.exec(`DELETE FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
+}
+
+func (t tx) CountPhotos(userID int64) (int, error) {
+	return get(t, column[int], `SELECT count(*) FROM photos WHERE user_id = ?`, userID)
 }
 
 // The condition matches requireVisible in the core.

@@ -8,8 +8,14 @@ import EntryPhoto from './EntryPhoto.vue'
 import ReactionBar from './ReactionBar.vue'
 
 // Everything attached to an entry, which must exist.
-const props = defineProps<{ habitId: number; userId: number; day: string; archived: boolean }>()
-const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{
+  habitId: number
+  userId: number
+  day: string
+  archived: boolean
+  /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
+  onChanged: () => unknown
+}>()
 const path = computed(() => `/habits/${props.habitId}/entries/${props.userId}/${props.day}`)
 const entry = ref<Entry>()
 
@@ -19,7 +25,7 @@ async function load() {
   if (requested === path.value) entry.value = result
 }
 function changed() {
-  emit('changed')
+  props.onChanged()
   return load()
 }
 watch(

@@ -47,6 +47,12 @@ func (c *Comment) Normalize() error {
 	return nil
 }
 
+// Limits so that nobody fills the disk or slows down the pages of others.
+const (
+	MaxComments = 500  // per entry
+	MaxPhotos   = 5000 // per user
+)
+
 // MaxPhotoBytes is the size of the largest photo.
 const MaxPhotoBytes = 1 << 20
 
@@ -66,4 +72,14 @@ func CheckPhoto(image []byte) error {
 		return ErrInvalidImage
 	}
 	return nil
+}
+
+// News is a reaction or a comment that someone left on an entry of another user.
+type News struct {
+	User                  Member
+	HabitID               int64
+	HabitName, HabitEmoji string
+	Day                   string
+	Reaction, Comment     string // one of them is empty
+	CreatedAt             time.Time
 }
