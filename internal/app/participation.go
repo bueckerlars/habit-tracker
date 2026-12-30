@@ -115,8 +115,14 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 	for day := range entries {
 		to.JoinedOn = min(to.JoinedOn, day) // personal habits take entries from before they were created
 	}
-	for day := range notes {
-		to.JoinedOn = min(to.JoinedOn, day)
+	// The days of a habit to quit count as clean from the first day on, so a note from before must not add any.
+	// shortcut: taking back a relapse from before the habit was created keeps that day as the first one, store the start separately if that matters
+	if rules, err := tx.Rules(toID); err != nil {
+		return err
+	} else if !rules[0].Quit() {
+		for day := range notes {
+			to.JoinedOn = min(to.JoinedOn, day)
+		}
 	}
 	if err := tx.SaveParticipant(toID, to); err != nil {
 		return err

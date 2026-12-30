@@ -170,6 +170,28 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	}
 }
 
+func TestRejoiningWithSomethingToQuit(t *testing.T) {
+	core, owner, member, _, id := newGroup(t)
+	quit := daily(1)
+	quit.Rule.Kind = "quit"
+	h, err := core.CreateGroupHabit(t.Context(), owner, id, quit)
+	expect(t, err, nil)
+	own, err := core.CreateHabit(t.Context(), member, quit)
+	expect(t, err, nil)
+	log(t, core, member, own.ID, "2026-12-20")
+	_, err = core.SetNote(t.Context(), member, own.ID, "2025-12-30", "I want to stop some day")
+	expect(t, err, nil)
+	before, err := core.Habit(t.Context(), member, own.ID)
+	expect(t, err, nil)
+
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, own.ID), nil)
+	after, err := core.Habit(t.Context(), member, h.ID)
+	expect(t, err, nil)
+	if after.Total != before.Total || after.Since != before.Since || before.Total == 0 {
+		t.Errorf("%d clean days since %s became %d since %s", before.Total, before.Since, after.Total, after.Since)
+	}
+}
+
 func TestRejoiningWithAnotherHabitOfThatName(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(5))

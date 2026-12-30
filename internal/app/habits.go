@@ -184,11 +184,14 @@ func createHabit(tx Tx, actor Actor, group *domain.HabitGroup, d domain.Details)
 
 func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.Details) error {
 	return a.run(ctx, func(tx Tx) error {
-		if err := d.Normalize(); err != nil {
-			return err
-		}
 		h, err := editableHabit(tx, actor, id)
 		if err != nil {
+			return err
+		}
+		if d.Step == 0 { // from a browser that still runs a version before 0.7
+			d.Unit, d.Step = h.Unit, h.Step
+		}
+		if err := d.Normalize(); err != nil {
 			return err
 		}
 		if h.Archived {

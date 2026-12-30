@@ -107,7 +107,7 @@ func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 		{day0(-2), "'=1+1;'=2", "0", "2", "no", "'-1", "'=ml"},
 		{day0(-1), "'=1+1;'=2", "2", "2", "yes", "", "'=ml"},
 		{day0(0), "'=1+1;'=2", "1", "2", "no", "'@SUM(A1), \"ü\"\nsecond line", "'=ml"},
-		{day0(-2), "Smoking", "0", "1", "yes", "easy", ""},
+		{day0(-2), "Smoking", "0", "1", "", "easy", ""},
 		{day0(-1), "Smoking", "1", "1", "no", "", ""},
 	}
 	if !slices.EqualFunc(rows, want, slices.Equal[[]string]) {

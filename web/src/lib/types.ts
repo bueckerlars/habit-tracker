@@ -132,6 +132,8 @@ export interface FeedItem extends Entry {
   day: string
   user: Member
   habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
+  /** Of a habit to quit. */
+  relapse: boolean
 }
 /** A nudge has neither habit, owner nor text. */
 export interface News {

@@ -142,6 +142,7 @@ type feedItemJSON struct {
 	Day     string        `json:"day"`
 	User    memberJSON    `json:"user"`
 	Habit   feedHabitJSON `json:"habit"`
+	Relapse bool          `json:"relapse"` // of a habit to quit
 }
 
 type feedHabitJSON struct {
@@ -285,6 +286,7 @@ func toFeedItem(i app.FeedItem) feedItemJSON {
 	return feedItemJSON{
 		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
 		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Color, i.Habit.Archived},
+		i.Habit.Rule.Quit(),
 	}
 }
 

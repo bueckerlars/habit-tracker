@@ -223,7 +223,9 @@ func writeCSV(w io.Writer, habits []app.HabitData) error {
 		for _, day := range slices.Compact(days) {
 			rule := streak.RuleOn(h.Rules, day)
 			count, target, completed := h.Entries[day], rule.Target, "no"
-			if (count >= target) != rule.Quit() { // a relapse is the opposite
+			if rule.Quit() && count == 0 {
+				completed = "" // only a note
+			} else if !rule.Quit() && count >= target {
 				completed = "yes"
 			}
 			_ = out.Write([]string{day, plainCell(h.Name), strconv.Itoa(count), strconv.Itoa(target), completed, plainCell(h.Notes[day]), plainCell(h.Unit)})
