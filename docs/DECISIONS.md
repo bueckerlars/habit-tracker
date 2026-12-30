@@ -97,6 +97,14 @@ Current streak, longest streak, total completed days, completion rate over the l
 - Admins can list users, create one-time password reset links, promote or demote admins and delete accounts. The last admin cannot be removed. The app never shows admins other users' habits.
 - Users can change their password and delete their account.
 
+## Your data
+
+- **Export:** everyone can download their own data at any time: a JSON file with habits, schedules, archive times, breaks, entries and notes, a CSV file with one line per entry for spreadsheets, and a ZIP file with the own photos. What others wrote is not part of it.
+- **Import** reads the JSON file. Before anything is saved it lists the habits in the file to choose from. Habits with a name that already exists are not selected at first, because an import only adds habits and never changes existing ones. Group habits become personal ones. Either everything chosen is imported or nothing. Photos are not imported.
+- The file has a format version. New kinds of data must be added to export and import, with a default for older files.
+- **Automatic backups** of the whole database once a day into a folder, off until a folder is configured. The newest ones are kept, 7 by default. A backup is a normal database file: to restore it, stop the app and put it in place.
+- **Devices:** the settings list where you are logged in, with browser, system, and when it was last used, to the hour. Each can be logged out, or all others at once. IP addresses are not stored.
+
 ## Interface
 
 - English and German, defaulting to the browser language.
