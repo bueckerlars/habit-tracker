@@ -90,15 +90,24 @@ type reactionJSON struct {
 	Emoji string     `json:"emoji"`
 }
 
+type commentJSON struct {
+	ID        int64      `json:"id"`
+	User      memberJSON `json:"user"`
+	Text      string     `json:"text"`
+	CreatedAt int64      `json:"created_at"`
+}
+
 type entryJSON struct {
 	Count     int            `json:"count"`
 	Reactions []reactionJSON `json:"reactions"`
+	Comments  []commentJSON  `json:"comments"`
 }
 
 type memberProgressJSON struct {
 	User      memberJSON     `json:"user"`
 	Habit     progressJSON   `json:"habit"`
 	Reactions []reactionJSON `json:"reactions"` // to today's entry
+	Comments  int            `json:"comments"`  // on today's entry
 }
 
 type groupHabitJSON struct {
@@ -176,10 +185,16 @@ func toMember(m domain.Member) memberJSON {
 
 func toReaction(r domain.Reaction) reactionJSON { return reactionJSON{toMember(r.User), r.Emoji} }
 
-func toEntry(e app.Entry) entryJSON { return entryJSON{e.Count, mapAll(e.Reactions, toReaction)} }
+func toComment(c domain.Comment) commentJSON {
+	return commentJSON{c.ID, toMember(c.User), c.Text, c.CreatedAt.Unix()}
+}
+
+func toEntry(e app.Entry) entryJSON {
+	return entryJSON{e.Count, mapAll(e.Reactions, toReaction), mapAll(e.Comments, toComment)}
+}
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
-	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction)}
+	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction), mp.Comments}
 }
 
 func toGroupHabit(h app.GroupHabit) groupHabitJSON {

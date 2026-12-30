@@ -1,6 +1,10 @@
 package sqlite
 
-import "habit-tracker/internal/domain"
+import (
+	"time"
+
+	"habit-tracker/internal/domain"
+)
 
 func (t tx) EntryCount(e domain.EntryID) (int, error) {
 	return get(t, column[int], `SELECT count FROM entries WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
@@ -20,3 +24,28 @@ func (t tx) RemoveReaction(e domain.EntryID, userID int64, emoji string) error {
 	return t.exec(`DELETE FROM reactions WHERE habit_id = ? AND owner_id = ? AND day = ? AND user_id = ? AND emoji = ?`,
 		e.HabitID, e.UserID, e.Day, userID, emoji)
 }
+
+func (t tx) Comments(e domain.EntryID) ([]domain.Comment, error) {
+	type row struct {
+		domain.Comment
+		createdAt int64
+	}
+	rows, err := list(t, func(r *row) []any {
+		return []any{&r.ID, &r.User.ID, &r.User.Username, &r.User.Avatar, &r.Text, &r.createdAt}
+	},
+		`SELECT c.id, u.id, u.username, u.avatar, c.text, c.created_at FROM comments c JOIN users u ON u.id = c.user_id
+		WHERE c.habit_id = ? AND c.owner_id = ? AND c.day = ? ORDER BY c.id`, e.HabitID, e.UserID, e.Day)
+	out := make([]domain.Comment, len(rows))
+	for i, r := range rows {
+		r.CreatedAt = time.Unix(r.createdAt, 0)
+		out[i] = r.Comment
+	}
+	return out, err
+}
+
+func (t tx) AddComment(e domain.EntryID, c domain.Comment) error {
+	return t.exec(`INSERT INTO comments (habit_id, owner_id, day, user_id, text, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		e.HabitID, e.UserID, e.Day, c.User.ID, c.Text, c.CreatedAt.Unix())
+}
+
+func (t tx) DeleteComment(id int64) error { return t.exec(`DELETE FROM comments WHERE id = ?`, id) }

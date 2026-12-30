@@ -108,6 +108,10 @@ type Entries interface {
 	Reactions(e domain.EntryID) ([]domain.Reaction, error) // oldest first
 	AddReaction(e domain.EntryID, userID int64, emoji string) error
 	RemoveReaction(e domain.EntryID, userID int64, emoji string) error
+
+	Comments(e domain.EntryID) ([]domain.Comment, error) // oldest first
+	AddComment(e domain.EntryID, c domain.Comment) error
+	DeleteComment(id int64) error
 }
 
 type Groups interface {

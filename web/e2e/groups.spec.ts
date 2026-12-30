@@ -99,7 +99,26 @@ test('react to an entry and keep it from being undone by accident', async ({ pag
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: /👏/ })).toHaveCount(0)
 
+  // Talk about today's entry from the group page.
+  await page.goto(`/groups/${group.id}`)
+  await page.getByRole('button', { name: 'anna: Comments (0)' }).click()
+  await page.getByLabel('Write a comment').fill('Well done <b>you</b>')
+  await page.getByLabel('Write a comment').press('Enter')
+  await expect(page.getByRole('dialog').getByText('Well done <b>you</b>')).toBeVisible()
+  await expect(page.getByLabel('Write a comment')).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'anna: Comments (1)' })).toBeVisible()
+
   await anna.goto('/')
+  await anna.locator(`[data-day="${day(0)}"]`).click()
+  await anna.getByLabel('Write a comment').fill('Thanks')
+  await anna.getByRole('button', { name: 'Send' }).click()
+  await anna.getByRole('button', { name: 'lars: Delete comment' }).click()
+  await anna.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(anna.getByText('Well done')).toHaveCount(0)
+  await expect(anna.getByRole('dialog').getByText('Thanks')).toBeVisible()
+  await anna.keyboard.press('Escape')
+
   await anna.getByRole('button', { name: 'Guitar: Mark as not done' }).click()
   await anna.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(anna.getByRole('button', { name: 'Guitar: Mark as not done' })).toBeVisible()

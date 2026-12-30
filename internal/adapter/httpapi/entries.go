@@ -21,3 +21,15 @@ func setReaction(c *request) (any, error) {
 	}
 	return nil, c.app.React(c.r.Context(), c.actor, c.entryID(), in.Emoji, in.On)
 }
+
+func addComment(c *request) (any, error) {
+	in, err := decode[struct{ Text string }](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.Comment(c.r.Context(), c.actor, c.entryID(), in.Text)
+}
+
+func deleteComment(c *request) (any, error) {
+	return nil, c.app.DeleteComment(c.r.Context(), c.actor, c.entryID(), c.pathID("comment"))
+}

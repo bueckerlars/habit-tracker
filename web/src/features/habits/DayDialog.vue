@@ -51,12 +51,12 @@ async function save(discard: boolean) {
 
 <template>
   <Dialog :open="!!day" @update:open="day = undefined">
-    <DialogContent>
-      <form class="grid gap-4" @submit.prevent="save(false)">
-        <DialogHeader>
-          <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
-          <DialogDescription>{{ t('editDay') }}</DialogDescription>
-        </DialogHeader>
+    <DialogContent class="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
+        <DialogDescription>{{ t('editDay') }}</DialogDescription>
+      </DialogHeader>
+      <form id="day-form" class="grid gap-4" @submit.prevent="save(false)">
         <div class="grid gap-2">
           <Label for="day">{{ t('date') }}</Label>
           <Input
@@ -102,17 +102,17 @@ async function save(discard: boolean) {
             /></Button>
           </div>
         </div>
-        <EntryDetails
-          v-if="day && full?.days[day]"
-          :habit-id="habit.id"
-          :user-id="session.user!.id"
-          :day="day"
-          :archived="habit.archived"
-        />
-        <DialogFooter
-          ><Button type="submit" :disabled="!full">{{ t('save') }}</Button></DialogFooter
-        >
       </form>
+      <EntryDetails
+        v-if="day && full?.days[day]"
+        :habit-id="habit.id"
+        :user-id="session.user!.id"
+        :day="day"
+        :archived="habit.archived"
+      />
+      <DialogFooter
+        ><Button type="submit" form="day-form" :disabled="!full">{{ t('save') }}</Button></DialogFooter
+      >
       <ConfirmDialog
         v-model:open="confirming"
         :title="t('deleteEntry')"

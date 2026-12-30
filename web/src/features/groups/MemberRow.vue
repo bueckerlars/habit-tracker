@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { Check, Flame } from '@lucide/vue'
+import { Check, Flame, MessageCircle } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
+import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import EntryDialog from '@/features/habits/EntryDialog.vue'
 import ReactionBar from '@/features/habits/ReactionBar.vue'
 import YearGrid from '@/features/habits/YearGrid.vue'
 import { streakText } from '@/features/habits/format'
@@ -14,6 +17,7 @@ import type { MemberProgress } from '@/lib/types'
 
 defineProps<{ entry: MemberProgress; groupId: number }>()
 defineEmits<{ changed: [] }>()
+const day = ref<string>()
 const desktop = useMediaQuery('(min-width: 768px)')
 </script>
 
@@ -41,11 +45,27 @@ const desktop = useMediaQuery('(min-width: 768px)')
       </span>
       <YearGrid :days="entry.habit.days" :color="entry.habit.color" :weeks="desktop ? undefined : 18" />
     </RouterLink>
-    <ReactionBar
-      v-if="entry.habit.days[today]"
-      :path="`/habits/${entry.habit.id}/entries/${entry.user.id}/${today}`"
-      :reactions="entry.reactions"
-      :archived="entry.habit.archived"
+    <div v-if="entry.habit.days[today]" class="flex flex-wrap items-center gap-1.5">
+      <ReactionBar
+        :path="`/habits/${entry.habit.id}/entries/${entry.user.id}/${today}`"
+        :reactions="entry.reactions"
+        :archived="entry.habit.archived"
+        @changed="$emit('changed')"
+      />
+      <Button
+        variant="ghost"
+        size="lg"
+        class="rounded-full"
+        :aria-label="`${entry.user.username}: ${t('comments')} (${entry.comments})`"
+        @click="day = today"
+        ><MessageCircle /> {{ entry.comments || '' }}</Button
+      >
+    </div>
+    <EntryDialog
+      v-model:day="day"
+      :habit="entry.habit"
+      :user-id="entry.user.id"
+      :username="entry.user.username"
       @changed="$emit('changed')"
     />
   </div>
