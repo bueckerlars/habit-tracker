@@ -63,7 +63,7 @@ Agreed on 2026-12-30, before the first line of code.
 
 ### Templates
 
-- Ten ready habits to start from, in the guided start and when creating a habit. They only fill in the form.
+- Eleven ready habits to start from, in the guided start and when creating a habit. They only fill in the form.
 
 ### Today list
 
