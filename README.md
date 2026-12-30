@@ -9,6 +9,7 @@ Self-hosted, for you and the people who keep you going.
 
 [![Release](https://img.shields.io/github/v/release/bueckerlars/habit-tracker?sort=semver)](https://github.com/bueckerlars/habit-tracker/releases)
 [![Image](https://img.shields.io/badge/ghcr.io-habit--tracker-2496ED?logo=docker&logoColor=white)](https://github.com/bueckerlars/habit-tracker/pkgs/container/habit-tracker)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 
@@ -139,3 +140,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [ ] Reactions and comments
 - [ ] Photos as proof for an entry
 - [ ] Following friends, with a feed of their photos
+
+## License
+
+[AGPL-3.0](LICENSE). You may use, change and share the app. If you let others use a changed version, also over a network, you must offer them its source code under the same license.
