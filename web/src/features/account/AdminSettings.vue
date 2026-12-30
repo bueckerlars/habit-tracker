@@ -4,7 +4,6 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,6 +23,7 @@ import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Registration, User } from '@/lib/types'
 
+defineProps<{ section: 'registration' | 'users' }>()
 const router = useRouter()
 const data = ref<{ registration: Registration; users: User[]; invites: { id: number; expires_at: number }[] }>()
 const link = ref({ open: false, title: '', text: '', url: '' })
@@ -80,20 +80,18 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
 </script>
 
 <template>
-  <PageHeader :title="t('admin')" />
-  <div v-if="data" class="grid max-w-2xl gap-4">
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('registration') }}</CardTitle>
-        <CardDescription>{{ t('registrationText') }}</CardDescription>
-      </CardHeader>
+  <div v-if="data" class="grid gap-4">
+    <Card v-if="section === 'registration'">
       <CardContent class="grid gap-2">
-        <Select :model-value="data.registration" @update:model-value="change('PUT', '/mode', { mode: $event })">
-          <SelectTrigger class="w-48" :aria-label="t('registration')"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="m in ['closed', 'invite', 'open'] as const" :key="m" :value="m">{{ t(m) }}</SelectItem>
-          </SelectContent>
-        </Select>
+        <div class="flex items-center justify-between gap-4">
+          <span class="font-medium">{{ t('registrationText') }}</span>
+          <Select :model-value="data.registration" @update:model-value="change('PUT', '/mode', { mode: $event })">
+            <SelectTrigger class="w-40 shrink-0" :aria-label="t('registration')"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="m in ['closed', 'invite', 'open'] as const" :key="m" :value="m">{{ t(m) }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <p class="text-muted-foreground">
           {{
             t(data.registration === 'open' ? 'openText' : data.registration === 'invite' ? 'inviteText' : 'closedText')
@@ -101,7 +99,7 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
         </p>
       </CardContent>
     </Card>
-    <Card v-if="data.registration === 'invite'">
+    <Card v-if="section === 'registration' && data.registration === 'invite'">
       <CardHeader>
         <CardTitle>{{ t('invites') }}</CardTitle>
         <CardDescription>{{ t('invitesText') }}</CardDescription>
@@ -126,10 +124,7 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
         </div>
       </CardContent>
     </Card>
-    <Card>
-      <CardHeader
-        ><CardTitle>{{ t('users') }}</CardTitle></CardHeader
-      >
+    <Card v-if="section === 'users'">
       <CardContent class="grid gap-1">
         <div v-for="u in data.users" :key="u.id" class="flex min-h-9 items-center gap-2">
           <UserAvatar :user="u" />

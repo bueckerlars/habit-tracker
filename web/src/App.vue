@@ -5,6 +5,7 @@ import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { Toaster } from '@/components/ui/sonner'
 import UserMenu from '@/features/account/UserMenu.vue'
+import VersionInfo from '@/features/account/VersionInfo.vue'
 import { t } from '@/lib/i18n'
 import { checkNews, hasNews } from '@/lib/news'
 import { session } from '@/lib/session'
@@ -63,13 +64,16 @@ watch(
           {{ link.label }}
         </RouterLink>
       </nav>
-      <div class="mt-auto"><UserMenu :user="session.user" /></div>
+      <div class="mt-auto grid gap-2">
+        <UserMenu :user="session.user" />
+        <VersionInfo class="justify-center" />
+      </div>
     </aside>
 
     <main
       class="mx-auto max-w-5xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
     >
-      <RouterView :key="route.path" />
+      <RouterView :key="route.path.startsWith('/settings') ? '/settings' : route.path" />
     </main>
 
     <nav

@@ -117,6 +117,7 @@ type feedHabitJSON struct {
 	ID       int64  `json:"id"`
 	Name     string `json:"name"`
 	Emoji    string `json:"emoji"`
+	Color    string `json:"color"`
 	Archived bool   `json:"archived"`
 }
 
@@ -127,17 +128,11 @@ type feedJSON struct {
 
 type newsJSON struct {
 	User     memberJSON    `json:"user"`
-	Habit    newsHabitJSON `json:"habit"`
+	Habit    feedHabitJSON `json:"habit"`
 	Day      string        `json:"day"`
 	Reaction string        `json:"reaction"` // empty for a comment
 	Comment  string        `json:"comment"`  // empty for a reaction
 	Unseen   bool          `json:"unseen"`
-}
-
-type newsHabitJSON struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Emoji string `json:"emoji"`
 }
 
 type memberProgressJSON struct {
@@ -234,12 +229,12 @@ func toEntry(e app.Entry) entryJSON {
 func toFeedItem(i app.FeedItem) feedItemJSON {
 	return feedItemJSON{
 		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
-		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Archived},
+		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Color, i.Habit.Archived},
 	}
 }
 
 func toNews(n app.News) newsJSON {
-	return newsJSON{toMember(n.User), newsHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji}, n.Day, n.Reaction, n.Comment, n.Unseen}
+	return newsJSON{toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, n.Reaction, n.Comment, n.Unseen}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {

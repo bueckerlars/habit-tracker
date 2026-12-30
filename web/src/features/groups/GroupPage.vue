@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Crown, LogOut, MoreVertical, Pencil, Plus, RefreshCw, Trash2, UserMinus, UserPlus } from '@lucide/vue'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -98,72 +99,81 @@ async function join(id: number) {
       </DropdownMenu>
     </PageHeader>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-8">
-      <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-semibold">{{ t('groupHabits') }}</h2>
-            <p class="text-sm text-muted-foreground">{{ t('groupHabitsText') }}</p>
+    <TabsRoot default-value="habits">
+      <TabsList class="mb-6 flex gap-6 border-b">
+        <TabsTrigger
+          v-for="tab in ['habits', 'members'] as const"
+          :key="tab"
+          :value="tab"
+          class="-mb-px border-b-2 border-transparent py-2.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-foreground data-[state=active]:text-foreground"
+          >{{ t(tab) }}</TabsTrigger
+        >
+      </TabsList>
+      <TabsContent value="habits" class="grid grid-cols-[minmax(0,1fr)] gap-8 outline-none">
+        <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold">{{ t('groupHabits') }}</h2>
+              <p class="text-sm text-muted-foreground">{{ t('groupHabitsText') }}</p>
+            </div>
+            <Button v-if="isOwner" variant="outline" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
           </div>
-          <Button v-if="isOwner" variant="outline" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
-        </div>
-        <p
-          v-if="!group.habits.length"
-          class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
-        >
-          {{ t('noGroupHabits') }}
-        </p>
-        <Card v-for="h in group.habits" :key="h.id" :class="h.archived && 'opacity-70'">
-          <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
-            <div class="flex items-center gap-3">
-              <span
-                class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl"
-                >{{ h.emoji }}</span
-              >
-              <div class="min-w-0 flex-1">
-                <h3 class="truncate text-base font-medium">{{ h.name }}</h3>
-                <p class="text-xs text-muted-foreground">{{ scheduleText(h.rule) }}</p>
+          <p
+            v-if="!group.habits.length"
+            class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+          >
+            {{ t('noGroupHabits') }}
+          </p>
+          <Card v-for="h in group.habits" :key="h.id" :class="h.archived && 'opacity-70'">
+            <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl"
+                  >{{ h.emoji }}</span
+                >
+                <div class="min-w-0 flex-1">
+                  <h3 class="truncate text-base font-medium">{{ h.name }}</h3>
+                  <p class="text-xs text-muted-foreground">{{ scheduleText(h.rule) }}</p>
+                </div>
+                <Badge v-if="h.archived" variant="secondary">{{ t('archive') }}</Badge>
+                <Button v-else-if="!h.joined" @click="join(h.id)">{{ t('join') }}</Button>
+                <HabitMenu :habit="h" @changed="load" @removed="load" />
               </div>
-              <Badge v-if="h.archived" variant="secondary">{{ t('archive') }}</Badge>
-              <Button v-else-if="!h.joined" @click="join(h.id)">{{ t('join') }}</Button>
-              <HabitMenu :habit="h" @changed="load" @removed="load" />
-            </div>
-            <p v-if="h.description" class="whitespace-pre-line">{{ h.description }}</p>
-            <MemberRow v-for="p in h.participants" :key="p.user.id" :entry="p" :group-id="group.id" @changed="load" />
-          </CardContent>
-        </Card>
-      </section>
+              <p v-if="h.description" class="whitespace-pre-line">{{ h.description }}</p>
+              <MemberRow v-for="p in h.participants" :key="p.user.id" :entry="p" :group-id="group.id" @changed="load" />
+            </CardContent>
+          </Card>
+        </section>
 
-      <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <div>
-          <h2 class="text-lg font-semibold">{{ t('sharedHabits') }}</h2>
-          <p class="text-sm text-muted-foreground">{{ t('sharedHabitsText') }}</p>
-        </div>
-        <p
-          v-if="!group.shared.length"
-          class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
-        >
-          {{ t('noShared') }}
-        </p>
-        <Card v-for="s in group.shared" :key="s.habit.id">
-          <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
-            <div class="flex items-center gap-3">
-              <span
-                class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl"
-                >{{ s.habit.emoji }}</span
-              >
-              <div class="min-w-0">
-                <h3 class="truncate text-base font-medium">{{ s.habit.name }}</h3>
-                <p class="text-xs text-muted-foreground">{{ scheduleText(s.habit.rule) }}</p>
+        <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <div>
+            <h2 class="text-lg font-semibold">{{ t('sharedHabits') }}</h2>
+            <p class="text-sm text-muted-foreground">{{ t('sharedHabitsText') }}</p>
+          </div>
+          <p
+            v-if="!group.shared.length"
+            class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+          >
+            {{ t('noShared') }}
+          </p>
+          <Card v-for="s in group.shared" :key="s.habit.id">
+            <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-xl"
+                  >{{ s.habit.emoji }}</span
+                >
+                <div class="min-w-0">
+                  <h3 class="truncate text-base font-medium">{{ s.habit.name }}</h3>
+                  <p class="text-xs text-muted-foreground">{{ scheduleText(s.habit.rule) }}</p>
+                </div>
               </div>
-            </div>
-            <MemberRow :entry="s" :group-id="group.id" @changed="load" />
-          </CardContent>
-        </Card>
-      </section>
-
-      <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <h2 class="text-lg font-semibold">{{ t('members') }}</h2>
+              <MemberRow :entry="s" :group-id="group.id" @changed="load" />
+            </CardContent>
+          </Card>
+        </section>
+      </TabsContent>
+      <TabsContent value="members" class="outline-none">
         <Card>
           <CardContent class="grid gap-2">
             <div v-for="m in group.members" :key="m.id" class="flex min-h-9 items-center gap-2">
@@ -198,8 +208,8 @@ async function join(id: number) {
             </div>
           </CardContent>
         </Card>
-      </section>
-    </div>
+      </TabsContent>
+    </TabsRoot>
 
     <Dialog v-model:open="inviting">
       <DialogContent>

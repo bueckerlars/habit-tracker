@@ -23,6 +23,7 @@ func (t tx) News(ownerID int64, limit int) ([]domain.News, error) {
 	rows, err := list(t, func(r *row) []any {
 		return []any{
 			&r.User.ID, &r.User.Username, &r.User.Avatar, &r.HabitID, &r.HabitName, &r.HabitEmoji,
+			&r.HabitColor, &r.HabitArchived,
 			&r.Day, &r.Reaction, &r.Comment, &r.createdAt,
 		}
 	}, `WITH news AS (
@@ -30,7 +31,7 @@ func (t tx) News(ownerID int64, limit int) ([]domain.News, error) {
 			UNION ALL
 			SELECT user_id, habit_id, day, '', text, created_at FROM comments WHERE owner_id = ?1
 		)
-		SELECT u.id, u.username, u.avatar, h.id, h.name, h.emoji, n.day, n.reaction, n.comment, n.created_at
+		SELECT u.id, u.username, u.avatar, h.id, h.name, h.emoji, h.color, h.archived, n.day, n.reaction, n.comment, n.created_at
 		FROM news n JOIN users u ON u.id = n.user_id JOIN habits h ON h.id = n.habit_id
 		WHERE n.user_id <> ?1 ORDER BY n.created_at DESC LIMIT ?2`, ownerID, limit)
 	out := make([]domain.News, len(rows))

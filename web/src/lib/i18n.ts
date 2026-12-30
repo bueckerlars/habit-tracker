@@ -27,3 +27,11 @@ export function formatDay(day: string, options: Intl.DateTimeFormatOptions) {
 
 /** 0 = Monday; 2024-01-01 was one. */
 export const weekdayName = (i: number) => formatDay(`2024-01-0${i + 1}`, { weekday: 'short' })
+
+/** “Yesterday” or “3 days ago” within a week, then the date. */
+export function relativeDay(day: string, today: string) {
+  const ago = (Date.parse(today) - Date.parse(day)) / 86_400_000
+  if (ago > 6) return formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
+  const text = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(-ago, 'day')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}

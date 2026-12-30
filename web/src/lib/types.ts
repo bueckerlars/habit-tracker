@@ -79,11 +79,11 @@ export interface FeedItem extends Entry {
   photo_id: number
   day: string
   user: Member
-  habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'archived'>
+  habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
 }
 export interface News {
   user: Member
-  habit: Pick<Habit, 'id' | 'name' | 'emoji'>
+  habit: FeedItem['habit']
   day: string
   /** Empty for a comment. */
   reaction: string

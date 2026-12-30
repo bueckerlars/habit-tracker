@@ -83,9 +83,14 @@ export async function userMenu(page: Page, item: string) {
 
 /** Uses the sidebar or the bottom bar, whichever is visible. The archive is on the today page. */
 export async function navigate(page: Page, name: string) {
-  if (['Settings', 'Admin'].includes(name)) return userMenu(page, name)
+  if (name === 'Settings') return userMenu(page, name)
   if (name === 'Archive') await navigate(page, 'Today')
   await page.getByRole('link', { name, exact: true }).filter({ visible: true }).click()
+}
+
+export async function openSettings(page: Page, section: string) {
+  await navigate(page, 'Settings')
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: section }).click()
 }
 
 export async function menu(page: Page, name: string, item: string) {

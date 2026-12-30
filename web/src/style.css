@@ -178,3 +178,28 @@
     --habit: var(--color-teal-500);
   }
 }
+
+/* The heart over a photo after a double tap. */
+.like-burst {
+  animation: like-burst 0.8s ease-out forwards;
+}
+@keyframes like-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  25%,
+  65% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-burst {
+    display: none;
+  }
+}

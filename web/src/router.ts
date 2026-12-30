@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import AdminPage from './features/account/AdminPage.vue'
 import AuthPage from './features/account/AuthPage.vue'
 import SettingsPage from './features/account/SettingsPage.vue'
 import FeedPage from './features/groups/FeedPage.vue'
@@ -23,8 +22,8 @@ export const router = createRouter({
     { path: '/groups/:id', component: GroupPage },
     { path: '/groups/:group/habits/:id/:user', component: HabitPage },
     { path: '/join/:token', component: JoinPage },
-    { path: '/settings', component: SettingsPage },
-    { path: '/admin', component: AdminPage },
+    { path: '/settings/:section?', component: SettingsPage },
+    { path: '/admin', redirect: '/settings/registration' },
     { path: '/login', component: AuthPage, meta: { public: true } },
     { path: '/register', component: AuthPage, meta: { public: true } },
     { path: '/reset', component: AuthPage, meta: { public: true } },
