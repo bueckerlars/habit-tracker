@@ -29,6 +29,14 @@ type passkeyJSON struct {
 	CreatedAt int64  `json:"created_at"`
 }
 
+type apiTokenJSON struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	CanLog    bool   `json:"can_log"` // otherwise it only reads
+	CreatedAt int64  `json:"created_at"`
+	LastUsed  int64  `json:"last_used"` // 0 = never
+}
+
 type ruleJSON struct {
 	Kind     string `json:"kind"`
 	Weekdays int    `json:"weekdays"`
@@ -247,14 +255,37 @@ type previousJSON struct {
 	Differs bool   `json:"differs"`
 }
 
+type challengeJSON struct {
+	ID      int64                `json:"id"`
+	HabitID int64                `json:"habit_id"`
+	Kind    domain.ChallengeKind `json:"kind"`
+	Name    string               `json:"name"` // empty = that of the habit
+	rangeJSON
+	Target int `json:"target"` // together: sum of all counts, everyone: days per person
+}
+
+type challengeProgressJSON struct {
+	challengeJSON
+	Sum          int                   `json:"sum"` // like the next two only with the kind together
+	Own          int                   `json:"own"`
+	Contributors int                   `json:"contributors"`
+	People       []challengePersonJSON `json:"people"` // only with the kind everyone, once it has started
+}
+
+type challengePersonJSON struct {
+	User memberJSON `json:"user"`
+	Days int        `json:"days"`
+}
+
 type groupDetailJSON struct {
-	ID        int64                `json:"id"`
-	Name      string               `json:"name"`
-	OwnerID   int64                `json:"owner_id"`
-	Members   []memberJSON         `json:"members"`
-	Habits    []groupHabitJSON     `json:"habits"`
-	Shared    []memberProgressJSON `json:"shared"`
-	JoinToken string               `json:"join_token,omitempty"`
+	ID         int64                   `json:"id"`
+	Name       string                  `json:"name"`
+	OwnerID    int64                   `json:"owner_id"`
+	Members    []memberJSON            `json:"members"`
+	Habits     []groupHabitJSON        `json:"habits"`
+	Shared     []memberProgressJSON    `json:"shared"`
+	Challenges []challengeProgressJSON `json:"challenges"` // running, upcoming, then the latest that have ended
+	JoinToken  string                  `json:"join_token,omitempty"`
 }
 
 // mapAll never returns nil, so JSON always gets an array.
@@ -390,11 +421,24 @@ func toGroupHabit(h app.GroupHabit) groupHabitJSON {
 	})}
 }
 
+func (c challengeJSON) challenge(id int64) domain.Challenge {
+	return domain.Challenge{ID: id, HabitID: c.HabitID, Kind: c.Kind, Name: c.Name, From: c.From, Until: c.Until, Target: c.Target}
+}
+
+func toChallenge(c app.ChallengeProgress) challengeProgressJSON {
+	return challengeProgressJSON{
+		challengeJSON{c.ID, c.HabitID, c.Kind, c.Name, rangeJSON{c.From, c.Until}, c.Target},
+		c.Sum, c.Own, c.Contributors,
+		mapAll(c.People, func(p app.ChallengePerson) challengePersonJSON { return challengePersonJSON{toMember(p.User), p.Days} }),
+	}
+}
+
 func toGroupDetail(d app.GroupDetail) groupDetailJSON {
 	return groupDetailJSON{
 		ID: d.ID, Name: d.Name, OwnerID: d.OwnerID, JoinToken: d.JoinToken,
-		Members: mapAll(d.Members, toMember),
-		Habits:  mapAll(d.Habits, toGroupHabit),
-		Shared:  mapAll(d.Shared, toMemberProgress),
+		Members:    mapAll(d.Members, toMember),
+		Habits:     mapAll(d.Habits, toGroupHabit),
+		Shared:     mapAll(d.Shared, toMemberProgress),
+		Challenges: mapAll(d.Challenges, toChallenge),
 	}
 }

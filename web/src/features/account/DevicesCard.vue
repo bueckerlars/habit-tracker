@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
-import { locale, t } from '@/lib/i18n'
+import { hourText, t } from '@/lib/i18n'
 import { syncPush } from '@/lib/push'
 import type { Device } from '@/lib/types'
 
@@ -41,14 +41,6 @@ const [busy, logOut] = useBusy(async () => {
 })
 const name = (d: Device) =>
   d.browser && d.system ? t('deviceOn', d.browser, d.system) : d.browser || d.system || t('unknownDevice')
-// Without minutes, because the server only knows the last use to the hour.
-const lastUsed = (d: Device) =>
-  new Date(d.last_used * 1000).toLocaleString(locale.value, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-  })
 </script>
 
 <template>
@@ -63,7 +55,7 @@ const lastUsed = (d: Device) =>
           <div class="min-w-0 flex-1">
             <p class="truncate">{{ name(d) }}</p>
             <p class="text-xs text-muted-foreground">
-              {{ d.current ? t('thisDevice') : t('lastUsed', lastUsed(d)) }}
+              {{ d.current ? t('thisDevice') : t('lastUsed', hourText(d.last_used)) }}
             </p>
           </div>
           <Button

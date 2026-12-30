@@ -102,6 +102,18 @@ Everything is computed from the entries, so it covers the time before 0.8 too. O
 - The owner can archive and restore a group habit for everyone.
 - If an owner's account is deleted, the longest-standing member takes over; an empty group is deleted.
 
+### Shared goals and challenges
+
+The owner of a group sets them for one of its habits and a period of at most 366 days. Whoever takes part in the habit takes part in them.
+
+- **Shared goal:** the sum of what everyone logged reaches a target, such as 100,000 steps in January. Not for habits to quit. Members see the sum, their own part and how many contributed, not the amounts of others.
+- **Challenge:** everyone completes the habit on a number of days, such as 20 of 30. For habits to quit these are the clean days. Members see the days of each person.
+- **No rankings:** people are listed in the order of the group, never by result.
+- Those who join later count from their join day. Those who leave take their entries with them, so a sum can get smaller. Breaks do not change a target.
+- They can start up to 31 days in the past. After the start only the name, the period and the target can change, after the end nothing. A group can have 20 that have not ended, and shows the latest 10 that have.
+- While the habit is archived they stand still.
+- They are part of the group, not of anyone's export, and are deleted with the habit.
+
 ## Accounts
 
 - Username (case-insensitive) and password (min. 8 characters). No email.
@@ -127,6 +139,15 @@ Everything is computed from the entries, so it covers the time before 0.8 too. O
 - The file has a format version. New kinds of data must be added to export and import, with a default for older files.
 - **Automatic backups** of the whole database once a day into a folder, off until a folder is configured. The newest ones are kept, 7 by default. A backup is a normal database file: to restore it, stop the app and put it in place.
 - **Devices:** the settings list where you are logged in, with browser, system, and when it was last used, to the hour. Each can be logged out, or all others at once, which also ends sessions that are not listed: those from before 0.5 only appear once they are used again. IP addresses are not stored.
+
+## API for other programs
+
+Described in [API.md](API.md): read the own habits and log, for Home Assistant, shortcuts and scripts.
+
+- It lives under `/api/v1`, apart from the API of the app, and its format must stay compatible. API tokens work only there, and the login of the app does not. A leaked token therefore reaches no settings, groups or other people.
+- Everyone can create up to 20 tokens after confirming their password, for reading or for reading and logging. A token is shown once and stored only as a hash.
+- Changing the password and logging out all other devices keep tokens. A password reset link removes them, like passkeys.
+- "Today" is the date where the person last used the app, because other programs often do not know it.
 
 ## Interface
 

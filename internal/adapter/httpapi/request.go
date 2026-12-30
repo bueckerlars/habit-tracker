@@ -47,7 +47,7 @@ func (s *Server) serve(h handler, maxBody int64) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		start, status := time.Now(), http.StatusOK
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-		result, err := s.handle(w, r, h)
+		result, err := h(&request{Server: s, w: w, r: r})
 		var known domain.Error
 		switch {
 		case errors.As(err, &known):
@@ -82,16 +82,19 @@ func (s *Server) serve(h handler, maxBody int64) http.HandlerFunc {
 	}
 }
 
-func (s *Server) handle(w http.ResponseWriter, r *http.Request, h handler) (any, error) {
-	today, err := clientToday(r)
-	if err != nil {
-		return nil, err
+// withSession reads the date and the session of a browser. API tokens count for nothing here.
+func withSession(h handler) handler {
+	return func(c *request) (any, error) {
+		today, err := clientToday(c.r)
+		if err != nil {
+			return nil, err
+		}
+		c.actor.Today = today
+		if err := c.authenticate(); err != nil {
+			return nil, err
+		}
+		return h(c)
 	}
-	c := &request{Server: s, w: w, r: r, actor: app.Actor{Today: today}}
-	if err := c.authenticate(); err != nil {
-		return nil, err
-	}
-	return h(c)
 }
 
 // clientToday reads the device's date, which must exist somewhere on earth right now.

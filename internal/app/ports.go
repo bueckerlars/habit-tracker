@@ -27,6 +27,7 @@ type Tx interface {
 	Habits
 	Entries
 	Groups
+	Challenges
 	Reminders
 }
 
@@ -66,6 +67,13 @@ type Users interface {
 	UpdatePasskey(p domain.Passkey) error
 	DeletePasskey(id int64) error
 	DeletePasskeysOf(userID int64) error
+
+	APITokensOf(userID int64) ([]domain.APIToken, error) // oldest first
+	APITokenByHash(hash string) (domain.APIToken, error)
+	AddAPIToken(t domain.APIToken, hash string) error
+	SetAPITokenUsed(id int64, at time.Time) error
+	DeleteAPIToken(id int64) error
+	DeleteAPITokensOf(userID int64) error
 }
 
 type Registration interface {
@@ -175,6 +183,18 @@ type Groups interface {
 	ShareGroup(userID, otherID int64) (bool, error)
 	AddMember(groupID, userID int64) error // does nothing for members
 	RemoveMember(groupID, userID int64) error
+}
+
+// Challenges covers shared goals and challenges of groups.
+type Challenges interface {
+	Challenge(groupID, id int64) (domain.Challenge, error)
+	OpenChallenges(groupID int64, today string) ([]domain.Challenge, error)             // running ones first, then by first day
+	EndedChallenges(groupID int64, today string, limit int) ([]domain.Challenge, error) // latest first
+	AddChallenge(c domain.Challenge) error
+	UpdateChallenge(c domain.Challenge) error
+	DeleteChallenge(id int64) error
+	// EntrySums adds up the entries of each participant between two days, both included. It leaves out those without any.
+	EntrySums(habitID int64, from, until string, target int) ([]domain.EntrySum, error)
 }
 
 // Reminders covers push notifications and what they are sent for.

@@ -47,6 +47,7 @@ type GroupDetail struct {
 	Members      []domain.Member
 	Habits       []GroupHabit
 	Shared       []MemberProgress
+	Challenges   []ChallengeProgress // running, then upcoming, then the latest that have ended
 }
 
 // requireMember hides groups from everyone else.
@@ -245,6 +246,9 @@ func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, er
 				return d, err
 			}
 			d.Habits = append(d.Habits, gh)
+		}
+		if d.Challenges, err = loadChallenges(tx, actor, id, d.Members); err != nil {
+			return
 		}
 		for _, m := range d.Members {
 			shared, err := tx.SharedHabits(id, m.ID)

@@ -29,6 +29,7 @@ import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { GroupDetail } from '@/lib/types'
+import ChallengeSection from './ChallengeSection.vue'
 import JoinHabitDialog from './JoinHabitDialog.vue'
 import MemberRow from './MemberRow.vue'
 
@@ -112,6 +113,7 @@ async function join(id: number, previous?: number) {
         >
       </TabsList>
       <TabsContent value="habits" class="grid grid-cols-[minmax(0,1fr)] gap-8 outline-none">
+        <ChallengeSection :group="group" :is-owner="isOwner" :join="join" @changed="load" />
         <section class="grid grid-cols-[minmax(0,1fr)] gap-4">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -140,6 +142,7 @@ async function join(id: number, previous?: number) {
                 <Badge v-if="h.archived" variant="secondary">{{ t('archive') }}</Badge>
                 <JoinHabitDialog
                   v-else-if="!h.joined"
+                  :name="h.name"
                   :previous="h.previous"
                   :quit="h.rule.kind === 'quit'"
                   :join="(previous) => join(h.id, previous)"

@@ -32,6 +32,7 @@ import NotificationsCard from './NotificationsCard.vue'
 import PasskeysCard from './PasskeysCard.vue'
 import PasswordCard from './PasswordCard.vue'
 import ProfileCard from './ProfileCard.vue'
+import TokensCard from './TokensCard.vue'
 import VersionInfo from './VersionInfo.vue'
 
 // A list of sections with the open one next to it. Without the space for both, the list comes first.
@@ -183,6 +184,7 @@ const [busy, deleteAccount] = useBusy(async () => {
           <PasswordCard />
           <PasskeysCard />
           <DevicesCard />
+          <TokensCard />
         </template>
         <DataSettings v-else-if="section === 'data'" />
         <AdminSettings

@@ -286,51 +286,53 @@ func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, cou
 // SetDayLate is SetDay for a change that was made some seconds ago, without a
 // connection. It does nothing if the entry was changed since then.
 func (a *App) SetDayLate(ctx context.Context, actor Actor, id int64, day string, count int, discard bool, secondsAgo float64) (Progress, error) {
-	return query(ctx, a, func(tx Tx) (p Progress, err error) {
-		if secondsAgo < 0 {
-			return p, domain.ErrInvalid
-		}
-		if secondsAgo > domain.MaxChangeAge.Seconds() {
-			return p, domain.ErrChangeTooOld
-		}
-		v, err := viewHabit(tx, actor, id)
-		if err != nil {
-			return
-		}
-		participant, err := tx.Participant(v.ID, actor.UserID)
-		if errors.Is(err, domain.ErrNotFound) {
-			return p, domain.ErrForbidden // a group member who has not joined the habit
-		} else if err != nil {
-			return
-		}
-		if err = v.CheckEntry(participant, day, actor.Today, count); err != nil {
-			return
-		}
-		entry, now := domain.EntryID{HabitID: v.ID, UserID: actor.UserID, Day: day}, a.now()
-		madeAt := now.Add(-time.Duration(secondsAgo * float64(time.Second)))
-		changed, err := tx.EntryChanged(entry)
-		if err != nil {
-			return
-		}
-		if secondsAgo > 0 && changed.After(madeAt) {
-			return ownProgress(tx, actor, v.ID, true)
-		}
-		if count == 0 && !discard {
-			if err = requireUnused(tx, entry); err != nil {
-				return
-			}
-		}
-		if err = tx.SetEntry(v.ID, actor.UserID, day, count); err != nil {
-			return
-		}
-		if err = tx.SaveEntryChange(entry, madeAt); err != nil {
-			return
-		}
-		if err = tx.DeleteEntryChanges(now.Add(-domain.MaxChangeAge)); err != nil {
-			return
-		}
+	return query(ctx, a, func(tx Tx) (Progress, error) { return a.setDay(tx, actor, id, day, count, discard, secondsAgo) })
+}
+
+func (a *App) setDay(tx Tx, actor Actor, id int64, day string, count int, discard bool, secondsAgo float64) (p Progress, err error) {
+	if secondsAgo < 0 {
+		return p, domain.ErrInvalid
+	}
+	if secondsAgo > domain.MaxChangeAge.Seconds() {
+		return p, domain.ErrChangeTooOld
+	}
+	v, err := viewHabit(tx, actor, id)
+	if err != nil {
+		return
+	}
+	participant, err := tx.Participant(v.ID, actor.UserID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return p, domain.ErrForbidden // a group member who has not joined the habit
+	} else if err != nil {
+		return
+	}
+	if err = v.CheckEntry(participant, day, actor.Today, count); err != nil {
+		return
+	}
+	entry, now := domain.EntryID{HabitID: v.ID, UserID: actor.UserID, Day: day}, a.now()
+	madeAt := now.Add(-time.Duration(secondsAgo * float64(time.Second)))
+	changed, err := tx.EntryChanged(entry)
+	if err != nil {
+		return
+	}
+	if secondsAgo > 0 && changed.After(madeAt) {
 		return ownProgress(tx, actor, v.ID, true)
-	})
+	}
+	if count == 0 && !discard {
+		if err = requireUnused(tx, entry); err != nil {
+			return
+		}
+	}
+	if err = tx.SetEntry(v.ID, actor.UserID, day, count); err != nil {
+		return
+	}
+	if err = tx.SaveEntryChange(entry, madeAt); err != nil {
+		return
+	}
+	if err = tx.DeleteEntryChanges(now.Add(-domain.MaxChangeAge)); err != nil {
+		return
+	}
+	return ownProgress(tx, actor, v.ID, true)
 }
 
 // SetNote saves the actor's private note for a day, with or without an entry. An

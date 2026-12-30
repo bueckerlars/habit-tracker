@@ -42,6 +42,7 @@ Self-hosted, for you and the people who keep you going.
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, collected in a feed for your groups
 - 👏 **Reactions and comments**, with replies, likes and a notifications page
+- 🎯 **Shared goals and challenges** for a group and a period, without rankings
 - 👉 **Nudges** for group members who still have something open today
 
 **Self-hosted**
@@ -49,6 +50,7 @@ Self-hosted, for you and the people who keep you going.
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
 - 🔑 **Accounts under your control**: registration closed, open or by one-time invite link, login with password or passkey, and a list of your devices
 - 📤 **Your data is yours**: export and import, and daily backups if you name a folder
+- 🔌 **[API](docs/API.md)** with tokens for Home Assistant, Apple Shortcuts and your own scripts
 - 📱 **Mobile and desktop** layouts in English and German, light and dark, installable to the home screen
 
 <div align="center">
@@ -138,7 +140,7 @@ docker run --rm --volumes-from "$(docker compose ps -aq habit-tracker)" alpine s
 docker compose start
 ```
 
-This discards everything since the backup, also logouts and new passwords. Afterwards, use “Log out all others” in the settings if a device was lost, and repeat password changes.
+This discards everything since the backup, also logouts and new passwords. Afterwards, use “Log out all others” in the settings if a device was lost, repeat password changes, and revoke API tokens again that you had revoked since.
 
 ## Architecture
 
@@ -207,9 +209,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 ## Roadmap
 
-What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next:
-
-- **0.9:** shared goals and challenges in groups, API tokens
+What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next: importing activities from Strava.
 
 ## License
 
