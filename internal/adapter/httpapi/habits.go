@@ -8,7 +8,7 @@ func listHabits(c *request) (any, error) {
 }
 
 func getHabit(c *request) (any, error) {
-	p, err := c.app.Habit(c.r.Context(), c.actor, c.pathID("id"))
+	p, err := c.app.Habit(c.r.Context(), c.actor, c.habitID("id"))
 	return toProgress(p), err
 }
 
@@ -31,31 +31,31 @@ func updateHabit(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, c.app.UpdateHabit(c.r.Context(), c.actor, c.pathID("id"), in.details())
+	return nil, c.app.UpdateHabit(c.r.Context(), c.actor, c.habitID("id"), in.details())
 }
 
 func deleteHabit(c *request) (any, error) {
-	return nil, c.app.DeleteHabit(c.r.Context(), c.actor, c.pathID("id"))
+	return nil, c.app.DeleteHabit(c.r.Context(), c.actor, c.habitID("id"))
 }
 
 func archiveHabit(c *request) (any, error) {
-	return nil, c.app.ArchiveHabit(c.r.Context(), c.actor, c.pathID("id"))
+	return nil, c.app.ArchiveHabit(c.r.Context(), c.actor, c.habitID("id"))
 }
 
 func restoreHabit(c *request) (any, error) {
-	return nil, c.app.RestoreHabit(c.r.Context(), c.actor, c.pathID("id"))
+	return nil, c.app.RestoreHabit(c.r.Context(), c.actor, c.habitID("id"))
 }
 
 func joinHabit(c *request) (any, error) {
-	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.pathID("id"))
+	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.habitID("id"))
 }
 
 func rejoinHabit(c *request) (any, error) {
-	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.pathID("id"), c.pathID("previous"))
+	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.habitID("id"), c.habitID("previous"))
 }
 
 func leaveHabit(c *request) (any, error) {
-	return nil, c.app.LeaveHabit(c.r.Context(), c.actor, c.pathID("id"))
+	return nil, c.app.LeaveHabit(c.r.Context(), c.actor, c.habitID("id"))
 }
 
 func setDay(c *request) (any, error) {
@@ -67,7 +67,7 @@ func setDay(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := c.app.SetDayLate(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Count, in.Discard, in.Ago)
+	p, err := c.app.SetDayLate(c.r.Context(), c.actor, c.habitID("id"), c.r.PathValue("day"), in.Count, in.Discard, in.Ago)
 	return toProgress(p), err
 }
 
@@ -76,12 +76,12 @@ func setNote(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := c.app.SetNote(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Text)
+	p, err := c.app.SetNote(c.r.Context(), c.actor, c.habitID("id"), c.r.PathValue("day"), in.Text)
 	return toProgress(p), err
 }
 
 func orderHabits(c *request) (any, error) {
-	in, err := decode[struct{ IDs []int64 }](c)
+	in, err := decode[struct{ IDs []string }](c)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func setPlace(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, c.app.SetPlace(c.r.Context(), c.actor, c.pathID("id"), domain.Place(in))
+	return nil, c.app.SetPlace(c.r.Context(), c.actor, c.habitID("id"), domain.Place(in))
 }
 
 func setShares(c *request) (any, error) {
@@ -103,5 +103,5 @@ func setShares(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, c.app.ShareHabit(c.r.Context(), c.actor, c.pathID("id"), in.GroupIDs)
+	return nil, c.app.ShareHabit(c.r.Context(), c.actor, c.habitID("id"), in.GroupIDs)
 }

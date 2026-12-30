@@ -13,10 +13,10 @@ func (a *App) Breaks(ctx context.Context, actor Actor) ([]domain.Break, error) {
 	return view(ctx, a, func(tx Tx) ([]domain.Break, error) { return tx.Breaks(actor.UserID) })
 }
 
-// AddBreak pauses one habit of the actor, or all of them if habitID is 0. until is the last day and can be empty.
-func (a *App) AddBreak(ctx context.Context, actor Actor, habitID int64, from, until string) error {
+// AddBreak pauses one habit of the actor, or all of them if habitID is empty. until is the last day and can be empty.
+func (a *App) AddBreak(ctx context.Context, actor Actor, habitID string, from, until string) error {
 	return a.run(ctx, func(tx Tx) error {
-		if habitID != 0 {
+		if habitID != "" {
 			v, err := viewHabit(tx, actor, habitID)
 			if err != nil {
 				return err
@@ -87,13 +87,13 @@ func habitBreaks(tx Tx, actor Actor, h domain.Habit, p domain.Participant, archi
 	breaks, err := tx.Breaks(p.UserID)
 	tomorrow := streak.AddDays(actor.Today, 1)
 	if h.Rule.Quit() {
-		breaks = slices.DeleteFunc(breaks, func(b domain.Break) bool { return b.HabitID == 0 })
+		breaks = slices.DeleteFunc(breaks, func(b domain.Break) bool { return b.HabitID == "" })
 		for _, pause := range archived {
 			breaks = append(breaks, domain.Break{HabitID: h.ID, Pause: pause})
 		}
 	}
 	for _, b := range breaks {
-		if b.HabitID != 0 && b.HabitID != h.ID {
+		if b.HabitID != "" && b.HabitID != h.ID {
 			continue
 		}
 		all = append(all, b.Pause)

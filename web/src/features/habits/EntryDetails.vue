@@ -9,7 +9,7 @@ import ReactionBar from './ReactionBar.vue'
 
 // Everything attached to an entry, which must exist.
 const props = defineProps<{
-  habitId: number
+  habitId: string
   userId: number
   day: string
   archived: boolean
