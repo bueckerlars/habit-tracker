@@ -92,10 +92,13 @@ type reactionJSON struct {
 }
 
 type commentJSON struct {
-	ID        int64      `json:"id"`
-	User      memberJSON `json:"user"`
-	Text      string     `json:"text"`
-	CreatedAt int64      `json:"created_at"`
+	ID        int64        `json:"id"`
+	User      memberJSON   `json:"user"`
+	ParentID  int64        `json:"parent_id"` // 0 for the first of a thread
+	ReplyTo   string       `json:"reply_to"`  // username or empty
+	Likes     []memberJSON `json:"likes"`
+	Text      string       `json:"text"`
+	CreatedAt int64        `json:"created_at"`
 }
 
 type entryJSON struct {
@@ -127,12 +130,13 @@ type feedJSON struct {
 }
 
 type newsJSON struct {
-	User     memberJSON    `json:"user"`
-	Habit    feedHabitJSON `json:"habit"`
-	Day      string        `json:"day"`
-	Reaction string        `json:"reaction"` // empty for a comment
-	Comment  string        `json:"comment"`  // empty for a reaction
-	Unseen   bool          `json:"unseen"`
+	Kind   domain.NewsKind `json:"kind"`
+	User   memberJSON      `json:"user"`
+	Habit  feedHabitJSON   `json:"habit"`
+	Day    string          `json:"day"`
+	Owner  memberJSON      `json:"owner"` // whose entry it is
+	Text   string          `json:"text"`  // the emoji or the comment
+	Unseen bool            `json:"unseen"`
 }
 
 type memberProgressJSON struct {
@@ -219,7 +223,7 @@ func toMember(m domain.Member) memberJSON {
 func toReaction(r domain.Reaction) reactionJSON { return reactionJSON{toMember(r.User), r.Emoji} }
 
 func toComment(c domain.Comment) commentJSON {
-	return commentJSON{c.ID, toMember(c.User), c.Text, c.CreatedAt.Unix()}
+	return commentJSON{c.ID, toMember(c.User), c.ParentID, c.ReplyTo.Username, mapAll(c.Likes, toMember), c.Text, c.CreatedAt.Unix()}
 }
 
 func toEntry(e app.Entry) entryJSON {
@@ -234,7 +238,7 @@ func toFeedItem(i app.FeedItem) feedItemJSON {
 }
 
 func toNews(n app.News) newsJSON {
-	return newsJSON{toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, n.Reaction, n.Comment, n.Unseen}
+	return newsJSON{n.Kind, toMember(n.User), feedHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji, n.HabitColor, n.HabitArchived}, n.Day, toMember(n.Owner), n.Text, n.Unseen}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {

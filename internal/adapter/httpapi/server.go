@@ -63,6 +63,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("PUT /api/habits/{id}/entries/{user}/{day}/reactions", setReaction)
 	authed("POST /api/habits/{id}/entries/{user}/{day}/comments", addComment)
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/comments/{comment}", deleteComment)
+	authed("PUT /api/habits/{id}/entries/{user}/{day}/comments/{comment}/like", likeComment)
 	authed("GET /api/habits/{id}/entries/{user}/{day}/photo", getPhoto)
 	mux.HandleFunc("PUT /api/habits/{id}/entries/{user}/{day}/photo", s.serve(requireUser(setPhoto), maxPhotoBody))
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/photo", removePhoto)

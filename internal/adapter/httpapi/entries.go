@@ -15,7 +15,7 @@ func (c *request) entryID() domain.EntryID {
 
 func getEntry(c *request) (any, error) {
 	e, err := c.app.Entry(c.r.Context(), c.actor, c.entryID())
-	return toEntry(e), err
+	return toFeedItem(e), err
 }
 
 func setReaction(c *request) (any, error) {
@@ -30,11 +30,22 @@ func setReaction(c *request) (any, error) {
 }
 
 func addComment(c *request) (any, error) {
-	in, err := decode[struct{ Text string }](c)
+	in, err := decode[struct {
+		Text    string
+		ReplyTo int64 `json:"reply_to"` // id of a comment, or 0
+	}](c)
 	if err != nil {
 		return nil, err
 	}
-	return nil, c.app.Comment(c.r.Context(), c.actor, c.entryID(), in.Text)
+	return nil, c.app.Comment(c.r.Context(), c.actor, c.entryID(), in.Text, in.ReplyTo)
+}
+
+func likeComment(c *request) (any, error) {
+	in, err := decode[struct{ On bool }](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.LikeComment(c.r.Context(), c.actor, c.entryID(), c.pathID("comment"), in.On)
 }
 
 func deleteComment(c *request) (any, error) {

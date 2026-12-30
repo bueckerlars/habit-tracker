@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { relativeDay, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
-import type { Entry, FeedItem } from '@/lib/types'
+import type { FeedItem } from '@/lib/types'
 
 /** `wanted` is the post a notification leads to. */
 defineProps<{ wanted?: boolean }>()
@@ -26,7 +26,7 @@ async function toggleWriting() {
 }
 
 async function reload() {
-  item.value = { ...item.value, ...(await api<Entry>('GET', path)) }
+  item.value = await api<FeedItem>('GET', path)
 }
 
 // Not `dblclick`, which phones do not send reliably.

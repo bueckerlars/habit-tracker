@@ -129,6 +129,52 @@ test('a notification leads to its post, however far down or outside of the feed'
   }
 })
 
+test('reply to a comment and like it', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+  const group = await api(page, 'POST', '/groups', { name: 'Runners' })
+  const { join_token } = await api(page, 'GET', `/groups/${group.id}`)
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+  await api(page, 'PUT', `/habits/${id}/days/${day(0)}`, { count: 1 })
+  const image = (await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 200, height: 200 } })).toString(
+    'base64',
+  )
+  await api(page, 'PUT', `/habits/${id}/entries/1/${day(0)}/photo`, { image })
+  const anna = await secondPage(browser, baseURL)
+  await register(anna, 'anna')
+  await api(anna, 'POST', `/join/${join_token}`)
+  await api(anna, 'POST', `/habits/${id}/entries/1/${day(0)}/comments`, { text: 'Fast!' })
+
+  await navigate(page, 'Feed')
+  await page.getByRole('button', { name: 'anna: Like (0)' }).click()
+  await expect(page.getByRole('button', { name: 'anna: Like (1)', pressed: true })).toBeVisible()
+  await page.getByRole('button', { name: 'anna: Reply' }).click()
+  await expect(page.getByLabel('Write a comment')).toBeFocused()
+  await page.getByRole('button', { name: 'Cancel reply' }).click()
+  await expect(page.getByLabel('Write a comment')).toHaveCount(0)
+  await page.getByRole('button', { name: 'anna: Reply' }).click()
+  await expect(page.getByText('Reply to anna')).toBeVisible()
+  await page.getByLabel('Write a comment').fill('Thanks')
+  await page.getByLabel('Write a comment').press('Enter')
+  await expect(page.getByText('@anna Thanks')).toBeVisible()
+  await expect(page.getByLabel('Write a comment')).toHaveCount(0)
+
+  // both reach the author of the comment, and lead to the post of someone else
+  await navigate(anna, 'Notifications')
+  await expect(anna.getByRole('main').getByRole('listitem')).toHaveText([/lars\s+replied to you: Thanks.*Run \(lars\)/, /lars\s+likes your comment: Fast!/]) // prettier-ignore
+  await anna.getByRole('link', { name: /Thanks/ }).click()
+  await expect(anna.locator('[data-wanted]').getByText('@anna Thanks')).toBeVisible()
+
+  await page.getByRole('button', { name: 'anna: Like (1)' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByRole('button', { name: 'anna: Like (0)' })).toBeVisible()
+  await page.getByRole('button', { name: 'anna: Delete comment' }).click()
+  await expect(page.getByText('Its replies will be deleted too.')).toBeVisible()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('@anna Thanks')).toHaveCount(0)
+})
+
 test('a double tap on a photo in the feed likes it, but never takes the like back', async ({ page }) => {
   await register(page, 'lars')
   const group = await api(page, 'POST', '/groups', { name: 'Runners' })

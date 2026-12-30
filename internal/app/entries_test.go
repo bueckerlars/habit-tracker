@@ -99,7 +99,7 @@ func TestComments(t *testing.T) {
 	log(t, core, member, g.ID, member.Today)
 	log(t, core, owner, g.ID, owner.Today)
 	e := domain.EntryID{HabitID: g.ID, UserID: member.UserID, Day: member.Today}
-	comment := func(actor app.Actor, text string) error { return core.Comment(t.Context(), actor, e, text) }
+	comment := func(actor app.Actor, text string) error { return core.Comment(t.Context(), actor, e, text, 0) }
 	comments := func(actor app.Actor) []domain.Comment {
 		t.Helper()
 		entry, err := core.Entry(t.Context(), actor, e)
@@ -162,7 +162,7 @@ func TestCommentsAcrossGroupsHideThePicture(t *testing.T) {
 	log(t, core, member, h, member.Today)
 	expect(t, core.ShareHabit(t.Context(), member, h, []int64{first, g.ID}), nil)
 	e := domain.EntryID{HabitID: h, UserID: member.UserID, Day: member.Today}
-	expect(t, core.Comment(t.Context(), outsider, e, "Hi"), nil)
+	expect(t, core.Comment(t.Context(), outsider, e, "Hi", 0), nil)
 	for actor, visible := range map[app.Actor]bool{owner: false, member: true, outsider: true} {
 		entry, err := core.Entry(t.Context(), actor, e)
 		expect(t, err, nil)
@@ -312,9 +312,9 @@ func TestNews(t *testing.T) {
 	read(true)
 	has(member, false)
 	*now = now.Add(time.Millisecond)
-	expect(t, core.Comment(t.Context(), owner, e, "Nice"), nil)
+	expect(t, core.Comment(t.Context(), owner, e, "Nice", 0), nil)
 	has(member, true)
-	if news := read(true, false); news[0].Comment != "Nice" || news[1].Reaction != "🔥" || news[0].HabitName != "Read" {
+	if news := read(true, false); news[0].Text != "Nice" || news[1].Text != "🔥" || news[0].HabitName != "Read" {
 		t.Errorf("news %+v", news)
 	}
 	expect(t, core.React(t.Context(), owner, e, "🔥", false), nil)
@@ -340,14 +340,102 @@ func TestManyComments(t *testing.T) {
 	log(t, core, owner, h.ID, owner.Today)
 	e := domain.EntryID{HabitID: h.ID, UserID: owner.UserID, Day: owner.Today}
 	for range domain.MaxComments {
-		expect(t, core.Comment(t.Context(), member, e, "Hi"), nil)
+		expect(t, core.Comment(t.Context(), member, e, "Hi", 0), nil)
 	}
-	expect(t, core.Comment(t.Context(), member, e, "Hi"), domain.ErrTooManyComments)
+	expect(t, core.Comment(t.Context(), member, e, "Hi", 0), domain.ErrTooManyComments)
 	for _, want := range []int{200, 20} { // everything unseen, later only a few
 		news, err := core.ReadNews(t.Context(), owner)
 		expect(t, err, nil)
 		if len(news) != want {
 			t.Errorf("%d news, want %d", len(news), want)
 		}
+	}
+}
+
+func TestRepliesAndLikes(t *testing.T) {
+	core, now := newApp(t)
+	owner := register(t, core, "owner")
+	expect(t, core.SetRegistrationMode(t.Context(), owner, domain.RegistrationOpen), nil)
+	member, third, outsider := register(t, core, "member"), register(t, core, "third"), register(t, core, "outsider")
+	g, err := core.CreateGroup(t.Context(), owner, "Runners")
+	expect(t, err, nil)
+	for _, actor := range []app.Actor{member, third} {
+		_, err = core.JoinGroup(t.Context(), actor, g.JoinToken)
+		expect(t, err, nil)
+	}
+	h := create(t, core, owner, "Read").ID
+	log(t, core, owner, h, owner.Today)
+	log(t, core, owner, h, "2026-12-01")
+	expect(t, core.ShareHabit(t.Context(), owner, h, []int64{g.ID}), nil)
+	e := domain.EntryID{HabitID: h, UserID: owner.UserID, Day: owner.Today}
+	other := e
+	other.Day = "2026-12-01"
+	comment := func(actor app.Actor, e domain.EntryID, text string, replyTo int64) error {
+		*now = now.Add(time.Millisecond)
+		return core.Comment(t.Context(), actor, e, text, replyTo)
+	}
+	like := func(actor app.Actor, e domain.EntryID, id int64, on bool) error {
+		*now = now.Add(time.Millisecond)
+		return core.LikeComment(t.Context(), actor, e, id, on)
+	}
+	comments := func() []domain.Comment {
+		t.Helper()
+		entry, err := core.Entry(t.Context(), owner, e)
+		expect(t, err, nil)
+		return entry.Comments
+	}
+	news := func(actor app.Actor, want ...string) {
+		t.Helper()
+		has, err := core.HasNews(t.Context(), actor)
+		expect(t, err, nil)
+		all, err := core.ReadNews(t.Context(), actor)
+		expect(t, err, nil)
+		got := []string{}
+		for _, n := range all {
+			got = append(got, string(n.Kind)+" "+n.User.Username+" "+n.Text)
+		}
+		if !slices.Equal(got, want) || has != (len(want) > 0) {
+			t.Errorf("news %q (unseen: %v), want %q", got, has, want)
+		}
+	}
+
+	expect(t, comment(member, e, "First", 0), nil)
+	first := comments()[0].ID
+	expect(t, comment(third, e, "Second", first), nil)
+	second := comments()[1].ID
+	expect(t, comment(member, e, "Third", second), nil)
+	all := comments()
+	if all[1].ParentID != first || all[1].ReplyTo.Username != "member" || all[2].ParentID != first || all[2].ReplyTo.Username != "third" {
+		t.Fatalf("threads %+v", all)
+	}
+	expect(t, comment(member, other, "Elsewhere", first), domain.ErrNotFound) // belongs to another entry
+	expect(t, comment(outsider, e, "Hi", first), domain.ErrNotFound)
+
+	expect(t, like(owner, e, first, true), nil)
+	expect(t, like(owner, e, first, true), nil) // twice counts once
+	expect(t, like(member, e, first, true), nil)
+	expect(t, like(owner, other, first, true), domain.ErrNotFound)
+	expect(t, like(outsider, e, first, true), domain.ErrNotFound)
+	if likes := comments()[0].Likes; len(likes) != 2 || likes[0].Username != "owner" {
+		t.Errorf("likes %+v", likes)
+	}
+
+	news(owner, "comment member Third", "comment third Second", "comment member First")
+	news(third, "reply member Third")
+	expect(t, core.RemoveMember(t.Context(), owner, g.ID, member.UserID), nil)
+	news(member) // the entry is out of sight
+	_, err = core.JoinGroup(t.Context(), member, detail(t, core, owner, g.ID).JoinToken) // removing renews it
+	expect(t, err, nil)
+	news(member, "like owner First", "reply third Second")
+
+	expect(t, like(owner, e, first, false), nil)
+	if likes := comments()[0].Likes; len(likes) != 1 {
+		t.Errorf("likes %+v", likes)
+	}
+	expect(t, core.ArchiveHabit(t.Context(), owner, h), nil)
+	expect(t, like(owner, e, first, true), domain.ErrForbidden)
+	expect(t, core.DeleteComment(t.Context(), owner, e, first), nil)
+	if left := comments(); len(left) != 0 {
+		t.Errorf("replies without their comment: %+v", left)
 	}
 }
