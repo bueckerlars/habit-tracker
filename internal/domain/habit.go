@@ -10,6 +10,9 @@ import (
 
 var colors = []string{"green", "blue", "purple", "pink", "red", "orange", "yellow", "teal"}
 
+// MaxHabits is how many habits one person can create, so that nobody slows down the server.
+const MaxHabits = 200
+
 // FirstDay is the earliest day that can be logged.
 const FirstDay = "2000-01-01"
 

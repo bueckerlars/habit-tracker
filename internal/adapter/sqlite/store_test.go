@@ -2,12 +2,14 @@ package sqlite
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/pressly/goose/v3"
 
@@ -128,5 +130,56 @@ func TestDatabaseIsPrivate(t *testing.T) {
 		if info, err := os.Stat(name); err != nil || info.Mode().Perm() != 0o600 {
 			t.Errorf("%s: %v, %v", name, info, err)
 		}
+	}
+}
+
+// Loading a page must neither wait for a slow change nor be able to change anything.
+func TestReadingBesidesWriting(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "test.db"))
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	count := func() (n int) {
+		err := s.InReadTx(ctx, func(tx app.Tx) error {
+			users, err := tx.AllUsers()
+			n = len(users)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	err := s.InTx(ctx, func(tx app.Tx) error {
+		if err := addUser(tx); err != nil {
+			return err
+		}
+		if n := count(); n != 0 {
+			t.Errorf("%d users visible before the commit", n)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 1 {
+		t.Errorf("%d users after the commit", n)
+	}
+	if err := s.InReadTx(ctx, addUser); err == nil {
+		t.Error("a read transaction changed the database")
+	}
+}
+
+func TestCancelledRequestsStop(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "test.db"))
+	ctx, cancel := context.WithCancel(t.Context())
+	err := s.InTx(ctx, func(tx app.Tx) error {
+		if err := addUser(tx); err != nil {
+			return err
+		}
+		cancel()
+		return nil
+	})
+	if err == nil || countUsers(t, s) != 0 {
+		t.Errorf("error %v, %d users", err, countUsers(t, s))
 	}
 }

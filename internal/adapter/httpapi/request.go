@@ -1,12 +1,15 @@
 package httpapi
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"habit-tracker/internal/app"
@@ -46,15 +49,15 @@ func (s *Server) serve(h handler) http.HandlerFunc {
 		switch {
 		case errors.As(err, &known):
 			status = statusByKind[known.Kind]
-			writeJSON(w, status, map[string]string{"error": known.Code})
+			writeJSON(w, r, status, map[string]string{"error": known.Code})
 		case errors.Is(err, context.Canceled):
 			status = 499 // the client is gone; nginx uses this code too
 		case err != nil:
 			slog.Error("request failed", "route", r.Pattern, "error", err)
 			status = http.StatusInternalServerError
-			writeJSON(w, status, map[string]string{"error": "server_error"})
+			writeJSON(w, r, status, map[string]string{"error": "server_error"})
 		default:
-			writeJSON(w, status, result)
+			writeJSON(w, r, status, result)
 		}
 		// The route instead of the path, which can contain a join token.
 		slog.Debug("request", "route", r.Pattern, "status", status, "duration", time.Since(start))
@@ -86,12 +89,35 @@ func clientToday(r *http.Request) (string, error) {
 	return d, nil
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
+func writeJSON(w http.ResponseWriter, r *http.Request, status int, v any) {
+	h := w.Header()
+	h.Set("Content-Type", "application/json")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Vary", "Accept-Encoding")
+	body, err := json.Marshal(v)
+	if err != nil {
+		slog.Error("cannot encode the response", "route", r.Pattern, "error", err)
+		status, body = http.StatusInternalServerError, []byte(`{"error":"server_error"}`)
+	}
+	// Small answers fit into one packet anyway. Year grids shrink to about a tenth.
+	if len(body) < 1400 || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.WriteHeader(status)
+		_, _ = w.Write(body) // the client is gone, nobody to tell
+		return
+	}
+	h.Set("Content-Encoding", "gzip")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v) // the client is gone, nobody to tell
+	z := gzipWriters.Get().(*gzip.Writer)
+	defer gzipWriters.Put(z)
+	z.Reset(w)
+	_, _ = z.Write(body)
+	_ = z.Close()
 }
+
+var gzipWriters = sync.Pool{New: func() any {
+	z, _ := gzip.NewWriterLevel(nil, gzip.BestSpeed) // only fails for an unknown level
+	return z
+}}
 
 // decode reads the request body as JSON.
 func decode[T any](c *request) (in T, err error) {

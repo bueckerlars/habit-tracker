@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"runtime"
 
 	"habit-tracker/internal/app"
 	"habit-tracker/internal/domain"
@@ -22,7 +23,9 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-type Store struct{ db *sql.DB }
+// Store writes through one connection and reads through several, which SQLite
+// allows at the same time.
+type Store struct{ db, readers *sql.DB }
 
 var _ app.Store = (*Store)(nil)
 
@@ -31,16 +34,23 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err := protect(path); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
+	dsn := "file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)"
+	db, err := sql.Open("sqlite", dsn+"&_txlock=immediate")
 	if err != nil {
 		return nil, err
 	}
-	// shortcut: transactions run one at a time, use a read pool if many users are active at once
 	db.SetMaxOpenConns(1)
 	if err := migrate(ctx, db); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
-	return &Store{db}, nil
+	readers, err := sql.Open("sqlite", dsn+"&_pragma=query_only(1)")
+	if err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+	connections := max(4, runtime.GOMAXPROCS(0))
+	readers.SetMaxOpenConns(connections)
+	readers.SetMaxIdleConns(connections)
+	return &Store{db, readers}, nil
 }
 
 // protect makes the database readable for its owner only, as it holds password
@@ -74,7 +84,8 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	return err
 }
 
-func (s *Store) Close() error { return s.db.Close() }
+// Close ends with the writer, which then moves the write-ahead log into the database file.
+func (s *Store) Close() error { return errors.Join(s.readers.Close(), s.db.Close()) }
 
 // SessionSecret returns the key that signs sessions, created on first use.
 func (s *Store) SessionSecret(ctx context.Context) (secret []byte, err error) {
@@ -86,7 +97,15 @@ func (s *Store) SessionSecret(ctx context.Context) (secret []byte, err error) {
 }
 
 func (s *Store) InTx(ctx context.Context, work func(app.Tx) error) error {
-	sqlTx, err := s.db.BeginTx(ctx, nil)
+	return inTx(ctx, s.db, work)
+}
+
+func (s *Store) InReadTx(ctx context.Context, work func(app.Tx) error) error {
+	return inTx(ctx, s.readers, work)
+}
+
+func inTx(ctx context.Context, db *sql.DB, work func(app.Tx) error) error {
+	sqlTx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}

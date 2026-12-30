@@ -49,7 +49,7 @@ func requireVisible(tx Tx, actor Actor, h domain.Habit) error {
 }
 
 func (a *App) Entry(ctx context.Context, actor Actor, id domain.EntryID) (Entry, error) {
-	return query(ctx, a, func(tx Tx) (e Entry, err error) {
+	return view(ctx, a, func(tx Tx) (e Entry, err error) {
 		if _, e.Count, err = visibleEntry(tx, actor, id); err != nil {
 			return
 		}

@@ -187,3 +187,17 @@ func TestWeeklyGoalMovesToNotDue(t *testing.T) {
 		t.Errorf("new week: due %v, week %d, streak %d", p.Due, p.WeekDone, p.Current)
 	}
 }
+
+func TestHabitLimit(t *testing.T) {
+	core, _ := newApp(t)
+	actor := register(t, core, "admin")
+	var id int64
+	for range domain.MaxHabits {
+		id = create(t, core, actor, "Run").ID
+	}
+	_, err := core.CreateHabit(t.Context(), actor, daily(1))
+	expect(t, err, domain.ErrTooManyHabits)
+	expect(t, core.ArchiveHabit(t.Context(), actor, id), nil)
+	expect(t, core.DeleteHabit(t.Context(), actor, id), nil)
+	create(t, core, actor, "Run")
+}

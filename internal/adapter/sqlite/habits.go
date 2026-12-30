@@ -137,6 +137,10 @@ func (t tx) LastPosition(userID int64) (int, error) {
 	return get(t, column[int], `SELECT coalesce(max(position), 0) FROM habit_members WHERE user_id = ?`, userID)
 }
 
+func (t tx) CountHabits(userID int64) (int, error) {
+	return get(t, column[int], `SELECT count(*) FROM habit_members WHERE user_id = ?`, userID)
+}
+
 func (t tx) Entries(habitID, userID int64) (map[string]int, error) {
 	type entry struct {
 		day   string

@@ -10,9 +10,13 @@ import (
 	"habit-tracker/internal/domain/streak"
 )
 
-// Store runs a use case in one transaction, committed only if work succeeds.
+// Store runs a use case in one transaction.
 type Store interface {
+	// InTx commits only if work succeeds. These transactions run one at a time.
 	InTx(ctx context.Context, work func(Tx) error) error
+	// InReadTx shows work an unchanging state and rejects writes. It neither
+	// waits for other transactions nor blocks them.
+	InReadTx(ctx context.Context, work func(Tx) error) error
 }
 
 // Tx is the storage available inside a transaction. Methods that load a single
@@ -80,6 +84,7 @@ type Habits interface {
 	SaveParticipant(habitID int64, p domain.Participant) error
 	RemoveParticipant(habitID, userID int64) error
 	LastPosition(userID int64) (int, error)
+	CountHabits(userID int64) (int, error) // archived ones included
 
 	Entries(habitID, userID int64) (map[string]int, error)       // count per day
 	SetEntry(habitID, userID int64, day string, count int) error // 0 removes it
