@@ -28,7 +28,9 @@ Self-hosted, for you and the people who keep you going.
 
 - 🟩 **Year grids** like GitHub's activity graph, one per habit, with shades for partial progress
 - 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past.
-- 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
+- 🔢 **Counts and targets** with units and steps, such as 2,000 ml in steps of 250, or a simple checkmark
+- 🚭 **Habits to quit**: log a relapse, the streak counts the days without one
+- 🌅 **Times of day and categories** to keep a long list in order
 - 🏖️ **Breaks** for holidays and sick days that never break a streak
 - 📝 **Private notes** for a day that only you can see
 - ⏰ **Reminders** as push notifications, one time per habit and only while it is still open
@@ -206,7 +208,6 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next:
 
-- **0.7:** habits to quit, units and steps, times of day and categories
 - **0.8:** a grid over all habits, weekday patterns, milestones, a year in review
 - **0.9:** shared goals and challenges in groups, API tokens
 

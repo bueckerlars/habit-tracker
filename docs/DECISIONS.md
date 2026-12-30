@@ -18,8 +18,8 @@ Agreed on 2026-12-30, before the first line of code.
 ## Habits
 
 - A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered. One person can have up to 200, including archived ones.
-- Each day stores a **count** against a **target** (default 1).
-- Schedules: **every day**, **specific weekdays**, or **X times per week**. Not included: X per month, every N days.
+- Each day stores a **count** against a **target** (default 1). Counts are whole numbers up to 100,000. A habit can have a **unit**, such as ml, and a **step** that one tap adds. A new unit also shows on past days; nothing is converted.
+- Schedules: **every day**, **specific weekdays**, **X times per week**, or **quit** (see below). Not included: X per month, every N days.
 - Any past day can be edited, future days cannot. "Today" follows the device timezone.
 - Personal habits can be logged for days before they were created; those days use the first schedule, even after a change on the first day.
 - **Archive** is the only "stopped" state: hidden from the main view, history kept, read-only, restorable. Permanent deletion is only possible from the archive, with confirmation.
@@ -42,6 +42,14 @@ Agreed on 2026-12-30, before the first line of code.
   - When a habit switches between day-based and weekly schedules, the running streak continues and is shown in the new unit (days or weeks).
 - Archived time is a pause and never breaks a streak.
 
+### Habits to quit
+
+- An entry is a relapse. The streak counts the finished days since the last one, or since the start: today only counts once it is over. Total and rate count the days without a relapse in the same way.
+- Whoever stopped before creating the habit logs the last relapse on that day.
+- A habit cannot be turned into one to quit or back, because its entries would change their meaning.
+- They are never due, so there are no reminders and no nudges. Breaks do not apply either: being on holiday does not end being smoke-free. Time in the archive counts neither way.
+- They work in groups like all others.
+
 ### Breaks
 
 - A break is a range of days, for one habit or for all habits of a person, in the past or planned ahead. It can be open-ended and has no reason to fill in.
@@ -59,9 +67,12 @@ Agreed on 2026-12-30, before the first line of code.
 
 ### Today list
 
-- Target 1: tap to check, tap again to undo.
-- Higher target: tap adds 1, minus corrects. Going beyond the target is allowed.
+- Target 1 without a unit: tap to check, tap again to undo.
+- Otherwise a tap adds one step, minus corrects. Going beyond the target is allowed.
 - Habits not scheduled today, or whose weekly goal was already met, move to a muted "Not due today" section and can still be logged.
+
+- **Time of day** (morning, midday, evening or any time) divides the list into parts, once a due habit has one. **Categories** filter it; upper and lower case make no difference, and each device remembers the choice until logout.
+- Both belong to the person, not to the habit: members of a group habit arrange their own lists, and nobody else sees it.
 
 ### Stats on the detail page
 
