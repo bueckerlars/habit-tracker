@@ -104,12 +104,19 @@ async function move(section: Progress[], index: number, offset: number) {
 <template>
   <PageHeader :title="t('today')" :subtitle="formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })">
     <Button variant="ghost" size="lg" as-child
-      ><RouterLink to="/archive" :title="t('archive')"
-        ><Archive /> <span class="max-sm:sr-only">{{ t('archive') }}</span></RouterLink
+      ><RouterLink to="/archive" :title="t('archive')" :aria-label="t('archive')"
+        ><Archive aria-hidden="true" />
+        <span class="max-sm:sr-only" aria-hidden="true">{{ t('archive') }}</span></RouterLink
       ></Button
     >
-    <Button v-if="pausable.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
-      ><Pause /> <span class="max-sm:sr-only">{{ t('break') }}</span></Button
+    <Button
+      v-if="pausable.length"
+      variant="ghost"
+      size="lg"
+      :title="t('breakForAll')"
+      :aria-label="t('breakForAll')"
+      @click="pausing = true"
+      ><Pause aria-hidden="true" /> <span class="max-sm:sr-only" aria-hidden="true">{{ t('break') }}</span></Button
     >
     <Button size="lg" :aria-label="t('newHabit')" @click="creating = true"
       ><Plus /> <span class="sm:hidden">{{ t('new') }}</span><span class="max-sm:hidden">{{
