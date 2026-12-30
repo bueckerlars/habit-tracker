@@ -9,7 +9,7 @@ import (
 )
 
 // selectHabit loads habits with their latest rule and their group, if any.
-const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.archived,
+const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.archived, coalesce(h.origin_id, 0),
 		r.effective_from, r.kind, r.weekdays, r.times, r.target,
 		g.id, coalesce(g.name, ''), coalesce(g.owner_id, 0)
 	FROM habits h
@@ -24,7 +24,7 @@ type habitRow struct {
 }
 
 func (r *habitRow) fields() []any {
-	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Archived}, ruleFields(&r.Rule)...),
+	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Archived, &r.OriginID}, ruleFields(&r.Rule)...),
 		&r.groupID, &r.group.Name, &r.group.OwnerID)
 }
 
@@ -73,8 +73,8 @@ func (t tx) AddHabit(h domain.Habit) (int64, error) {
 	if h.Group != nil {
 		groupID = &h.Group.ID
 	}
-	return t.insert(`INSERT INTO habits (group_id, name, description, emoji, color, archived) VALUES (?, ?, ?, ?, ?, ?)`,
-		groupID, h.Name, h.Description, h.Emoji, h.Color, h.Archived)
+	return t.insert(`INSERT INTO habits (group_id, name, description, emoji, color, archived, origin_id) VALUES (?, ?, ?, ?, ?, ?, nullif(?, 0))`,
+		groupID, h.Name, h.Description, h.Emoji, h.Color, h.Archived, h.OriginID)
 }
 
 func (t tx) UpdateHabit(h domain.Habit) error {

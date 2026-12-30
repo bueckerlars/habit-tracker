@@ -170,6 +170,14 @@ type memberProgressJSON struct {
 type groupHabitJSON struct {
 	habitJSON
 	Participants []memberProgressJSON `json:"participants"`
+	Previous     []previousJSON       `json:"previous"`
+}
+
+type previousJSON struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Days  int    `json:"days"`
 }
 
 type groupDetailJSON struct {
@@ -277,7 +285,9 @@ func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
 }
 
 func toGroupHabit(h app.GroupHabit) groupHabitJSON {
-	return groupHabitJSON{toHabit(h.HabitView), mapAll(h.Participants, toMemberProgress)}
+	return groupHabitJSON{toHabit(h.HabitView), mapAll(h.Participants, toMemberProgress), mapAll(h.Previous, func(p app.PreviousHabit) previousJSON {
+		return previousJSON{p.ID, p.Name, p.Emoji, p.Days}
+	})}
 }
 
 func toGroupDetail(d app.GroupDetail) groupDetailJSON {

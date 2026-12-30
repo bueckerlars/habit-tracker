@@ -43,6 +43,10 @@ func joinHabit(c *request) (any, error) {
 	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.pathID("id"))
 }
 
+func rejoinHabit(c *request) (any, error) {
+	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.pathID("id"), c.pathID("previous"))
+}
+
 func leaveHabit(c *request) (any, error) {
 	return nil, c.app.LeaveHabit(c.r.Context(), c.actor, c.pathID("id"))
 }

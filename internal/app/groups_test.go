@@ -104,6 +104,58 @@ func TestLeavingMovesHistoryAndRejoiningStartsFresh(t *testing.T) {
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), domain.ErrForbidden)
 }
 
+func TestRejoiningWithTheHistory(t *testing.T) {
+	core, owner, member, outsider, id := newGroup(t)
+	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
+	expect(t, err, nil)
+	early := on(member, "2026-12-20")
+	expect(t, core.JoinHabit(t.Context(), early, h.ID), nil)
+	log(t, core, early, h.ID, "2026-12-20")
+	_, err = core.SetNote(t.Context(), early, h.ID, "2026-12-20", "Rain")
+	expect(t, err, nil)
+	photo := domain.EntryID{HabitID: h.ID, UserID: member.UserID, Day: "2026-12-20"}
+	expect(t, core.Comment(t.Context(), owner, photo, "Nice", 0), nil)
+	expect(t, core.LeaveHabit(t.Context(), on(member, "2026-12-21"), h.ID), nil)
+	personal := archived(t, core, member)[0].ID
+	other := create(t, core, member, "Something else").ID
+	foreign := create(t, core, outsider, "Run").ID
+
+	previous := detail(t, core, member, id).Habits[0].Previous
+	if len(previous) != 1 || previous[0].ID != personal || previous[0].Days != 1 {
+		t.Fatalf("offered %+v", previous)
+	}
+	for _, wrong := range []int64{other, foreign, h.ID, 0} {
+		expect(t, core.RejoinHabit(t.Context(), member, h.ID, wrong), domain.ErrNotFound)
+	}
+	expect(t, core.RejoinHabit(t.Context(), outsider, h.ID, foreign), domain.ErrNotFound)
+
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, personal), nil)
+	p, err := core.Habit(t.Context(), member, h.ID)
+	expect(t, err, nil)
+	if p.FirstDay != "2026-12-20" || p.Total != 1 || p.Current != 1 || p.Paused || !p.Due {
+		t.Errorf("the time away must not end the streak: first day %s, %+v", p.FirstDay, p.Stats)
+	}
+	if n := len(archived(t, core, member)); n != 0 {
+		t.Errorf("%d copies left", n)
+	}
+	item, err := core.Entry(t.Context(), owner, photo)
+	expect(t, err, nil)
+	if len(item.Comments) != 1 {
+		t.Errorf("comments %v", item.Comments)
+	}
+	if len(detail(t, core, member, id).Habits[0].Previous) != 0 {
+		t.Error("still offered after joining")
+	}
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, personal), domain.ErrForbidden)
+
+	// Copies from before the update are found by their name.
+	named := create(t, core, owner, "Run")
+	expect(t, core.LeaveHabit(t.Context(), owner, h.ID), nil)
+	if got := detail(t, core, owner, id).Habits[0].Previous; len(got) != 1 || got[0].ID != named.ID {
+		t.Errorf("offered %+v", got)
+	}
+}
+
 func TestDeletingAGroupKeepsEveryonesHistory(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	active, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))

@@ -113,7 +113,8 @@ export const de: Messages = {
   deleteGroupHabitText:
     'Sie wird für alle entfernt. Teilnehmende behalten ihren Verlauf als archivierte persönliche Gewohnheit.',
   leaveHabit: 'Nicht mehr teilnehmen',
-  leaveHabitText: 'Dein Verlauf bleibt als archivierte persönliche Gewohnheit erhalten.',
+  leaveHabitText:
+    'Dein Verlauf bleibt als archivierte persönliche Gewohnheit erhalten. Trittst du wieder bei, kannst du ihn mitnehmen.',
   noArchive: 'Das Archiv ist leer',
   noArchiveText: 'Beendete Gewohnheiten erscheinen hier mit ihrem ganzen Verlauf.',
   shareTitle: 'Gewohnheit teilen',
@@ -205,6 +206,10 @@ export const de: Messages = {
   sharedHabitsText: 'Persönliche Gewohnheiten, die Mitglieder mit dieser Gruppe teilen.',
   noShared: 'Noch teilt niemand eine Gewohnheit. Nutze „Teilen“ im Menü einer deiner Gewohnheiten.',
   join: 'Beitreten',
+  takeHistory: 'Verlauf mitnehmen?',
+  takeHistoryText:
+    'Du hast diese Gewohnheit schon für dich verfolgt. Deine Einträge, Fotos, Reaktionen, Kommentare und Notizen können in die Gruppengewohnheit umziehen, die Zeit dazwischen zählt als Pause. Die Gruppe sieht dann auch deine früheren Einträge, aber nicht deine Notizen. Die persönliche Gewohnheit gibt es danach nicht mehr.',
+  startFresh: 'Neu anfangen',
   joinGroup: (name) => `„${name}“ beitreten?`,
   joinGroupText:
     'Mitglieder sehen deinen Fortschritt bei gemeinsamen Gewohnheiten, an denen du teilnimmst, und bei Gewohnheiten, die du teilst. Alles andere bleibt privat.',

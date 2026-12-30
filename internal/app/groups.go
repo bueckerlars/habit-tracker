@@ -38,6 +38,7 @@ func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full b
 type GroupHabit struct {
 	HabitView
 	Participants []MemberProgress
+	Previous     []PreviousHabit // whose history the actor could take along when joining
 }
 
 // GroupDetail is everything a member sees on the group page.
@@ -264,6 +265,11 @@ func loadGroupHabit(tx Tx, actor Actor, h domain.Habit, members []domain.Member)
 		return GroupHabit{}, err
 	}
 	gh := GroupHabit{HabitView: v}
+	if !v.Joined && !v.Archived {
+		if gh.Previous, err = previousHabits(tx, actor, h); err != nil {
+			return gh, err
+		}
+	}
 	for _, m := range members {
 		p, err := loadMemberProgress(tx, actor, v, m, false)
 		if errors.Is(err, domain.ErrNotFound) {

@@ -148,9 +148,16 @@ export interface Group {
   owner_id: number
   member_count: number
 }
+/** An own habit whose history can move into a group habit when joining it. */
+export interface PreviousHabit {
+  id: number
+  name: string
+  emoji: string
+  days: number
+}
 export interface GroupDetail extends Omit<Group, 'member_count'> {
   members: Member[]
-  habits: (Habit & { participants: MemberProgress[] })[]
+  habits: (Habit & { participants: MemberProgress[]; previous: PreviousHabit[] })[]
   shared: MemberProgress[]
   join_token?: string
 }

@@ -54,6 +54,19 @@ test('track together, share a habit and leave with the history', async ({ page, 
   await expect(anna.getByText('No groups yet')).toBeVisible()
   await navigate(anna, 'Archive')
   await expect(anna.getByRole('link', { name: /Meditate.*1 day/ })).toBeVisible()
+
+  // Coming back with the history.
+  await anna.goto(link)
+  await anna.getByRole('button', { name: 'Join' }).click()
+  await anna.getByRole('button', { name: 'Join' }).click()
+  await anna
+    .getByRole('dialog')
+    .getByRole('button', { name: /Meditate.*1 day logged/ })
+    .click()
+  await expect(anna.getByRole('link', { name: /anna \(you\).*Done today/ })).toBeVisible()
+  await navigate(anna, 'Today')
+  await navigate(anna, 'Archive')
+  await expect(anna.getByRole('link', { name: /Meditate/ })).toHaveCount(0)
 })
 
 test('a renewed join link replaces the old one', async ({ page }) => {

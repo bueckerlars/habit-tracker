@@ -113,7 +113,8 @@ export const en = {
   deleteGroupHabitText:
     'It will be removed for everyone. Participants keep their history as an archived personal habit.',
   leaveHabit: 'Stop participating',
-  leaveHabitText: 'Your history is kept as an archived personal habit.',
+  leaveHabitText:
+    'Your history is kept as an archived personal habit. You can take it back into the group if you join again.',
   noArchive: 'The archive is empty',
   noArchiveText: 'Habits you stop will appear here with their full history.',
   shareTitle: 'Share habit',
@@ -206,6 +207,10 @@ export const en = {
   sharedHabitsText: 'Personal habits that members share with this group.',
   noShared: 'Nobody shares a habit yet. Use “Share” in the menu of one of your habits.',
   join: 'Join',
+  takeHistory: 'Take your history along?',
+  takeHistoryText:
+    'You have already tracked this habit on your own. Your entries, photos, reactions, comments and notes can move into the group habit; the time in between counts as a break. The group then sees your earlier entries, but not your notes. The personal habit is gone afterwards.',
+  startFresh: 'Start fresh',
   joinGroup: (name: string) => `Join “${name}”?`,
   joinGroupText:
     'Members see your progress in group habits you join and in habits you share. Everything else stays private.',
