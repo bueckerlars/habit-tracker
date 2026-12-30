@@ -16,8 +16,9 @@ const props = defineProps<{
   reactions: Reaction[]
   /** Archived entries only allow taking back a reaction. */
   archived?: boolean
+  /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
+  onChanged: () => unknown
 }>()
-const emit = defineEmits<{ changed: [] }>()
 
 const EMOJIS = ['👏', '🔥', '💪', '❤️', '😂'] // as in internal/domain/entry.go
 const options = computed(() =>
@@ -29,7 +30,7 @@ const options = computed(() =>
 
 const [busy, toggle] = useBusy(async (emoji: string, on: boolean) => {
   await api('PUT', `${props.path}/reactions`, { emoji, on })
-  emit('changed')
+  props.onChanged()
 })
 const removing = ref('') // the emoji to take back once confirmed
 const confirming = ref(false)
@@ -58,9 +59,7 @@ function choose(emoji: string, mine: boolean) {
     </button>
     <DropdownMenu v-if="!archived">
       <DropdownMenuTrigger as-child>
-        <Button variant="ghost" size="icon-lg" class="rounded-full" :disabled="busy" :aria-label="t('react')"
-          ><SmilePlus
-        /></Button>
+        <Button variant="ghost" size="icon-lg" class="rounded-full" :aria-label="t('react')"><SmilePlus /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" class="flex w-auto min-w-0">
         <DropdownMenuItem

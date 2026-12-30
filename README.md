@@ -80,7 +80,7 @@ Everything works without configuration. To change something, set environment var
 
 The app refuses to start with an invalid value and names each one. Registration is not configured here but on the admin page.
 
-**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username.
+**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. nginx only allows 1 MB unless you set `client_max_body_size 2m`.
 
 **Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 

@@ -7,7 +7,10 @@ import (
 	"habit-tracker/internal/domain"
 )
 
-const newsLimit = 20
+const (
+	newsLimit = 200
+	oldNews   = 20 // how many are shown if nothing is unseen
+)
 
 // News is something others left on the actor's entries.
 type News struct {
@@ -30,12 +33,16 @@ func (a *App) ReadNews(ctx context.Context, actor Actor) ([]News, error) {
 		if err != nil {
 			return nil, err
 		}
-		news := make([]News, len(latest))
+		news := []News{}
 		for i, n := range latest {
+			unseen := n.CreatedAt.After(seen)
+			if i >= oldNews && !unseen {
+				break
+			}
 			if err := hideAvatar(tx, actor, &n.User); err != nil {
 				return nil, err
 			}
-			news[i] = News{n, n.CreatedAt.After(seen)}
+			news = append(news, News{n, unseen})
 		}
 		if len(news) == 0 || !news[0].Unseen {
 			return news, nil

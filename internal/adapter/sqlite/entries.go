@@ -70,6 +70,10 @@ func (t tx) DeletePhoto(e domain.EntryID) error {
 	return t.exec(`DELETE FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
 }
 
+func (t tx) CountPhotos(userID int64) (int, error) {
+	return get(t, column[int], `SELECT count(*) FROM photos WHERE user_id = ?`, userID)
+}
+
 // The condition matches requireVisible in the core.
 func (t tx) FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error) {
 	return list(t, func(p *domain.Photo) []any {

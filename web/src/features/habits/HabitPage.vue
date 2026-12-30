@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, CalendarPlus, CalendarSearch } from '@lucide/vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,7 +37,8 @@ async function load() {
   }
 }
 watch(today, load)
-load().then(async () => {
+onMounted(async () => {
+  await load()
   await nextTick() // the dialog must exist before its day changes
   if (typeof query.day === 'string') day.value = query.day
 })

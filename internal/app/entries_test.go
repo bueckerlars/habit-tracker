@@ -181,7 +181,7 @@ func TestPhotos(t *testing.T) {
 	}
 	h := create(t, core, member, "Read").ID
 	e := domain.EntryID{HabitID: h, UserID: member.UserID, Day: member.Today}
-	set := func(actor app.Actor, image []byte) error { return core.SetPhoto(t.Context(), actor, e, image) }
+	set := func(actor app.Actor, image []byte) error { return core.SetPhoto(t.Context(), actor, e, image, true) }
 	see := func(actor app.Actor) error {
 		_, err := core.Photo(t.Context(), actor, e)
 		return err
@@ -228,7 +228,7 @@ func TestFeedShowsWhatTheGroupsShow(t *testing.T) {
 	photo := func(actor app.Actor, habit int64, day string) {
 		t.Helper()
 		log(t, core, actor, habit, day)
-		expect(t, core.SetPhoto(t.Context(), actor, domain.EntryID{HabitID: habit, UserID: actor.UserID, Day: day}, picture.Bytes()), nil)
+		expect(t, core.SetPhoto(t.Context(), actor, domain.EntryID{HabitID: habit, UserID: actor.UserID, Day: day}, picture.Bytes(), true), nil)
 	}
 	feed := func(actor app.Actor, before int64, want ...string) []app.FeedItem {
 		t.Helper()
@@ -319,4 +319,35 @@ func TestNews(t *testing.T) {
 	}
 	expect(t, core.React(t.Context(), owner, e, "🔥", false), nil)
 	read(false)
+}
+
+func TestPhotosAreOnlyReplacedOnRequest(t *testing.T) {
+	core, owner, _, _, _ := newGroup(t)
+	var picture bytes.Buffer
+	expect(t, jpeg.Encode(&picture, image.NewGray(image.Rect(0, 0, 8, 8)), nil), nil)
+	h := create(t, core, owner, "Run").ID
+	log(t, core, owner, h, owner.Today)
+	e := domain.EntryID{HabitID: h, UserID: owner.UserID, Day: owner.Today}
+	expect(t, core.SetPhoto(t.Context(), owner, e, picture.Bytes(), false), nil)
+	expect(t, core.SetPhoto(t.Context(), owner, e, picture.Bytes(), false), domain.ErrEntryInUse)
+	expect(t, core.SetPhoto(t.Context(), owner, e, picture.Bytes(), true), nil)
+}
+
+func TestManyComments(t *testing.T) {
+	core, owner, member, _, group := newGroup(t)
+	h, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
+	expect(t, err, nil)
+	log(t, core, owner, h.ID, owner.Today)
+	e := domain.EntryID{HabitID: h.ID, UserID: owner.UserID, Day: owner.Today}
+	for range domain.MaxComments {
+		expect(t, core.Comment(t.Context(), member, e, "Hi"), nil)
+	}
+	expect(t, core.Comment(t.Context(), member, e, "Hi"), domain.ErrTooManyComments)
+	for _, want := range []int{200, 20} { // everything unseen, later only a few
+		news, err := core.ReadNews(t.Context(), owner)
+		expect(t, err, nil)
+		if len(news) != want {
+			t.Errorf("%d news, want %d", len(news), want)
+		}
+	}
 }

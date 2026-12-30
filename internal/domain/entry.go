@@ -47,6 +47,12 @@ func (c *Comment) Normalize() error {
 	return nil
 }
 
+// Limits so that nobody fills the disk or slows down the pages of others.
+const (
+	MaxComments = 500  // per entry
+	MaxPhotos   = 5000 // per user
+)
+
 // MaxPhotoBytes is the size of the largest photo.
 const MaxPhotoBytes = 1 << 20
 

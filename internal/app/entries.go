@@ -128,6 +128,13 @@ func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text 
 		if h.Archived {
 			return domain.ErrForbidden
 		}
+		comments, err := tx.Comments(id)
+		if err != nil {
+			return err
+		}
+		if len(comments) >= domain.MaxComments {
+			return domain.ErrTooManyComments
+		}
 		return tx.AddComment(id, c)
 	})
 }
@@ -155,8 +162,8 @@ func (a *App) DeleteComment(ctx context.Context, actor Actor, id domain.EntryID,
 	})
 }
 
-// SetPhoto adds or replaces the photo of one of the actor's entries.
-func (a *App) SetPhoto(ctx context.Context, actor Actor, id domain.EntryID, image []byte) error {
+// SetPhoto adds a photo to one of the actor's entries. An existing one is only lost with replace.
+func (a *App) SetPhoto(ctx context.Context, actor Actor, id domain.EntryID, image []byte, replace bool) error {
 	if err := domain.CheckPhoto(image); err != nil {
 		return err
 	}
@@ -168,6 +175,22 @@ func (a *App) SetPhoto(ctx context.Context, actor Actor, id domain.EntryID, imag
 		}
 		if h.Archived {
 			return domain.ErrForbidden
+		}
+		old, err := tx.Photo(id)
+		if err != nil {
+			return err
+		}
+		if old.Version != "" && !replace {
+			return domain.ErrEntryInUse
+		}
+		if old.Version == "" {
+			count, err := tx.CountPhotos(actor.UserID)
+			if err != nil {
+				return err
+			}
+			if count >= domain.MaxPhotos {
+				return domain.ErrTooManyPhotos
+			}
 		}
 		return tx.SavePhoto(photo, image, a.now())
 	})

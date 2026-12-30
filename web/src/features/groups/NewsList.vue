@@ -14,7 +14,10 @@ const all = ref(false)
 const shown = computed(() => (all.value ? news.value : news.value.filter((n, i) => n.unseen || i < 3)))
 
 async function load() {
-  news.value = await readNews()
+  // Reading marks everything as seen, but what was new stays marked while the page is open.
+  const marked = new Set(news.value.filter((n) => n.unseen).map((n) => JSON.stringify(n)))
+  const latest = await readNews()
+  news.value = latest.map((n) => ({ ...n, unseen: n.unseen || marked.has(JSON.stringify({ ...n, unseen: true })) }))
 }
 onMounted(load)
 useEventListener(document, 'visibilitychange', () => {

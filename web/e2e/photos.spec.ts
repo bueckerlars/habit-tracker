@@ -106,3 +106,66 @@ test('the feed loads older photos on request', async ({ page }) => {
   await expect(photos).toHaveCount(21)
   await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
 })
+
+test('a photo from another device is not replaced without asking', async ({ page }) => {
+  await register(page, 'lars')
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'PUT', `/habits/${id}/days/${day()}`, { count: 1 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Add photo' })).toBeVisible()
+  const buffer = await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 40, height: 40 } })
+  await api(page, 'PUT', `/habits/${id}/entries/1/${day()}/photo`, { image: buffer.toString('base64') })
+  const photo = async () => (await api(page, 'GET', `/habits/${id}/entries/1/${day()}`)).photo
+  const before = await photo()
+  await page.getByLabel('Photo', { exact: true }).setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer })
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  expect(await photo()).toBe(before)
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace photo' }).click()
+  await expect(page.getByRole('button', { name: 'Run: Photo' })).toBeVisible()
+  expect(await photo()).not.toBe(before)
+})
+
+test('closing the day during an upload still updates the card', async ({ page }) => {
+  await register(page, 'lars')
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'PUT', `/habits/${id}/days/${day()}`, { count: 1 })
+  await page.goto('/')
+  await page.locator(`[data-day="${day()}"]`).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Add photo' })).toBeVisible()
+  const buffer = await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 40, height: 40 } })
+  let finish = () => {}
+  const closed = new Promise<void>((resolve) => (finish = resolve))
+  await page.route('**/photo', async (route) => {
+    await closed
+    await route.continue()
+  })
+  const sent = page.waitForRequest('**/photo')
+  await dialog.getByLabel('Photo', { exact: true }).setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer })
+  await sent
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  finish()
+  await expect(page.getByRole('button', { name: 'Run: Photo' })).toBeVisible()
+})
+
+test('a habit that cannot be loaded says so', async ({ page }) => {
+  await register(page, 'lars')
+  await page.goto('/habits/99')
+  await expect(page.locator('[data-sonner-toast]')).toBeVisible()
+})
+
+test('the group page shows entries that are older than its year', async ({ page }) => {
+  await register(page, 'lars')
+  const group = await api(page, 'POST', '/groups', { name: 'Runners' })
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'PUT', `/habits/${id}/days/${day()}`, { count: 1 })
+  await api(page, 'PUT', `/habits/${id}/days/2024-02-29`, { count: 3 })
+  await api(page, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+  await page.goto(`/groups/${group.id}`)
+  await page.getByRole('button', { name: 'lars: Comments (0)' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Date').fill('2024-02-29')
+  await dialog.getByLabel('Date').blur()
+  await expect(dialog.getByText('Count: 3')).toBeVisible()
+})

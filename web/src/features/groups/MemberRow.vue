@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Flame, MessageCircle } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
@@ -10,14 +10,21 @@ import EntryDialog from '@/features/habits/EntryDialog.vue'
 import ReactionBar from '@/features/habits/ReactionBar.vue'
 import YearGrid from '@/features/habits/YearGrid.vue'
 import { streakText } from '@/features/habits/format'
+import { api } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
-import type { MemberProgress } from '@/lib/types'
+import type { MemberProgress, Progress } from '@/lib/types'
 
-defineProps<{ entry: MemberProgress; groupId: number }>()
+const props = defineProps<{ entry: MemberProgress; groupId: number }>()
 defineEmits<{ changed: [] }>()
 const day = ref<string>()
+const full = ref<Progress>() // the group only knows the last year, but any day can be picked in the dialog
+watch(day, async (value, old) => {
+  if (!value || old) return
+  const { habit, user } = props.entry
+  full.value = (await api<MemberProgress>('GET', `/groups/${props.groupId}/habits/${habit.id}/${user.id}`)).habit
+})
 const desktop = useMediaQuery('(min-width: 768px)')
 </script>
 
@@ -75,7 +82,7 @@ const desktop = useMediaQuery('(min-width: 768px)')
     </div>
     <EntryDialog
       v-model:day="day"
-      :habit="entry.habit"
+      :habit="full ?? entry.habit"
       :user-id="entry.user.id"
       :username="entry.user.username"
       @changed="$emit('changed')"

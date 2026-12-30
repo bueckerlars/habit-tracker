@@ -27,7 +27,9 @@ onMounted(load)
   <div class="grid max-w-xl grid-cols-[minmax(0,1fr)] gap-6">
     <NewsList />
     <EmptyState v-if="items && !items.length" :title="t('noFeed')" :text="t('noFeedText')" />
-    <FeedCard v-for="(item, i) in items" :key="item.photo_id" v-model:item="items![i]!" />
+    <template v-for="(item, i) in items" :key="item.photo_id">
+      <FeedCard v-if="item.photo" v-model:item="items![i]!" />
+    </template>
     <Button v-if="more" variant="outline" class="justify-self-center" :disabled="loading" @click="load">{{
       t('loadMore')
     }}</Button>

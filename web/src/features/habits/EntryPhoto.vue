@@ -14,13 +14,14 @@ const props = defineProps<{
   photo: string
   mine: boolean
   archived: boolean
+  /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
+  onChanged: () => unknown
 }>()
-const emit = defineEmits<{ changed: [] }>()
 
 const removing = ref(false)
 async function remove() {
   await api('DELETE', `${props.path}/photo`)
-  emit('changed')
+  props.onChanged()
 }
 </script>
 
@@ -35,7 +36,7 @@ async function remove() {
       <img :src="photo" :alt="t('photo')" class="max-h-80 w-full rounded-lg bg-muted object-contain" />
     </a>
     <div v-if="mine" class="flex flex-wrap gap-2">
-      <PhotoButton v-if="!archived" :path="path" :replaces="!!photo" @changed="$emit('changed')"
+      <PhotoButton v-if="!archived" :path="path" :replaces="!!photo" @changed="onChanged"
         ><Camera /> {{ t(photo ? 'replacePhoto' : 'addPhoto') }}</PhotoButton
       >
       <Button v-if="photo" type="button" variant="ghost" @click="removing = true">{{ t('removePhoto') }}</Button>
