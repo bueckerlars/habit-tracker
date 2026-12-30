@@ -96,6 +96,12 @@ func (t tx) DeletePhoto(e domain.EntryID) error {
 	return t.exec(`DELETE FROM photos WHERE habit_id = ? AND user_id = ? AND day = ?`, e.HabitID, e.UserID, e.Day)
 }
 
+func (t tx) PhotosOf(userID int64) ([]domain.Photo, error) {
+	return list(t, func(p *domain.Photo) []any {
+		return []any{&p.ID, &p.Entry.HabitID, &p.Entry.UserID, &p.Entry.Day, &p.Version}
+	}, `SELECT id, habit_id, user_id, day, version FROM photos WHERE user_id = ? ORDER BY day, id`, userID)
+}
+
 func (t tx) CountPhotos(userID int64) (int, error) {
 	return get(t, column[int], `SELECT count(*) FROM photos WHERE user_id = ?`, userID)
 }

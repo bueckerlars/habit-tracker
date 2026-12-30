@@ -2,9 +2,7 @@ package httpapi
 
 import (
 	"fmt"
-	"net/http"
 	"strconv"
-	"time"
 
 	"habit-tracker/internal/domain"
 )
@@ -69,10 +67,7 @@ func getPhoto(c *request) (any, error) {
 }
 
 func setPhoto(c *request) (any, error) {
-	// Slow phones need longer than the server allows for other requests. Not every writer supports this.
-	control, deadline := http.NewResponseController(c.w), time.Now().Add(5*time.Minute)
-	_ = control.SetReadDeadline(deadline)
-	_ = control.SetWriteDeadline(deadline)
+	c.extendDeadline()
 	in, err := decode[struct {
 		Image   []byte // base64 in JSON
 		Replace bool

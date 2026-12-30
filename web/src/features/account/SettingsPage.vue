@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, Info, KeyRound, LogOut, Palette, Trash2, UserPlus, Users } from '@lucide/vue'
+import { ChevronRight, Database, Info, KeyRound, LogOut, Palette, Trash2, UserPlus, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -25,13 +25,14 @@ import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 import AdminSettings from './AdminSettings.vue'
 import DevicesCard from './DevicesCard.vue'
+import DataSettings from './DataSettings.vue'
 import PasskeysCard from './PasskeysCard.vue'
 import PasswordCard from './PasswordCard.vue'
 import ProfileCard from './ProfileCard.vue'
 import VersionInfo from './VersionInfo.vue'
 
 // A list of sections with the open one next to it. Without the space for both, the list comes first.
-type Section = 'profile' | 'appearance' | 'security' | 'registration' | 'users' | 'about'
+type Section = 'profile' | 'appearance' | 'security' | 'data' | 'registration' | 'users' | 'about'
 interface Item {
   id: Section
   icon: Component
@@ -43,6 +44,7 @@ const groups = computed<{ title?: string; items: Item[] }[]>(() => [
     items: [
       { id: 'appearance', icon: Palette, color: 'bg-blue-600' },
       { id: 'security', icon: KeyRound, color: 'bg-zinc-500' },
+      { id: 'data', icon: Database, color: 'bg-purple-600' },
     ],
   },
   ...(session.user?.is_admin
@@ -173,6 +175,7 @@ const [busy, deleteAccount] = useBusy(async () => {
           <PasskeysCard />
           <DevicesCard />
         </template>
+        <DataSettings v-else-if="section === 'data'" />
         <AdminSettings
           v-else-if="session.user.is_admin && (section === 'registration' || section === 'users')"
           :section="section"

@@ -30,6 +30,17 @@ type Rule struct {
 	Target   int
 }
 
+// RuleOn returns the rule in force on a day. The first one also applies to all days before it.
+func RuleOn(rules []Rule, day string) Rule {
+	current := rules[0]
+	for _, r := range rules[1:] {
+		if r.From <= day {
+			current = r
+		}
+	}
+	return current
+}
+
 // Change returns the rules after switching to next on a given day. It replaces
 // changes from the same day or later (today can go back when travelling west)
 // and leaves no trace if next is what applied before.

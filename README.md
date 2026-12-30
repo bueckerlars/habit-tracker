@@ -39,6 +39,9 @@ Self-hosted, for you and the people who keep you going.
 - 🌍 **English and German**, light and dark
 - 🔑 **Registration under your control**: closed, open, or by one-time invite link
 - 🗝️ **Passkeys**: log in with fingerprint, face or device PIN, next to the password
+- 📤 **Your data is yours**: export everything as JSON, CSV and photos, and import it on another server
+- 🖥️ **List of your devices**, each of which you can log out from afar
+- 💾 **Daily backups** of the database, if you name a folder
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
 
 <div align="center">
@@ -86,7 +89,7 @@ Everything works without configuration. To change something, set environment var
 
 The app refuses to start with an invalid value and names each one. Registration is not configured here but in the settings of the app.
 
-**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. nginx only allows 1 MB unless you set `client_max_body_size 2m`.
+**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. Imports of large histories can reach 32 MB. nginx only allows 1 MB unless you set `client_max_body_size 32m`.
 
 **Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
 
@@ -125,7 +128,7 @@ flowchart LR
     app[internal/app<br/>use cases and ports] --> domain[internal/domain<br/>entities and rules]
   end
   httpapi --> app
-  sqlite -. implements Store .-> app
+  sqlite -. implements Store and Backups .-> app
   bcrypt -. implements Hasher .-> app
   webauthn -. implements PasskeyVerifier .-> app
   github -. implements Releases .-> app
@@ -178,7 +181,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 - [x] Notifications about new reactions and comments
 - [x] Replies to comments and likes
 - [x] A guided start, templates, breaks for holidays and sick days, private notes
-- [ ] 0.5: export and import, automatic backups, a list of your devices
+- [x] Export and import, automatic backups, a list of your devices
 - [ ] 0.6: reminders by push notification, checking off while offline, nudges in groups
 - [ ] 0.7: habits to quit, units and steps, times of day and categories
 - [ ] 0.8: a grid over all habits, weekday patterns, milestones, a year in review

@@ -1,0 +1,257 @@
+package app
+
+import (
+	"cmp"
+	"context"
+	"slices"
+
+	"habit-tracker/internal/domain"
+	"habit-tracker/internal/domain/streak"
+)
+
+// Data is what one person can take along: everything of their own except photos.
+type Data struct {
+	Breaks []streak.Pause // for all habits
+	Habits []HabitData
+}
+
+// HabitData is a habit with everything its participant stored.
+type HabitData struct {
+	domain.Habit
+	JoinedOn string
+	Rules    []streak.Rule  // oldest first
+	Pauses   []streak.Pause // while it was archived, oldest first
+	Breaks   []streak.Pause // only those for this one habit
+	Entries  map[string]int
+	Notes    map[string]string
+}
+
+// OwnPhoto is a photo of the actor with the name of its habit.
+type OwnPhoto struct {
+	domain.Photo
+	HabitName string
+}
+
+func habitsWithArchive(tx Tx, userID int64) ([]domain.Habit, error) {
+	active, err := tx.HabitsOf(userID, false)
+	if err != nil {
+		return nil, err
+	}
+	archived, err := tx.HabitsOf(userID, true)
+	return append(active, archived...), err
+}
+
+// Export returns the actor's own data, without anything that others wrote.
+func (a *App) Export(ctx context.Context, actor Actor) (Data, error) {
+	return view(ctx, a, func(tx Tx) (data Data, err error) {
+		breaks, err := tx.Breaks(actor.UserID)
+		if err != nil {
+			return
+		}
+		breaksOf := func(habitID int64) (out []streak.Pause) {
+			for _, b := range breaks {
+				if b.HabitID == habitID {
+					out = append(out, b.Pause)
+				}
+			}
+			return
+		}
+		data.Breaks = breaksOf(0)
+		habits, err := habitsWithArchive(tx, actor.UserID)
+		if err != nil {
+			return
+		}
+		for _, h := range habits {
+			d := HabitData{Habit: h, Breaks: breaksOf(h.ID)}
+			p, err := tx.Participant(h.ID, actor.UserID)
+			if err != nil {
+				return data, err
+			}
+			d.JoinedOn = p.JoinedOn
+			if d.Rules, err = tx.Rules(h.ID); err != nil {
+				return data, err
+			}
+			if d.Pauses, err = tx.Pauses(h.ID); err != nil {
+				return data, err
+			}
+			if d.Entries, err = tx.Entries(h.ID, actor.UserID); err != nil {
+				return data, err
+			}
+			if d.Notes, err = tx.Notes(h.ID, actor.UserID); err != nil {
+				return data, err
+			}
+			data.Habits = append(data.Habits, d)
+		}
+		return
+	})
+}
+
+// OwnPhotos lists the actor's photos by day. Photo loads each image, so that no
+// transaction stays open during a long download.
+func (a *App) OwnPhotos(ctx context.Context, actor Actor) ([]OwnPhoto, error) {
+	return view(ctx, a, func(tx Tx) ([]OwnPhoto, error) {
+		habits, err := habitsWithArchive(tx, actor.UserID)
+		if err != nil {
+			return nil, err
+		}
+		names := make(map[int64]string, len(habits))
+		for _, h := range habits {
+			names[h.ID] = h.Name
+		}
+		photos, err := tx.PhotosOf(actor.UserID)
+		out := make([]OwnPhoto, len(photos))
+		for i, p := range photos {
+			out[i] = OwnPhoto{p, names[p.Entry.HabitID]}
+		}
+		return out, err
+	})
+}
+
+// Import adds habits as new personal ones after the existing ones: all of them or
+// none. Breaks for all habits are added unless the same one exists.
+func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
+	// Checked before the transaction, which keeps others from writing.
+	if len(data.Habits) == 0 {
+		return domain.ErrInvalidFile
+	}
+	for i := range data.Habits {
+		if data.Habits[i].normalize(actor.Today) != nil {
+			return domain.ErrInvalidFile
+		}
+	}
+	return a.run(ctx, func(tx Tx) error {
+		count, err := tx.CountHabits(actor.UserID)
+		if err != nil {
+			return err
+		}
+		if count+len(data.Habits) > domain.MaxHabits {
+			return domain.ErrTooManyHabits
+		}
+		breaks, err := tx.Breaks(actor.UserID)
+		if err != nil {
+			return err
+		}
+		addBreak := func(habitID int64, p streak.Pause) error {
+			if habitID == 0 && slices.ContainsFunc(breaks, func(b domain.Break) bool { return b.HabitID == 0 && b.Pause == p }) {
+				return nil
+			}
+			until := ""
+			if p.End != "" {
+				until = streak.AddDays(p.End, -1)
+			}
+			b, err := domain.NewBreak(habitID, p.Start, until, actor.Today)
+			if err != nil {
+				return domain.ErrInvalidFile
+			}
+			if len(breaks) >= domain.MaxBreaks {
+				return domain.ErrTooManyBreaks
+			}
+			breaks = append(breaks, b)
+			return tx.AddBreak(actor.UserID, b)
+		}
+		for _, p := range data.Breaks {
+			if err := addBreak(0, p); err != nil {
+				return err
+			}
+		}
+		position, err := tx.LastPosition(actor.UserID)
+		if err != nil {
+			return err
+		}
+		for _, d := range data.Habits {
+			position++
+			id, err := importHabit(tx, domain.Participant{UserID: actor.UserID, JoinedOn: d.JoinedOn, Position: position}, d)
+			if err != nil {
+				return err
+			}
+			for _, p := range d.Breaks {
+				if err := addBreak(id, p); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+func importHabit(tx Tx, p domain.Participant, d HabitData) (id int64, err error) {
+	if id, err = tx.AddHabit(d.Habit); err != nil {
+		return
+	}
+	if err = tx.SetRules(id, d.Rules); err != nil {
+		return
+	}
+	for _, pause := range d.Pauses {
+		if err = tx.SavePause(id, pause); err != nil {
+			return
+		}
+	}
+	if err = tx.SaveParticipant(id, p); err != nil {
+		return
+	}
+	if err = tx.AddEntries(id, p.UserID, d.Entries); err != nil {
+		return
+	}
+	return id, tx.AddNotes(id, p.UserID, d.Notes)
+}
+
+// normalize validates a habit from outside and turns it into a personal one.
+// Breaks are checked when they are added.
+func (d *HabitData) normalize(today string) error {
+	d.Group = nil
+	logged := func(day string) bool { return streak.ValidDay(day) && day >= domain.FirstDay && day <= today }
+
+	if len(d.Rules) == 0 || len(d.Rules) > domain.MaxRules || len(d.Pauses) > domain.MaxPauses {
+		return domain.ErrInvalid
+	}
+	d.Rules[0].From = domain.FirstDay // the first schedule covers all days before the next one
+	for i, r := range d.Rules {
+		if !logged(r.From) || i > 0 && r.From <= d.Rules[i-1].From {
+			return domain.ErrInvalid
+		}
+		d.Rule = r // the last one stays, it is the current one
+		if err := d.Normalize(); err != nil {
+			return err
+		}
+		d.Rules[i] = d.Rule
+	}
+
+	d.JoinedOn = cmp.Or(d.JoinedOn, today)
+	if !logged(d.JoinedOn) {
+		return domain.ErrInvalid
+	}
+
+	// As after archiving or restoring: exactly the archived habits have a running pause.
+	var pauses []streak.Pause
+	running := false
+	for i, p := range d.Pauses {
+		if p.End == "" && !d.Archived {
+			p.End = today
+		}
+		if !logged(p.Start) || p.End != "" && !logged(p.End) || i > 0 && p.Start <= d.Pauses[i-1].Start {
+			return domain.ErrInvalid
+		}
+		running = running || p.End == ""
+		if p.End == "" || p.Start < p.End { // restoring on the same day leaves one without any day
+			pauses = append(pauses, p)
+		}
+	}
+	if d.Archived && !running {
+		pauses = append(pauses, streak.Pause{Start: today})
+	}
+	d.Pauses = pauses
+
+	for day, count := range d.Entries {
+		if !logged(day) || count < 1 || count > domain.MaxCount {
+			return domain.ErrInvalid
+		}
+	}
+	for day, text := range d.Notes {
+		text, err := domain.NormalizeNote(text)
+		if err != nil || text == "" || !logged(day) {
+			return domain.ErrInvalid
+		}
+		d.Notes[day] = text
+	}
+	return nil
+}

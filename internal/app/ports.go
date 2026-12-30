@@ -108,6 +108,9 @@ type Habits interface {
 	// Notes returns private texts per day. Only their author may get them.
 	Notes(habitID, userID int64) (map[string]string, error)
 	SetNote(habitID, userID int64, day, text string) error // an empty text removes it
+	// AddEntries and AddNotes fill a new habit. They are much faster than adding single days.
+	AddEntries(habitID, userID int64, entries map[string]int) error
+	AddNotes(habitID, userID int64, notes map[string]string) error
 	// MoveEntries keeps everything attached to the entries and takes the notes along.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
@@ -136,6 +139,7 @@ type Entries interface {
 	PhotoImage(e domain.EntryID) ([]byte, error)
 	SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error // replaces an earlier one
 	DeletePhoto(e domain.EntryID) error
+	PhotosOf(userID int64) ([]domain.Photo, error) // by day
 	CountPhotos(userID int64) (int, error)
 	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
 	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)

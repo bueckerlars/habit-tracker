@@ -45,6 +45,11 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("DELETE /api/me/sessions", logoutOthers)
 	authed("DELETE /api/me/sessions/{id}", logoutDevice)
 
+	authed("GET /api/me/export/json", exportJSON)
+	authed("GET /api/me/export/csv", exportCSV)
+	authed("GET /api/me/export/photos", exportPhotos)
+	mux.HandleFunc("POST /api/me/import", s.serve(requireUser(importFile), maxImportBody))
+
 	// The core checks that the user is an admin.
 	authed("GET /api/admin", getAdmin)
 	authed("PUT /api/admin/mode", setMode)

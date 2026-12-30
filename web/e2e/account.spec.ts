@@ -227,6 +227,7 @@ test('no page is wider than the screen', async ({ page }) => {
     '/settings',
     '/settings/profile',
     '/settings/security',
+    '/settings/data',
     '/settings/registration',
     '/settings/users',
   ]) {

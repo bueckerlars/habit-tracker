@@ -1,0 +1,116 @@
+<script setup lang="ts">
+import { Download } from '@lucide/vue'
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { api, ApiError } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
+import { t } from '@/lib/i18n'
+import type { Progress } from '@/lib/types'
+
+/** The part of an exported file that the preview needs. The server checks everything. */
+interface DataFile {
+  habits: { name: string; emoji: string; archived?: boolean; entries?: Record<string, number> }[]
+}
+
+const picker = useTemplateRef('picker')
+const file = shallowRef<DataFile>()
+const rows = ref<{ days: number; exists: boolean; chosen: boolean }[]>([])
+const chosen = computed(() => rows.value.filter((r) => r.chosen).length)
+
+async function parse(blob: File): Promise<DataFile> {
+  if (blob.size > 100_000_000) throw new ApiError('file_too_large')
+  const data = await blob.text().then(JSON.parse).catch(() => null) // prettier-ignore
+  if (data?.format !== 'habit-tracker') throw new ApiError('invalid_file')
+  if (data.version > 1) throw new ApiError('newer_file')
+  const valid = (h: DataFile['habits'][number] | null) => typeof h?.name === 'string' && typeof h.emoji === 'string'
+  if (!Array.isArray(data.habits) || !data.habits.every(valid)) throw new ApiError('invalid_file')
+  return data
+}
+
+const [reading, read] = useBusy(async () => {
+  const blob = picker.value?.files?.[0]
+  if (!blob) return
+  file.value = undefined
+  try {
+    const data = await parse(blob)
+    const lists = await Promise.all([api<Progress[]>('GET', '/habits'), api<Progress[]>('GET', '/habits?archived=1')])
+    const names = new Set(lists.flat().map((h) => h.name))
+    rows.value = data.habits.map((h) => {
+      const exists = names.has(h.name.trim())
+      return { days: Object.keys(h.entries ?? {}).length, exists, chosen: !exists }
+    })
+    file.value = data
+  } finally {
+    if (picker.value) picker.value.value = '' // so that the same file can be chosen again
+  }
+})
+
+const [importing, importChosen] = useBusy(async () => {
+  const count = chosen.value
+  await api('POST', '/me/import', { ...file.value, habits: file.value!.habits.filter((_, i) => rows.value[i]!.chosen) })
+  file.value = undefined
+  toast.success(t('imported', count))
+})
+</script>
+
+<template>
+  <Card>
+    <CardHeader>
+      <CardTitle>{{ t('export') }}</CardTitle>
+      <CardDescription>{{ t('exportText') }}</CardDescription>
+    </CardHeader>
+    <CardContent class="grid gap-4">
+      <div
+        v-for="[kind, title, text] in [
+          ['json', t('exportJson'), t('exportJsonText')],
+          ['csv', t('exportCsv'), t('exportCsvText')],
+          ['photos', t('exportPhotos'), t('exportPhotosText')],
+        ]"
+        :key="kind"
+        class="flex items-center gap-4"
+      >
+        <div class="min-w-0 flex-1">
+          <p class="font-medium">{{ title }}</p>
+          <p class="text-muted-foreground">{{ text }}</p>
+        </div>
+        <Button variant="outline" size="icon" as-child
+          ><a :href="`/api/me/export/${kind}`" download :aria-label="`${t('download')}: ${title}`"><Download /></a
+        ></Button>
+      </div>
+    </CardContent>
+  </Card>
+  <Card>
+    <CardHeader>
+      <CardTitle>{{ t('import') }}</CardTitle>
+      <CardDescription>{{ t('importText') }}</CardDescription>
+    </CardHeader>
+    <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <input ref="picker" type="file" accept=".json,application/json" hidden :aria-label="t('import')" @change="read" />
+      <Button variant="outline" class="justify-self-start" :disabled="reading || importing" @click="picker?.click()">{{
+        t('chooseFile')
+      }}</Button>
+      <template v-if="file">
+        <p v-if="!rows.length">{{ t('noHabitsInFile') }}</p>
+        <div v-for="(h, i) in file.habits" :key="i" class="flex items-center gap-3">
+          <span class="w-6 shrink-0 overflow-hidden text-center text-lg" aria-hidden="true">{{ h.emoji }}</span>
+          <Label :for="`import-${i}`" class="grid min-w-0 flex-1 gap-0.5 py-1">
+            <span class="truncate">{{ h.name }}</span>
+            <span class="font-normal text-muted-foreground">
+              {{ t('loggedDays', rows[i]!.days) }}
+              <template v-if="h.archived"> · {{ t('inArchive') }}</template>
+              <template v-if="rows[i]!.exists"> · {{ t('alreadyExists') }}</template>
+            </span>
+          </Label>
+          <Switch :id="`import-${i}`" v-model="rows[i]!.chosen" :disabled="importing" />
+        </div>
+        <Button v-if="rows.length" class="justify-self-start" :disabled="!chosen || importing" @click="importChosen">{{
+          t('importHabits', chosen)
+        }}</Button>
+      </template>
+    </CardContent>
+  </Card>
+</template>
