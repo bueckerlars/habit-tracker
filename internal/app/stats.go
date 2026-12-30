@@ -13,6 +13,7 @@ type Statistics struct {
 	Days     map[string]streak.Share // only days on which something counted
 	Weekdays []streak.Share          // Monday first; only for the rolling year, nil with less than 4 weeks
 	FirstDay string                  // of all habits, empty without any
+	open     int                     // due today and not done yet
 }
 
 // Statistics covers a calendar year, or the rolling one if year is 0.
@@ -39,7 +40,12 @@ func (a *App) Statistics(ctx context.Context, actor Actor, year int) (Statistics
 			}
 		}
 		if year == 0 {
-			s.Weekdays = streak.ByWeekday(s.Days)
+			s.Weekdays = streak.ByWeekday(s.Days) // what is still open is not a miss
+		}
+		if s.open > 0 {
+			today := s.Days[actor.Today]
+			today.Of += s.open
+			s.Days[actor.Today] = today
 		}
 		return s, nil
 	})
@@ -80,6 +86,9 @@ func (s *Statistics) add(tx Tx, actor Actor, h domain.Habit, from, until string)
 	for o := range streak.Outcomes(rules, append(pauses, breaks...), entries, start, from, until, actor.Today) {
 		if o.Counts {
 			s.Days[o.Day] = s.Days[o.Day].Add(o.Done)
+		}
+		if o.Open {
+			s.open++
 		}
 	}
 	return nil

@@ -2,7 +2,7 @@ package streak
 
 import "testing"
 
-// Letters per day: x = done, - = missed, . = does not count.
+// Letters per day: x = done, - = missed, o = still open, . = does not count.
 func TestOutcomes(t *testing.T) {
 	daily := []Rule{{From: "2000-01-01", Kind: "daily", Target: 2}}
 	weekend := Rule{From: "2026-12-26", Kind: "weekdays", Weekdays: 0b1100000, Target: 1}
@@ -15,11 +15,11 @@ func TestOutcomes(t *testing.T) {
 		entries           map[string]int
 		start, from, want string
 	}{ // today is Wednesday, 2026-12-30
-		"daily":                {daily, nil, map[string]int{"2026-12-27": 2, "2026-12-28": 1}, "2026-12-26", "2026-01-01", "-x--."},
+		"daily":                {daily, nil, map[string]int{"2026-12-27": 2, "2026-12-28": 1}, "2026-12-26", "2026-01-01", "-x--o"},
 		"done today":           {daily, nil, map[string]int{"2026-12-30": 2}, "2026-12-29", "2026-01-01", "-x"},
-		"entry before start":   {daily, nil, map[string]int{"2026-12-28": 2}, "2026-12-30", "2026-01-01", "x-."},
-		"only a part":          {daily, nil, nil, "2026-01-01", "2026-12-28", "--."},
-		"break":                {daily, break24, map[string]int{"2026-12-25": 2}, "2026-12-23", "2026-01-01", "-.x----."},
+		"entry before start":   {daily, nil, map[string]int{"2026-12-28": 2}, "2026-12-30", "2026-01-01", "x-o"},
+		"only a part":          {daily, nil, nil, "2026-01-01", "2026-12-28", "--o"},
+		"break":                {daily, break24, map[string]int{"2026-12-25": 2}, "2026-12-23", "2026-01-01", "-.x----o"},
 		"daily, then weekend":  {append(daily[:1:1], weekend), nil, nil, "2026-12-24", "2026-01-01", "----..."},
 		"weekly":               {weekly, nil, map[string]int{"2026-12-28": 1}, "2026-12-27", "2026-01-01", ".x.."},
 		"quit":                 {quit, break24, map[string]int{"2026-12-25": 1, "2026-12-28": 1}, "2026-12-23", "2026-01-01", "x.-xx-x."},
@@ -34,6 +34,8 @@ func TestOutcomes(t *testing.T) {
 					got += "x"
 				case o.Counts:
 					got += "-"
+				case o.Open:
+					got += "o"
 				default:
 					got += "."
 				}
