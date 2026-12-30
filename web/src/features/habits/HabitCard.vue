@@ -20,8 +20,10 @@ defineProps<{
   canMoveDown?: boolean
   /** A prop, because an emit is lost once the card is gone, for example when archiving is undone. Works with @reload. */
   onReload: () => unknown
+  /** See CheckControl.vue. Works with @updated. */
+  onUpdated?: (habit: Progress) => unknown
 }>()
-defineEmits<{ updated: [habit: Progress]; move: [offset: number] }>()
+defineEmits<{ move: [offset: number] }>()
 const day = ref<string>()
 </script>
 
@@ -60,7 +62,7 @@ const day = ref<string>()
             </span>
           </span>
         </RouterLink>
-        <CheckControl v-if="!habit.archived" :habit="habit" @updated="$emit('updated', $event)" />
+        <CheckControl v-if="!habit.archived" :habit="habit" @updated="onUpdated?.($event)" />
         <HabitMenu
           :habit="habit"
           :can-move-up="canMoveUp"
@@ -96,7 +98,7 @@ const day = ref<string>()
           ><Camera /> {{ t('addPhoto') }}</PhotoButton
         >
       </template>
-      <DayDialog v-model:day="day" :habit="habit" @updated="$emit('updated', $event)" />
+      <DayDialog v-model:day="day" :habit="habit" @updated="onUpdated?.($event)" />
     </CardContent>
   </Card>
 </template>

@@ -99,6 +99,11 @@ export interface Progress extends Habit {
   notes?: Record<string, string>
   /** Last 12 months, Monday first. Only like the notes, and with at least 4 weeks. */
   weekdays?: Share[]
+  /** Those the longest streak covers, in its unit, and the day each was first reached. */
+  milestones: { count: number; day: string }[]
+  next_milestone: number
+  /** Reached by the current streak today, or 0. */
+  milestone_today: number
 }
 
 /** How much of what counted was done. Of a habit to quit: relapses on this weekday and in total. */

@@ -19,6 +19,7 @@ import DayDialog from './DayDialog.vue'
 import EntryDialog from './EntryDialog.vue'
 import GridScale from './GridScale.vue'
 import HabitMenu from './HabitMenu.vue'
+import MilestoneList from './MilestoneList.vue'
 import NoteList from './NoteList.vue'
 import WeekdayChart from './WeekdayChart.vue'
 import YearGrid from './YearGrid.vue'
@@ -161,6 +162,7 @@ const backButton = useTemplateRef('backButton')
         </div>
       </CardContent>
     </Card>
+    <MilestoneList :habit="habit" />
     <WeekdayChart v-if="habit.weekdays" :weekdays="habit.weekdays" :color="habit.color" :kind="habit.rule.kind" />
     <NoteList v-if="habit.notes" :notes="habit.notes" @select="day = $event" />
     <EntryDialog

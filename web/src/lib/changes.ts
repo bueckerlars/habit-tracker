@@ -5,6 +5,7 @@ import { api, ApiError, loadSession, offline } from './api'
 import { localDay } from './clock'
 import { removeCopies, updateCopy } from './copies'
 import { errorText, formatDay, t } from './i18n'
+import { celebrate } from './milestones'
 import { session } from './session'
 import type { Habit, Progress } from './types'
 
@@ -108,6 +109,7 @@ async function run() {
       sent.value = await api<Progress>('PUT', path, { count, discard, ago }, 10_000)
       drop(change)
       void updateCopy(sent.value)
+      void celebrate(sent.value, change.day)
     } catch (error) {
       const code = error instanceof ApiError ? error.message : 'server_error'
       if (['offline', 'login_required', 'wrong_clock'].includes(code)) break

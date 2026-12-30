@@ -7,10 +7,11 @@ import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
 import { api, loadOrCopy, offline } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
-import { outdated, sent, waiting } from '@/lib/changes'
+import { changeOf, outdated, sent, waiting } from '@/lib/changes'
 import { localDay, today } from '@/lib/clock'
 import { chosenCategory, updateCopy } from '@/lib/copies'
 import { formatDay, locale, t } from '@/lib/i18n'
+import { celebrate } from '@/lib/milestones'
 import type { Break, Progress } from '@/lib/types'
 import BreakDialog from './BreakDialog.vue'
 import HabitCard from './HabitCard.vue'
@@ -33,6 +34,9 @@ async function load(): Promise<void> {
   // A copy from before 0.7 lacks these.
   habits.value = data.map((h) => Object.assign({ time_of_day: '', category: '', unit: '', step: 1 }, h))
   loadedAt.value = new Date(at)
+  // Habits to quit reach milestones without a tap, unless a relapse is still waiting to be sent.
+  for (const h of habits.value)
+    if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, localDay(loadedAt.value))
 }
 watch([today, outdated], load, { immediate: true })
 const loadedText = computed(() => {
@@ -65,6 +69,9 @@ function created() {
 }
 
 function update(habit: Progress) {
+  const before = habits.value?.find((h) => h.id === habit.id)?.days[today.value]
+  // Only the tap that completes the day, not a change of another day.
+  if (!isQuit(habit) && before?.level !== 4) void celebrate(habit, today.value)
   habits.value = habits.value?.map((h) => (h.id === habit.id ? habit : h))
   void updateCopy(habit)
 }
