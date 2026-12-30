@@ -175,6 +175,12 @@ func (a *App) RemoveMember(ctx context.Context, actor Actor, groupID, userID int
 		if err := tx.RemoveShares(g.ID, userID); err != nil {
 			return err
 		}
+		if userID != actor.UserID {
+			g.JoinToken = rand.Text() // whoever was removed still knows the old link
+			if err := tx.UpdateGroup(g); err != nil {
+				return err
+			}
+		}
 		return tx.RemoveMember(g.ID, userID)
 	})
 }

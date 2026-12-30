@@ -78,7 +78,7 @@ func TestSessionCookie(t *testing.T) {
 		{SecureAlways, "http", true},
 		{SecureNever, "https", false},
 	} {
-		s := newServerWith(t, SessionConfig{Lifetime: 2 * time.Hour, SecureCookie: tt.mode})
+		s := newServerWith(t, Config{SessionLifetime: 2 * time.Hour, SecureCookie: tt.mode})
 		w := s.raw("POST", "/api/register", `{"username": "admin", "password": "password1"}`, "X-Forwarded-Proto", tt.proto)
 		if c := w.Result().Cookies(); len(c) != 1 || c[0].Secure != tt.want || c[0].MaxAge != 7200 || !c[0].HttpOnly {
 			t.Errorf("%s over %s: cookies %v", tt.mode, tt.proto, c)
@@ -88,8 +88,14 @@ func TestSessionCookie(t *testing.T) {
 
 func TestSessionTokens(t *testing.T) {
 	u, userID := newServer(t).signup("admin")
+	withoutID, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{1, jwt.RegisteredClaims{
+		Subject: fmt.Sprint(userID), ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+	}}).SignedString([]byte("test secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	sign := func(secret string, method jwt.SigningMethod, expires *jwt.NumericDate) string {
-		token, err := jwt.NewWithClaims(method, claims{1, jwt.RegisteredClaims{Subject: fmt.Sprint(userID), ExpiresAt: expires}}).SignedString([]byte(secret))
+		token, err := jwt.NewWithClaims(method, claims{1, jwt.RegisteredClaims{ID: "test", Subject: fmt.Sprint(userID), ExpiresAt: expires}}).SignedString([]byte(secret))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -106,6 +112,7 @@ func TestSessionTokens(t *testing.T) {
 		"wrong secret":    {sign("guess", jwt.SigningMethodHS256, future), 401},
 		"other algorithm": {sign("test secret", jwt.SigningMethodHS512, future), 401},
 		"garbage":         {"x.y.z", 401},
+		"cannot log out":  {withoutID, 401},
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := &client{t: t, h: u.h, cookie: &http.Cookie{Name: cookieName, Value: tt.token}}
@@ -155,4 +162,15 @@ func TestOneInviteForManyVisitors(t *testing.T) {
 	if n := length(admin.call(200, "GET", "/admin", nil)["users"]); n != 2 {
 		t.Errorf("%d users, want 2", n)
 	}
+}
+
+func TestLogoutEndsOnlyThisSession(t *testing.T) {
+	phone, _ := newServer(t).signup("admin")
+	laptop := &client{t: t, h: phone.h}
+	laptop.call(200, "POST", "/login", obj{"username": "admin", "password": "password1"})
+	copied := &client{t: t, h: phone.h, cookie: phone.cookie}
+	phone.call(200, "POST", "/logout", nil)
+	copied.call(401, "GET", "/habits", nil)
+	laptop.call(200, "GET", "/habits", nil)
+	(&client{t: t, h: phone.h}).call(200, "POST", "/logout", nil) // not signed in
 }

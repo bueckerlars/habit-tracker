@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"habit-tracker/internal/domain"
@@ -21,42 +23,41 @@ func (a *App) RegistrationMode(ctx context.Context) (domain.RegistrationMode, er
 // transactions, which run one at a time.
 
 // Register creates a user as far as the registration mode allows it. The first one becomes admin.
-func (a *App) Register(ctx context.Context, username, password, invite string) (u domain.User, err error) {
-	mode, err := a.RegistrationMode(ctx)
+func (a *App) Register(ctx context.Context, client, username, password, invite string) (u domain.User, err error) {
+	// Check everything once before the slow hashing, so that strangers cannot keep the server busy.
+	mode, err := query(ctx, a, func(tx Tx) (domain.RegistrationMode, error) { return a.admit(tx, invite) })
 	if err != nil {
 		return
-	}
-	if mode == domain.RegistrationClosed {
-		return u, domain.ErrRegistrationClosed
 	}
 	if err = domain.CheckUsername(username); err != nil {
 		return
 	}
-	hash, err := a.hashPassword(password)
+	if err = domain.CheckPassword(password); err != nil {
+		return
+	}
+	if mode == domain.RegistrationOpen {
+		if err = a.limiter.attempt("register "+client, a.now()); err != nil {
+			return
+		}
+	}
+	hash, err := a.hash(ctx, password)
 	if err != nil {
 		return
 	}
 	return query(ctx, a, func(tx Tx) (u domain.User, err error) {
-		mode, err := tx.RegistrationMode() // may have changed while hashing
+		mode, err := a.admit(tx, invite) // may have changed while hashing
 		if err != nil {
 			return
-		}
-		switch mode {
-		case domain.RegistrationClosed:
-			return u, domain.ErrRegistrationClosed
-		case domain.RegistrationInvite:
-			valid, err := tx.UseInvite(hashToken(invite), a.now())
-			if err != nil {
-				return u, err
-			}
-			if !valid {
-				return u, domain.ErrBadLink
-			}
 		}
 		if _, err = tx.UserByName(username); err == nil {
 			return u, domain.ErrUsernameTaken
 		} else if !errors.Is(err, domain.ErrNotFound) {
 			return
+		}
+		if mode == domain.RegistrationInvite {
+			if err = tx.DeleteInviteByToken(hashToken(invite)); err != nil {
+				return
+			}
 		}
 		u = domain.User{Username: username, IsAdmin: mode == domain.RegistrationSetup, PasswordHash: hash, TokenVersion: 1}
 		u.ID, err = tx.AddUser(u)
@@ -64,19 +65,49 @@ func (a *App) Register(ctx context.Context, username, password, invite string) (
 	})
 }
 
-func (a *App) hashPassword(password string) (string, error) {
-	if err := domain.CheckPassword(password); err != nil {
-		return "", err
+// admit returns the registration mode if it lets someone with this invite in.
+func (a *App) admit(tx Tx, invite string) (domain.RegistrationMode, error) {
+	mode, err := tx.RegistrationMode()
+	if err != nil {
+		return mode, err
 	}
-	return a.hasher.Hash(password)
+	switch mode {
+	case domain.RegistrationClosed:
+		return mode, domain.ErrRegistrationClosed
+	case domain.RegistrationInvite:
+		valid, err := tx.InviteValid(hashToken(invite), a.now())
+		if err == nil && !valid {
+			err = domain.ErrBadLink
+		}
+		return mode, err
+	}
+	return mode, nil
 }
 
-func (a *App) Login(ctx context.Context, username, password string) (domain.User, error) {
-	if domain.CheckUsername(username) != nil {
-		return domain.User{}, domain.ErrLogin // cannot exist, and must not fill up the limiter
+func (a *App) hash(ctx context.Context, password string) (hash string, err error) {
+	if busy := a.hashing.do(ctx, func() { hash, err = a.hasher.Hash(password) }); busy != nil {
+		return "", busy
 	}
-	if !a.limiter.attempt(username, a.now()) {
-		return domain.User{}, domain.ErrTooManyAttempts
+	return
+}
+
+func (a *App) matches(ctx context.Context, hash, password string) (ok bool, err error) {
+	err = a.hashing.do(ctx, func() { ok = a.hasher.Matches(hash, password) })
+	return
+}
+
+// loginKey limits guesses per client and username. Counting per username alone
+// would let strangers lock someone out.
+func loginKey(client, username string) string {
+	return "login " + client + " " + strings.ToLower(username)
+}
+
+func (a *App) Login(ctx context.Context, client, username, password string) (domain.User, error) {
+	if domain.CheckUsername(username) != nil {
+		return domain.User{}, domain.ErrLogin // cannot exist
+	}
+	if err := a.limiter.attempt(loginKey(client, username), a.now()); err != nil {
+		return domain.User{}, err
 	}
 	u, err := query(ctx, a, func(tx Tx) (domain.User, error) { return tx.UserByName(username) })
 	if errors.Is(err, domain.ErrNotFound) {
@@ -84,20 +115,50 @@ func (a *App) Login(ctx context.Context, username, password string) (domain.User
 	} else if err != nil {
 		return domain.User{}, err
 	}
-	if !a.hasher.Matches(u.PasswordHash, password) || u.ID == 0 {
+	ok, err := a.matches(ctx, u.PasswordHash, password)
+	if err != nil {
+		return domain.User{}, err
+	}
+	if !ok || u.ID == 0 {
 		return domain.User{}, domain.ErrLogin
 	}
-	a.limiter.clear(username)
+	a.limiter.clear(loginKey(client, username))
 	return u, nil
 }
 
+// Session is what a client proves to be signed in with.
+type Session struct {
+	ID           string
+	UserID       int64
+	TokenVersion int
+	ExpiresAt    time.Time
+}
+
 // Authenticate returns the user of a session, or ErrLoginRequired if the session has ended.
-func (a *App) Authenticate(ctx context.Context, userID int64, tokenVersion int) (domain.User, error) {
-	u, err := query(ctx, a, func(tx Tx) (domain.User, error) { return tx.User(userID) })
-	if errors.Is(err, domain.ErrNotFound) || err == nil && u.TokenVersion != tokenVersion {
-		return domain.User{}, domain.ErrLoginRequired
-	}
-	return u, err
+func (a *App) Authenticate(ctx context.Context, s Session) (domain.User, error) {
+	return query(ctx, a, func(tx Tx) (domain.User, error) {
+		u, err := tx.User(s.UserID)
+		if errors.Is(err, domain.ErrNotFound) || err == nil && u.TokenVersion != s.TokenVersion {
+			return domain.User{}, domain.ErrLoginRequired
+		} else if err != nil {
+			return u, err
+		}
+		revoked, err := tx.SessionRevoked(s.ID)
+		if err == nil && revoked {
+			return domain.User{}, domain.ErrLoginRequired
+		}
+		return u, err
+	})
+}
+
+// Logout ends a single session, even if someone copied its token.
+func (a *App) Logout(ctx context.Context, s Session) error {
+	return a.run(ctx, func(tx Tx) error {
+		if err := tx.DeleteExpiredSessions(a.now()); err != nil {
+			return err
+		}
+		return tx.RevokeSession(s.ID, s.ExpiresAt)
+	})
 }
 
 // ChangePassword returns the user with the new token version.
@@ -106,7 +167,10 @@ func (a *App) ChangePassword(ctx context.Context, actor Actor, current, next str
 	if err != nil {
 		return confirmed, err
 	}
-	hash, err := a.hashPassword(next)
+	if err := domain.CheckPassword(next); err != nil {
+		return confirmed, err
+	}
+	hash, err := a.hash(ctx, next)
 	if err != nil {
 		return confirmed, err
 	}
@@ -120,12 +184,27 @@ func (a *App) ChangePassword(ctx context.Context, actor Actor, current, next str
 }
 
 func (a *App) confirmPassword(ctx context.Context, actor Actor, password string) (domain.User, error) {
-	u, err := query(ctx, a, func(tx Tx) (domain.User, error) { return tx.User(actor.UserID) })
-	if err == nil && !a.hasher.Matches(u.PasswordHash, password) {
-		err = domain.ErrPassword
+	key := confirmKey(actor.UserID)
+	if err := a.limiter.attempt(key, a.now()); err != nil {
+		return domain.User{}, err
 	}
-	return u, err
+	u, err := query(ctx, a, func(tx Tx) (domain.User, error) { return tx.User(actor.UserID) })
+	if err != nil {
+		return u, err
+	}
+	ok, err := a.matches(ctx, u.PasswordHash, password)
+	if err != nil {
+		return u, err
+	}
+	if !ok {
+		return u, domain.ErrPassword
+	}
+	a.limiter.clear(key)
+	return u, nil
 }
+
+// confirmKey is separate from logins, so that a stolen session cannot block those.
+func confirmKey(userID int64) string { return fmt.Sprint("confirm ", userID) }
 
 // unchanged reloads a user and fails if their password changed since it was confirmed.
 func unchanged(tx Tx, confirmed domain.User) (domain.User, error) {
@@ -145,22 +224,34 @@ func savePassword(tx Tx, u domain.User, hash string) (domain.User, error) {
 	return u, tx.DeleteReset(u.ID)
 }
 
-func (a *App) ResetPassword(ctx context.Context, token, password string) (domain.User, error) {
-	hash, err := a.hashPassword(password)
+func (a *App) ResetPassword(ctx context.Context, client, token, password string) (domain.User, error) {
+	if err := domain.CheckPassword(password); err != nil {
+		return domain.User{}, err
+	}
+	byToken := func(tx Tx) (domain.User, error) {
+		u, err := tx.UserByReset(hashToken(token), a.now())
+		if errors.Is(err, domain.ErrNotFound) {
+			err = domain.ErrBadLink
+		}
+		return u, err
+	}
+	if _, err := query(ctx, a, byToken); err != nil { // before the slow hashing
+		return domain.User{}, err
+	}
+	hash, err := a.hash(ctx, password)
 	if err != nil {
 		return domain.User{}, err
 	}
 	u, err := query(ctx, a, func(tx Tx) (domain.User, error) {
-		u, err := tx.UserByReset(hashToken(token), a.now())
-		if errors.Is(err, domain.ErrNotFound) {
-			return u, domain.ErrBadLink
-		} else if err != nil {
+		u, err := byToken(tx)
+		if err != nil {
 			return u, err
 		}
 		return savePassword(tx, u, hash)
 	})
 	if err == nil {
-		a.limiter.clear(u.Username)
+		a.limiter.clear(loginKey(client, u.Username))
+		a.limiter.clear(confirmKey(u.ID))
 	}
 	return u, err
 }

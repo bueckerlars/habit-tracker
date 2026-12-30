@@ -8,6 +8,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
 import type { Group } from '@/lib/types'
 
@@ -18,10 +19,10 @@ onMounted(async () => {
   groups.value = await api<Group[]>('GET', '/groups')
 })
 
-async function create(name: string) {
+const [busy, create] = useBusy(async (name: string) => {
   const group = await api<Group>('POST', '/groups', { name })
-  router.push(`/groups/${group.id}`)
-}
+  await router.push(`/groups/${group.id}`)
+})
 </script>
 
 <template>
@@ -49,5 +50,5 @@ async function create(name: string) {
       </Card>
     </RouterLink>
   </div>
-  <NameDialog v-model:open="creating" :title="t('newGroup')" :action="t('create')" @save="create" />
+  <NameDialog v-model:open="creating" :title="t('newGroup')" :action="t('create')" :busy="busy" @save="create" />
 </template>

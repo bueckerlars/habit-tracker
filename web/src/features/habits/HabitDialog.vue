@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { api } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
 import type { Habit, Rule } from '@/lib/types'
 
@@ -49,13 +50,13 @@ watch(
   { immediate: true },
 )
 
-async function save() {
+const [busy, save] = useBusy(async () => {
   const body = { ...form.value, rule: rule.value }
   if (props.habit) await api('PUT', `/habits/${props.habit.id}`, body)
   else await api('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
   open.value = false
   emit('saved')
-}
+})
 </script>
 
 <template>
@@ -146,7 +147,7 @@ async function save() {
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>
         <DialogFooter>
-          <Button type="submit" :disabled="rule.kind === 'weekdays' && !rule.weekdays">{{
+          <Button type="submit" :disabled="busy || (rule.kind === 'weekdays' && !rule.weekdays)">{{
             habit ? t('save') : t('create')
           }}</Button>
         </DialogFooter>

@@ -9,6 +9,8 @@ import (
 	"embed"
 	"errors"
 	"io/fs"
+	"log/slog"
+	"os"
 
 	"habit-tracker/internal/app"
 	"habit-tracker/internal/domain"
@@ -26,6 +28,9 @@ var _ app.Store = (*Store)(nil)
 
 // Open opens the database and migrates it to the latest version.
 func Open(ctx context.Context, path string) (*Store, error) {
+	if err := protect(path); err != nil {
+		return nil, err
+	}
 	db, err := sql.Open("sqlite", "file:"+path+"?_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, err
@@ -36,6 +41,24 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, errors.Join(err, db.Close())
 	}
 	return &Store{db}, nil
+}
+
+// protect makes the database readable for its owner only, as it holds password
+// hashes and the session key. SQLite gives its -wal and -shm files the same mode.
+func protect(path string) error {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	for _, name := range []string{path, path + "-wal", path + "-shm"} {
+		if err := os.Chmod(name, 0o600); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			slog.Warn("cannot restrict access to the database", "file", name, "error", err) // some volumes have no modes
+		}
+	}
+	return nil
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {

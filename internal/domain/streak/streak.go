@@ -157,6 +157,7 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 					expected += segmentExpected
 					achieved += segmentExpected * min(1, float64(weekDone)/float64(r.Times))
 				}
+				segmentDone, segmentExpected = 0, 0 // another weekly part can follow in the same week
 			}
 		} else if scheduled {
 			if done {

@@ -52,9 +52,11 @@ func run(ctx context.Context, c config) (err error) {
 	}
 	server := &http.Server{
 		Addr:              c.listenAddr,
-		Handler:           httpapi.New(core, secret, c.session, http.HandlerFunc(web.Serve)),
+		Handler:           httpapi.New(core, secret, c.http, http.HandlerFunc(web.Serve)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second, // enough for slow phones, but nobody can hold connections forever
+		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
 	slog.Info("server starting", "address", c.listenAddr, "database", c.databasePath)

@@ -67,6 +67,7 @@ Everything works without configuration. To change something, set environment var
 | --- | --- | --- |
 | `HABIT_TRACKER_LISTEN_ADDR` | `:8080` | Address to listen on, as `host:port` |
 | `HABIT_TRACKER_DATABASE_PATH` | `habits.db`, in Docker `/data/habits.db` | SQLite database file |
+| `HABIT_TRACKER_TRUSTED_PROXIES` | none | IP addresses or networks of your reverse proxies, such as `172.16.0.0/12` |
 | `HABIT_TRACKER_SESSION_LIFETIME` | `720h` | How long a login stays valid |
 | `HABIT_TRACKER_SESSION_COOKIE_SECURE` | `auto` | Send the session cookie over HTTPS only: `auto`, `always` or `never` |
 | `HABIT_TRACKER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. `debug` also logs every API request. |
@@ -74,7 +75,7 @@ Everything works without configuration. To change something, set environment var
 
 The app refuses to start with an invalid value and names each one. Registration is not configured here but on the admin page.
 
-**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`.
+**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username.
 
 **Backup:** stop the app, then copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
 

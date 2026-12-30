@@ -37,6 +37,10 @@ type Users interface {
 	SaveReset(userID int64, tokenHash string, expiresAt time.Time) error
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
 	DeleteReset(userID int64) error
+
+	RevokeSession(id string, expiresAt time.Time) error
+	SessionRevoked(id string) (bool, error)
+	DeleteExpiredSessions(now time.Time) error
 }
 
 type Registration interface {
@@ -44,8 +48,8 @@ type Registration interface {
 	SetRegistrationMode(mode domain.RegistrationMode) error
 	Invites(now time.Time) ([]domain.Invite, error)
 	AddInvite(tokenHash string, expiresAt time.Time) error
-	// UseInvite removes a valid invite and reports whether there was one.
-	UseInvite(tokenHash string, now time.Time) (bool, error)
+	InviteValid(tokenHash string, now time.Time) (bool, error)
+	DeleteInviteByToken(tokenHash string) error
 	DeleteInvite(id int64) error
 	DeleteExpiredInvites(now time.Time) error
 }

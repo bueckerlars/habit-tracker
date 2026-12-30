@@ -3,7 +3,9 @@ package app_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -35,7 +37,7 @@ func newApp(t *testing.T) (*app.App, *time.Time) {
 
 func register(t *testing.T, core *app.App, name string) app.Actor {
 	t.Helper()
-	u, err := core.Register(t.Context(), name, "password1", "")
+	u, err := core.Register(t.Context(), "client", name, "password1", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,14 +65,14 @@ func TestLinksExpire(t *testing.T) {
 	expect(t, err, nil)
 
 	*now = now.Add(24 * time.Hour)
-	_, err = core.ResetPassword(t.Context(), reset, "password2")
+	_, err = core.ResetPassword(t.Context(), "client", reset, "password2")
 	expect(t, err, domain.ErrBadLink)
 
 	*now = now.Add(6*24*time.Hour - time.Second)
-	_, err = core.Register(t.Context(), "bob", "short", invite)
+	_, err = core.Register(t.Context(), "client", "bob", "short", invite)
 	expect(t, err, domain.ErrPasswordLength) // still valid, and not used up by the failure
 	*now = now.Add(time.Second)
-	_, err = core.Register(t.Context(), "bob", "password1", invite)
+	_, err = core.Register(t.Context(), "client", "bob", "password1", invite)
 	expect(t, err, domain.ErrBadLink)
 }
 
@@ -78,13 +80,13 @@ func TestLoginBlockEnds(t *testing.T) {
 	core, now := newApp(t)
 	register(t, core, "admin")
 	for range 10 {
-		_, err := core.Login(t.Context(), "Admin", "wrong")
+		_, err := core.Login(t.Context(), "client", "Admin", "wrong")
 		expect(t, err, domain.ErrLogin)
 	}
-	_, err := core.Login(t.Context(), "admin", "password1")
+	_, err := core.Login(t.Context(), "client", "admin", "password1")
 	expect(t, err, domain.ErrTooManyAttempts)
 	*now = now.Add(15 * time.Minute)
-	_, err = core.Login(t.Context(), "admin", "password1")
+	_, err = core.Login(t.Context(), "client", "admin", "password1")
 	expect(t, err, nil)
 }
 
@@ -138,18 +140,18 @@ func TestNewResetLinkReplacesTheOldOne(t *testing.T) {
 	expect(t, err, nil)
 	second, err := core.CreateReset(t.Context(), admin, admin.UserID)
 	expect(t, err, nil)
-	_, err = core.ResetPassword(t.Context(), first, "password2")
+	_, err = core.ResetPassword(t.Context(), "client", first, "password2")
 	expect(t, err, domain.ErrBadLink)
-	_, err = core.ResetPassword(t.Context(), second, "short")
+	_, err = core.ResetPassword(t.Context(), "client", second, "short")
 	expect(t, err, domain.ErrPasswordLength) // the link survives a rejected password
-	_, err = core.ResetPassword(t.Context(), second, "password2")
+	_, err = core.ResetPassword(t.Context(), "client", second, "password2")
 	expect(t, err, nil)
 
 	third, err := core.CreateReset(t.Context(), admin, admin.UserID)
 	expect(t, err, nil)
 	_, err = core.ChangePassword(t.Context(), admin, "password2", "password3")
 	expect(t, err, nil)
-	_, err = core.ResetPassword(t.Context(), third, "password4")
+	_, err = core.ResetPassword(t.Context(), "client", third, "password4")
 	expect(t, err, domain.ErrBadLink) // a new password voids open links
 }
 
@@ -175,7 +177,7 @@ func TestDeletingUsers(t *testing.T) {
 	}
 	_, err = core.Habit(t.Context(), outsider, own)
 	expect(t, err, nil)
-	_, err = core.Login(t.Context(), "owner", "password1")
+	_, err = core.Login(t.Context(), "client", "owner", "password1")
 	expect(t, err, domain.ErrLogin)
 
 	// The name is free again, but the new account inherits nothing.
@@ -197,7 +199,7 @@ func TestParallelLoginsShareTheLimit(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 50 {
 		wg.Go(func() {
-			if _, err := core.Login(t.Context(), "admin", "wrong"); errors.Is(err, domain.ErrLogin) {
+			if _, err := core.Login(t.Context(), "client", "admin", "wrong"); errors.Is(err, domain.ErrLogin) {
 				checked.Add(1)
 			}
 		})
@@ -211,9 +213,52 @@ func TestParallelLoginsShareTheLimit(t *testing.T) {
 func TestImpossibleUsernamesAreNotRemembered(t *testing.T) {
 	core, _ := newApp(t)
 	for range 11 { // the limiter would answer ErrTooManyAttempts
-		_, err := core.Login(t.Context(), strings.Repeat("x", 60_000), "password1")
+		_, err := core.Login(t.Context(), "client", strings.Repeat("x", 60_000), "password1")
 		expect(t, err, domain.ErrLogin)
 	}
+}
+
+func TestStrangersCannotLockSomeoneOut(t *testing.T) {
+	core, _ := newApp(t)
+	register(t, core, "admin")
+	for range 10 {
+		_, err := core.Login(t.Context(), "stranger", "admin", "wrong")
+		expect(t, err, domain.ErrLogin)
+	}
+	_, err := core.Login(t.Context(), "stranger", "admin", "password1")
+	expect(t, err, domain.ErrTooManyAttempts)
+	_, err = core.Login(t.Context(), "owner", "admin", "password1")
+	expect(t, err, nil)
+}
+
+func TestConfirmingThePasswordIsLimited(t *testing.T) {
+	core, now := newApp(t)
+	admin := register(t, core, "admin")
+	for range 5 {
+		_, err := core.ChangePassword(t.Context(), admin, "wrong", "password2")
+		expect(t, err, domain.ErrPassword)
+		expect(t, core.DeleteOwnAccount(t.Context(), admin, "wrong"), domain.ErrPassword)
+	}
+	_, err := core.ChangePassword(t.Context(), admin, "password1", "password2")
+	expect(t, err, domain.ErrTooManyAttempts)
+	_, err = core.Login(t.Context(), "client", "admin", "password1")
+	expect(t, err, nil) // whoever stole the session cannot block the login
+	*now = now.Add(15 * time.Minute)
+	_, err = core.ChangePassword(t.Context(), admin, "password1", "password2")
+	expect(t, err, nil)
+}
+
+func TestOpenRegistrationIsLimitedPerClient(t *testing.T) {
+	core, _ := newApp(t)
+	admin := register(t, core, "admin")
+	expect(t, core.SetRegistrationMode(t.Context(), admin, domain.RegistrationOpen), nil)
+	for i := range 10 {
+		register(t, core, fmt.Sprint("user", i))
+	}
+	_, err := core.Register(t.Context(), "client", "one-more", "password1", "")
+	expect(t, err, domain.ErrTooManyAttempts)
+	_, err = core.Register(t.Context(), "other", "one-more", "password1", "")
+	expect(t, err, nil)
 }
 
 // busyHasher uses the app while it hashes, like another visitor would.
@@ -232,13 +277,19 @@ func (h *busyHasher) Matches(hash, password string) bool {
 	return h.Hasher.Matches(hash, password)
 }
 
-func TestHashingDoesNotBlockOthers(t *testing.T) {
+func newBusyApp(t *testing.T) (*app.App, *busyHasher) {
+	t.Helper()
 	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
 	expect(t, err, nil)
 	t.Cleanup(func() { _ = store.Close() })
 	hasher := &busyHasher{Hasher: bcrypt.Hasher{Cost: 4}, visit: func() {}}
 	core, err := app.New(store, hasher, time.Now)
 	expect(t, err, nil)
+	return core, hasher
+}
+
+func TestHashingDoesNotBlockOthers(t *testing.T) {
+	core, hasher := newBusyApp(t)
 	visits := 0
 	hasher.visit = func() {
 		visits++
@@ -249,16 +300,49 @@ func TestHashingDoesNotBlockOthers(t *testing.T) {
 		}
 	}
 	admin := register(t, core, "admin")
-	_, err = core.Login(t.Context(), "admin", "password1")
+	_, err := core.Login(t.Context(), "client", "admin", "password1")
 	expect(t, err, nil)
 	_, err = core.ChangePassword(t.Context(), admin, "password1", "password2")
 	expect(t, err, nil)
 	token, err := core.CreateReset(t.Context(), admin, admin.UserID)
 	expect(t, err, nil)
-	_, err = core.ResetPassword(t.Context(), token, "password3")
+	_, err = core.ResetPassword(t.Context(), "client", token, "password3")
 	expect(t, err, nil)
 	expect(t, core.DeleteOwnAccount(t.Context(), admin, "password3"), domain.ErrLastAdmin)
 	if visits != 6 {
 		t.Errorf("%d visits", visits)
+	}
+}
+
+// Hashing is expensive, so requests that cannot succeed must fail before it.
+func TestInvalidLinksCostNothing(t *testing.T) {
+	core, hasher := newBusyApp(t)
+	admin := register(t, core, "admin")
+	expect(t, core.SetRegistrationMode(t.Context(), admin, domain.RegistrationInvite), nil)
+	hasher.visit = func() { t.Error("hashed a password for an invalid link") }
+	_, err := core.ResetPassword(t.Context(), "client", "guess", "password1")
+	expect(t, err, domain.ErrBadLink)
+	_, err = core.Register(t.Context(), "client", "bob", "password1", "guess")
+	expect(t, err, domain.ErrBadLink)
+}
+
+func TestHashingLeavesProcessorsFree(t *testing.T) {
+	core, hasher := newBusyApp(t)
+	register(t, core, "admin")
+	var running, most atomic.Int32
+	hasher.visit = func() {
+		n := running.Add(1)
+		for old := most.Load(); n > old && !most.CompareAndSwap(old, n); old = most.Load() {
+		}
+		time.Sleep(time.Millisecond)
+		running.Add(-1)
+	}
+	var wg sync.WaitGroup
+	for i := range 100 {
+		wg.Go(func() { _, _ = core.Login(t.Context(), fmt.Sprint(i), "admin", "wrong") })
+	}
+	wg.Wait()
+	if limit := max(1, runtime.GOMAXPROCS(0)/2); int(most.Load()) > limit {
+		t.Errorf("%d passwords were hashed at once, want at most %d", most.Load(), limit)
 	}
 }

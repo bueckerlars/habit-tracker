@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { t } from '@/lib/i18n'
 
-const props = defineProps<{ title: string; name?: string; action: string }>()
+const props = defineProps<{ title: string; name?: string; action: string; busy?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
 defineEmits<{ save: [name: string] }>()
 const value = ref('')
@@ -31,7 +31,7 @@ watch(open, () => {
         </DialogHeader>
         <Input v-model="value" :aria-label="t('name')" :placeholder="t('name')" required maxlength="60" />
         <DialogFooter
-          ><Button type="submit">{{ action }}</Button></DialogFooter
+          ><Button type="submit" :disabled="busy">{{ action }}</Button></DialogFooter
         >
       </form>
     </DialogContent>

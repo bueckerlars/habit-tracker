@@ -60,6 +60,29 @@ test('login returns to the requested page and changing the password signs out ot
   await expect(phone.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
 })
 
+test('a reset link sets a new password and its token is never sent in an address', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await register(page, 'lars')
+  await navigate(page, 'Admin')
+  await page.getByRole('button', { name: 'lars: More actions' }).click()
+  await page.getByRole('menuitem', { name: /reset/i }).click()
+  const link = await page.getByRole('dialog').getByRole('textbox').inputValue()
+  const token = new URL(link).hash.split('=')[1]!
+
+  const phone = await secondPage(browser, baseURL)
+  const addresses: string[] = []
+  phone.on('request', (request) => addresses.push(request.url()))
+  await phone.goto(link)
+  await phone.getByLabel('Password').fill('password2')
+  await phone.getByRole('button', { name: 'Save' }).click()
+  await expect(phone.getByRole('button', { name: 'New habit' }).first()).toBeVisible()
+  // Playwright reports the fragment as well, but browsers do not send it.
+  expect(addresses.filter((address) => address.split('#')[0]!.includes(token))).toEqual([])
+})
+
 test('an admin deletes a user', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
   await api(page, 'PUT', '/admin/mode', { mode: 'open' })

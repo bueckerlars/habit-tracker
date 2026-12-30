@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, loadSession } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Registration, User } from '@/lib/types'
@@ -34,23 +35,23 @@ async function change(method: string, path: string, body?: unknown) {
     await load()
   }
 }
-async function invite() {
+const [inviting, invite] = useBusy(async () => {
   const { token } = await api<{ token: string }>('POST', '/admin/invites')
   link.value = {
     open: true,
     title: t('newInvite'),
     text: t('invitesText'),
-    url: `${location.origin}/register?invite=${token}`,
+    url: `${location.origin}/register#invite=${token}`,
   }
   await load()
-}
+})
 async function reset(user: User) {
   const { token } = await api<{ token: string }>('POST', `/admin/users/${user.id}/reset`)
   link.value = {
     open: true,
     title: `${t('resetLink')}: ${user.username}`,
     text: t('resetLinkText'),
-    url: `${location.origin}/reset?token=${token}`,
+    url: `${location.origin}/reset#token=${token}`,
   }
 }
 function askToDelete(user: User) {
@@ -96,7 +97,9 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
         <CardTitle>{{ t('invites') }}</CardTitle>
         <CardDescription>{{ t('invitesText') }}</CardDescription>
         <CardAction
-          ><Button variant="outline" @click="invite"><Plus /> {{ t('newInvite') }}</Button></CardAction
+          ><Button variant="outline" :disabled="inviting" @click="invite"
+            ><Plus /> {{ t('newInvite') }}</Button
+          ></CardAction
         >
       </CardHeader>
       <CardContent class="grid gap-1">

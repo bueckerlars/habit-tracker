@@ -55,7 +55,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 
 - Habits are private by default.
 - Any user can create a group and becomes its owner. The owner renames or deletes the group, removes members and manages group habits. An owner must transfer ownership (or delete the group) before leaving.
-- Joining works through a link the owner can regenerate. No user search, nobody is added without agreeing.
+- Joining works through a link the owner can regenerate. Removing a member regenerates it too. No user search, nobody is added without agreeing.
 - A group link never bypasses the registration mode.
 - **Shared habits:** a user shares a personal habit with chosen groups, read-only, including its full history. Archiving hides it.
 - **Group habits:** defined by the owner for everyone. Members opt in; only entries from their join day onward count. They appear on the member's normal dashboard.
@@ -66,7 +66,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 ## Accounts
 
 - Username (case-insensitive) and password (min. 8 characters). No email.
-- Login form issues a JWT in an HttpOnly, SameSite cookie, valid for 30 days unless configured otherwise. Login attempts are rate limited.
+- Login form issues a JWT in an HttpOnly, SameSite cookie, valid for 30 days unless configured otherwise. Login attempts are limited to 10 per username and client IP in 15 minutes. Logging out also ends the session on the server.
 - Changing or resetting a password signs out all other sessions.
 - The first user becomes admin. After that registration is **Closed** by default. Modes: **Open**, **Closed**, **With invite**.
 - Invite links are created by admins, work once, expire after 7 days and can be revoked. They do not work while registration is closed.

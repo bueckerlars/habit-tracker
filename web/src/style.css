@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@fontsource-variable/geist';
-@import 'shadcn-vue/tailwind.css';
+@import './components/ui/shadcn.css';
 
 @custom-variant dark (&:is(.dark *));
 

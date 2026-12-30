@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
+import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { User } from '@/lib/types'
@@ -14,7 +15,6 @@ const route = useRoute()
 const router = useRouter()
 const username = ref('')
 const password = ref('')
-const busy = ref(false)
 
 const mode = computed(() => route.path.slice(1) as 'login' | 'register' | 'reset')
 const text = computed(() => {
@@ -25,21 +25,20 @@ const text = computed(() => {
     : { title: t('register'), text: t('registerText'), action: t('register') }
 })
 
-async function submit() {
-  busy.value = true
-  try {
-    session.user = await api<User>('POST', `/${mode.value}`, {
-      username: username.value,
-      password: password.value,
-      invite: route.query.invite,
-      token: route.query.token,
-    })
-    if (session.registration === 'setup') session.registration = 'closed'
-    await router.push(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
-  } finally {
-    busy.value = false
-  }
-}
+// Invite and reset tokens are in the fragment, which browsers do not send to the
+// server, so they never show up in access logs.
+const link = computed(() => new URLSearchParams(route.hash.slice(1)))
+
+const [busy, submit] = useBusy(async () => {
+  session.user = await api<User>('POST', `/${mode.value}`, {
+    username: username.value,
+    password: password.value,
+    invite: link.value.get('invite') ?? undefined,
+    token: link.value.get('token') ?? undefined,
+  })
+  if (session.registration === 'setup') session.registration = 'closed'
+  await router.push(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
+})
 </script>
 
 <template>
@@ -90,7 +89,7 @@ async function submit() {
         >
           {{ t('noAccount') }}
           <RouterLink
-            :to="{ path: '/register', query: route.query }"
+            :to="{ path: '/register', query: route.query, hash: route.hash }"
             class="text-foreground underline underline-offset-4"
             >{{ t('register') }}</RouterLink
           >
@@ -101,7 +100,7 @@ async function submit() {
         >
           {{ t('haveAccount') }}
           <RouterLink
-            :to="{ path: '/login', query: route.query }"
+            :to="{ path: '/login', query: route.query, hash: route.hash }"
             class="text-foreground underline underline-offset-4"
             >{{ t('login') }}</RouterLink
           >
