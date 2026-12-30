@@ -87,7 +87,13 @@ watch(
     <main
       class="mx-auto max-w-5xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
     >
-      <RouterView :key="route.path.startsWith('/settings') ? '/settings' : route.path" />
+      <RouterView v-slot="{ Component }">
+        <Transition name="fade" mode="out-in">
+          <div :key="route.path.startsWith('/settings') ? '/settings' : route.path">
+            <component :is="Component" />
+          </div>
+        </Transition>
+      </RouterView>
     </main>
 
     <nav
