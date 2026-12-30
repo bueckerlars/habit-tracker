@@ -186,6 +186,7 @@ test('no page is wider than the screen', async ({ page }) => {
     '/groups',
     `/groups/${group.id}`,
     '/feed',
+    '/notifications',
     '/archive',
     '/settings',
     '/settings/profile',

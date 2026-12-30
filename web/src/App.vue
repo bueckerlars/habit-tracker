@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarCheck, Images, Users } from '@lucide/vue'
+import { Bell, CalendarCheck, Images, Users } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
@@ -16,13 +16,14 @@ const router = useRouter()
 
 const links = computed(() => [
   { to: '/', icon: CalendarCheck, label: t('today'), active: /^\/($|habits|archive)/.test(route.path) },
-  { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed', hint: hasNews.value },
+  { to: '/feed', icon: Images, label: t('feed'), active: route.path === '/feed' },
   { to: '/groups', icon: Users, label: t('groups'), active: route.path.startsWith('/groups') },
+  { to: '/notifications', icon: Bell, label: t('news'), active: route.path === '/notifications', hint: hasNews.value },
 ])
 
-// The feed reads the news itself.
+// The notifications page reads the news itself.
 function lookForNews() {
-  if (session.user && route.path !== '/feed' && !document.hidden) checkNews()
+  if (session.user && route.path !== '/notifications' && !document.hidden) checkNews()
 }
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
 useEventListener(document, 'visibilitychange', lookForNews)
@@ -59,7 +60,7 @@ watch(
               v-if="'hint' in link && link.hint"
               class="absolute -top-0.5 -right-1 size-2 rounded-full bg-primary"
               role="img"
-              :aria-label="t('news')"
+              :aria-label="t('new')"
           /></span>
           {{ link.label }}
         </RouterLink>
@@ -92,7 +93,7 @@ watch(
             v-if="'hint' in link && link.hint"
             class="absolute -top-0.5 -right-1 size-2 rounded-full bg-primary"
             role="img"
-            :aria-label="t('news')"
+            :aria-label="t('new')"
         /></span>
         <span class="max-w-full truncate">{{ link.label }}</span>
       </RouterLink>

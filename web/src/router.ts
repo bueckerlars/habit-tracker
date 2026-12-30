@@ -8,6 +8,7 @@ import JoinPage from './features/groups/JoinPage.vue'
 import ArchivePage from './features/habits/ArchivePage.vue'
 import HabitPage from './features/habits/HabitPage.vue'
 import TodayPage from './features/habits/TodayPage.vue'
+import NotificationsPage from './features/groups/NotificationsPage.vue'
 import { session } from './lib/session'
 
 export const router = createRouter({
@@ -18,6 +19,7 @@ export const router = createRouter({
     { path: '/habits/:id', component: HabitPage },
     { path: '/archive', component: ArchivePage },
     { path: '/feed', component: FeedPage },
+    { path: '/notifications', component: NotificationsPage },
     { path: '/groups', component: GroupsPage },
     { path: '/groups/:id', component: GroupPage },
     { path: '/groups/:group/habits/:id/:user', component: HabitPage },
