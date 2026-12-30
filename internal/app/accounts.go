@@ -224,6 +224,7 @@ func savePassword(tx Tx, u domain.User, hash string) (domain.User, error) {
 	return u, tx.DeleteReset(u.ID)
 }
 
+// ResetPassword also removes all passkeys, so it locks out whoever took over the account.
 func (a *App) ResetPassword(ctx context.Context, client, token, password string) (domain.User, error) {
 	if err := domain.CheckPassword(password); err != nil {
 		return domain.User{}, err
@@ -245,6 +246,9 @@ func (a *App) ResetPassword(ctx context.Context, client, token, password string)
 	u, err := query(ctx, a, func(tx Tx) (domain.User, error) {
 		u, err := byToken(tx)
 		if err != nil {
+			return u, err
+		}
+		if err := tx.DeletePasskeysOf(u.ID); err != nil {
 			return u, err
 		}
 		return savePassword(tx, u, hash)

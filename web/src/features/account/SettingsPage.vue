@@ -20,6 +20,7 @@ import { api, loadSession } from '@/lib/api'
 import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
+import PasskeysCard from './PasskeysCard.vue'
 
 const themeChoice = theme.store
 const current = ref('')
@@ -95,6 +96,7 @@ async function deleteAccount() {
         </form>
       </CardContent>
     </Card>
+    <PasskeysCard />
     <Card>
       <CardHeader>
         <CardTitle>{{ t('deleteAccount') }}</CardTitle>

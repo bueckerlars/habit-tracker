@@ -5,6 +5,11 @@ export interface User {
   username: string
   is_admin: boolean
 }
+export interface Passkey {
+  id: number
+  name: string
+  created_at: number
+}
 export type Registration = 'setup' | 'open' | 'closed' | 'invite'
 export interface Rule {
   kind: 'daily' | 'weekdays' | 'weekly'

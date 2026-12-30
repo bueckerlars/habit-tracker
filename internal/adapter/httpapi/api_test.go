@@ -13,6 +13,7 @@ import (
 
 	"habit-tracker/internal/adapter/bcrypt"
 	"habit-tracker/internal/adapter/sqlite"
+	"habit-tracker/internal/adapter/webauthn"
 	"habit-tracker/internal/app"
 	"habit-tracker/internal/domain/streak"
 )
@@ -33,7 +34,7 @@ func newServerWith(t *testing.T, config Config) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, time.Now)
+	core, err := app.New(store, bcrypt.Hasher{Cost: 4}, webauthn.Verifier{}, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,11 +43,14 @@ func newServerWith(t *testing.T, config Config) *client {
 
 type obj = map[string]any
 
+const testOrigin = "https://example.com" // the host of httptest requests
+
 // call sends a request and fails the test unless the status matches.
 func (c *client) call(status int, method, path string, body any) obj {
 	c.t.Helper()
 	data, _ := json.Marshal(body)
 	r := httptest.NewRequest(method, "/api"+path, bytes.NewReader(data))
+	r.Header.Set("Origin", testOrigin)
 	if c.cookie != nil {
 		r.AddCookie(c.cookie)
 	}

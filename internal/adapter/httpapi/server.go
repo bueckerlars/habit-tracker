@@ -24,10 +24,16 @@ func New(a *app.App, secret []byte, config Config, frontend http.Handler) http.H
 	public("GET /api/status", getStatus)
 	public("POST /api/register", register)
 	public("POST /api/login", login)
+	public("POST /api/login/passkey", startPasskeyLogin)
+	public("POST /api/login/passkey/{request}", finishPasskeyLogin)
 	public("POST /api/logout", logout)
 	public("POST /api/reset", resetPassword)
 	authed("PUT /api/me/password", changePassword)
 	authed("DELETE /api/me", deleteMe)
+	authed("GET /api/me/passkeys", listPasskeys)
+	authed("POST /api/me/passkeys", startPasskeyRegistration)
+	authed("POST /api/me/passkeys/{request}", finishPasskeyRegistration)
+	authed("DELETE /api/me/passkeys/{id}", deletePasskey)
 
 	// The core checks that the user is an admin.
 	authed("GET /api/admin", getAdmin)

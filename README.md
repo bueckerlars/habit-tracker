@@ -32,6 +32,7 @@ Self-hosted, for you and the people who keep you going.
 - 📱 **Mobile and desktop** layouts, installable to the home screen
 - 🌍 **English and German**, light and dark
 - 🔑 **Registration under your control**: closed, open, or by one-time invite link
+- 🗝️ **Passkeys**: log in with fingerprint, face or device PIN, next to the password
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
 
 <div align="center">
@@ -77,6 +78,8 @@ The app refuses to start with an invalid value and names each one. Registration 
 
 **HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username.
 
+**Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
+
 **Backup:** stop the app, then copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
 
 **Updates:** `docker compose pull && docker compose up -d`. The database is migrated at startup.
@@ -92,6 +95,7 @@ flowchart LR
     httpapi[httpapi<br/>driving]
     sqlite[sqlite<br/>driven]
     bcrypt[bcrypt<br/>driven]
+    webauthn[webauthn<br/>driven]
   end
   subgraph core [Core]
     app[internal/app<br/>use cases and ports] --> domain[internal/domain<br/>entities and rules]
@@ -99,6 +103,7 @@ flowchart LR
   httpapi --> app
   sqlite -. implements Store .-> app
   bcrypt -. implements Hasher .-> app
+  webauthn -. implements PasskeyVerifier .-> app
 ```
 
 - `internal/domain/`: entities, validation and error codes. `streak/` computes streaks and statistics as a pure function. Uses only the standard library.
@@ -106,6 +111,7 @@ flowchart LR
 - `internal/adapter/httpapi/`: routes, session cookie, and the JSON format (`json.go`)
 - `internal/adapter/sqlite/`: SQL, and `migrations/`, run by [goose](https://github.com/pressly/goose) at startup. For a schema change add `0000N_name.sql` with `-- +goose Up` and `-- +goose Down` sections; never edit a released file.
 - `internal/adapter/bcrypt/`: password hashing
+- `internal/adapter/webauthn/`: checks passkeys, using [go-webauthn](https://github.com/go-webauthn/webauthn)
 - `cmd/habit-tracker/`: reads the configuration and connects the core with its adapters
 
 Adapters never import each other. To add an endpoint, write the use case in `internal/app/`, extend the ports only if it needs new storage, then add a handler and a route in `httpapi`. A new error code also needs a text in both `web/src/locales/` files.

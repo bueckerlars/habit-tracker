@@ -41,6 +41,13 @@ type Users interface {
 	RevokeSession(id string, expiresAt time.Time) error
 	SessionRevoked(id string) (bool, error)
 	DeleteExpiredSessions(now time.Time) error
+
+	PasskeysOf(userID int64) ([]domain.Passkey, error) // oldest first
+	PasskeyByCredential(credentialID []byte) (domain.Passkey, error)
+	AddPasskey(p domain.Passkey) error
+	UpdatePasskey(p domain.Passkey) error
+	DeletePasskey(id int64) error
+	DeletePasskeysOf(userID int64) error
 }
 
 type Registration interface {
@@ -114,3 +121,17 @@ type Hasher interface {
 	Hash(password string) (string, error)
 	Matches(hash, password string) bool
 }
+
+// PasskeyVerifier runs the passkey protocol for the website at an origin. Both
+// methods return options for the browser and a function that checks its answer,
+// which fails with domain.ErrPasskey if the answer is not genuine.
+type PasskeyVerifier interface {
+	Register(origin string, u domain.User, existing []domain.Passkey) (options any, finish FinishRegistration, err error)
+	Login(origin string) (options any, finish FinishLogin, err error)
+}
+
+// FinishRegistration returns the new passkey without its owner and name.
+type FinishRegistration func(answer []byte) (domain.Passkey, error)
+
+// FinishLogin returns the used passkey with its new state. It passes on errors of find.
+type FinishLogin func(answer []byte, find func(credentialID []byte) (domain.Passkey, error)) (domain.Passkey, error)

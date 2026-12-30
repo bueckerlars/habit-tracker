@@ -56,6 +56,14 @@ linters:
           allow:
             - $gostd
             - golang.org/x/crypto/bcrypt
+        webauthn:
+          list-mode: strict
+          files: ["**/internal/adapter/webauthn/**"]
+          allow:
+            - $gostd
+            - habit-tracker/internal/app
+            - habit-tracker/internal/domain
+            - github.com/go-webauthn/webauthn
         web:
           list-mode: strict
           files: ["**/web/*.go"]
@@ -85,6 +93,7 @@ linters:
             - "!**/internal/adapter/httpapi/**"
             - "!**/internal/adapter/sqlite/**"
             - "!**/internal/adapter/bcrypt/**"
+            - "!**/internal/adapter/webauthn/**"
           allow: [$gostd]
 
 formatters:

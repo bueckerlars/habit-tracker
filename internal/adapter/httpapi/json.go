@@ -19,6 +19,12 @@ type inviteJSON struct {
 	ExpiresAt int64 `json:"expires_at"`
 }
 
+type passkeyJSON struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	CreatedAt int64  `json:"created_at"`
+}
+
 type ruleJSON struct {
 	Kind     string `json:"kind"`
 	Weekdays int    `json:"weekdays"`
@@ -118,6 +124,8 @@ func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
 func toUser(u domain.User) userJSON { return userJSON{u.ID, u.Username, u.IsAdmin} }
 
 func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }
+
+func toPasskey(p domain.Passkey) passkeyJSON { return passkeyJSON{p.ID, p.Name, p.CreatedAt} }
 
 func (d detailsJSON) details() domain.Details {
 	return domain.Details{

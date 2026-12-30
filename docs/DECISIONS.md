@@ -5,7 +5,7 @@ Agreed on 2026-12-30, before the first line of code.
 ## Tech
 
 - **Backend:** Go, standard library router, pure-Go SQLite driver. The built Vue app is embedded, so deployment is one binary or a small Docker image.
-- **Architecture:** hexagonal. The core (`domain`, `app`) defines ports; HTTP, SQLite and bcrypt are adapters around it.
+- **Architecture:** hexagonal. The core (`domain`, `app`) defines ports; HTTP, SQLite, bcrypt and WebAuthn are adapters around it.
 - **Frontend:** Vue 3, TypeScript, Vite, Tailwind CSS, shadcn-vue components.
 - **Database:** SQLite. Self-hosted for family and friends.
 - **Migrations:** [goose](https://github.com/pressly/goose), versioned SQL files in `internal/adapter/sqlite/migrations/`, embedded in the binary and applied at startup. (Alembic was considered; goose does the same without needing Python in deployment.)
@@ -68,6 +68,11 @@ Current streak, longest streak, total completed days, completion rate over the l
 - Username (case-insensitive) and password (min. 8 characters). No email.
 - Login form issues a JWT in an HttpOnly, SameSite cookie, valid for 30 days unless configured otherwise. Login attempts are limited to 10 per username and client IP in 15 minutes. Logging out also ends the session on the server.
 - Changing or resetting a password signs out all other sessions.
+- **Passkeys** are an additional way to log in, without a username. Every account keeps its password as the way back in.
+  - Users add up to 20 named passkeys in the settings after confirming their password, and can delete them. Fingerprint, face or PIN is always required.
+  - They belong to the domain in the browser's address bar, taken from the `Origin` header, so there is nothing to configure.
+  - Changing the password keeps them. A password reset link removes them, because it is also the way out when someone else took over the account.
+  - The limit on login attempts does not apply to them.
 - The first user becomes admin. After that registration is **Closed** by default. Modes: **Open**, **Closed**, **With invite**.
 - Invite links are created by admins, work once, expire after 7 days and can be revoked. They do not work while registration is closed.
 - Admins can list users, create one-time password reset links, promote or demote admins and delete accounts. The last admin cannot be removed. The app never shows admins other users' habits.
