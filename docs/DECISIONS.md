@@ -115,7 +115,16 @@ Current streak, longest streak, total completed days, completion rate over the l
 - **Desktop:** sidebar with the running version, habit cards with the full year visible.
 - Archiving happens at once and can be undone from the message that follows.
 - Destructive actions always ask for confirmation. Taking back a reaction or a like does not: another tap restores it.
-- Installable to the home screen. No reminders or push notifications.
+- Installable to the home screen.
+
+## Reminders and offline (0.6)
+
+This replaces the earlier decision against push notifications.
+
+- **Reminders:** one optional time per habit and person, in the time zone of the device that was used last. The server sends a push notification then if the habit is due and still open that day. Habits with the same time share one notification. Reminders missed by more than an hour, for example while the server was off, are left out.
+- Push needs HTTPS and the permission of the browser, on an iPhone also the app on the home screen. It is switched on per device. The server creates its own keys and needs no account anywhere. The push services of the browser makers transport the notifications but cannot read them.
+- **Offline:** the app opens without a connection and shows what it loaded last. Checking off works for the habits on the Today page; everything else needs a connection. Changes are kept on the device and sent later. For each day the last change wins, by the time it was made. Logging out removes everything that was kept.
+- **Nudges:** group members can nudge someone whose shared habits are still open today, once a day per person. The other person sees it on the notifications page and as a push notification, if that is on. Everyone can turn nudges off; then nobody can send them any.
 
 ## Social features
 
@@ -126,7 +135,7 @@ Agreed on 2026-12-30, built one after the other: reactions, comments, photos, fe
 - **Comments:** plain text up to 500 characters, no editing. The author and the owner of the entry can delete them. Everyone who sees one can like it and reply to it. Threads have one level: a reply to a reply joins the same thread and names who it answers. Deleting the first comment deletes its replies.
 - **Photos:** one per entry, always optional, also on private habits. The browser shrinks them and removes metadata such as the location. They are stored in SQLite, so a backup stays a single file.
 - **Feed:** entries with a photo from all your groups, newest upload first. It replaces following people: groups already are the circle of friends. Reactions and comments work right there: a double tap on the photo adds ❤️.
-- **News:** a list on the notifications page of new reactions and comments on your entries, and of replies to and likes of your comments, and a dot in the navigation. Each leads to the post in the feed. An entry that is not in the feed, for example without a photo, is shown above it. Still no push notifications.
+- **News:** a list on the notifications page of new reactions and comments on your entries, and of replies to and likes of your comments, and a dot in the navigation. Each leads to the post in the feed. An entry that is not in the feed, for example without a photo, is shown above it. Reactions and comments send no push notifications.
 - Setting an entry back to 0 deletes what is attached to it, after a confirmation.
 - When someone leaves a group, everything attached moves with their entries. What they left on entries of others stays until they delete their account.
 - Archived habits accept nothing new, but things can be removed.

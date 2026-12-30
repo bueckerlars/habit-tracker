@@ -18,6 +18,9 @@ function report(error: unknown) {
 }
 app.config.errorHandler = report
 
+// Service workers need HTTPS or localhost. The app works without one, but neither offline nor with reminders.
+if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(console.error)
+
 loadSession().then(
   () => app.use(router).mount('#app'),
   // Without the session we cannot tell whether someone is signed in, so do not show a login page.
