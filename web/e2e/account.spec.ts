@@ -72,6 +72,42 @@ test('login returns to the requested page and changing the password signs out ot
   await expect(phone.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
 })
 
+test('devices are listed and can be logged out', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  const signIn = async (userAgent: string) => {
+    const other = await secondPage(browser, baseURL, { userAgent })
+    await other.goto('/')
+    await other.getByLabel('Username').fill('lars')
+    await other.getByLabel('Password').fill(password)
+    await other.getByRole('button', { name: 'Log in' }).click()
+    await expect(other.getByRole('button', { name: 'New habit' }).first()).toBeVisible()
+    return other
+  }
+  const firefox = await signIn('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0')
+  const script = await signIn('script')
+
+  await openSettings(page, 'Login and security')
+  const devices = page.getByRole('main').getByRole('listitem')
+  await expect(devices).toHaveCount(3)
+  await expect(devices.first()).toContainText('This device')
+  await page.getByRole('button', { name: 'Firefox on Windows: Log out' }).click()
+  const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Log out' })
+  await confirm.click()
+  await expect(devices).toHaveCount(2)
+  await navigate(firefox, 'Groups')
+  await expect(firefox.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+
+  await expect(devices.last()).toContainText('Unknown device')
+  await page.getByRole('button', { name: 'Log out all others' }).click()
+  await confirm.click()
+  await expect(devices).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Log out all others' })).toBeHidden()
+  await navigate(script, 'Groups')
+  await expect(script.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await navigate(page, 'Groups')
+  await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
+})
+
 test('a reset link sets a new password and its token is never sent in an address', async ({
   page,
   browser,
@@ -190,6 +226,7 @@ test('no page is wider than the screen', async ({ page }) => {
     '/archive',
     '/settings',
     '/settings/profile',
+    '/settings/security',
     '/settings/registration',
     '/settings/users',
   ]) {

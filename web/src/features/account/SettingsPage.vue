@@ -24,6 +24,7 @@ import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 import AdminSettings from './AdminSettings.vue'
+import DevicesCard from './DevicesCard.vue'
 import PasskeysCard from './PasskeysCard.vue'
 import PasswordCard from './PasswordCard.vue'
 import ProfileCard from './ProfileCard.vue'
@@ -170,6 +171,7 @@ const [busy, deleteAccount] = useBusy(async () => {
         <template v-else-if="section === 'security'">
           <PasswordCard />
           <PasskeysCard />
+          <DevicesCard />
         </template>
         <AdminSettings
           v-else-if="session.user.is_admin && (section === 'registration' || section === 'users')"

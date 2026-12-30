@@ -61,18 +61,6 @@ func (t tx) DeleteReset(userID int64) error {
 	return t.exec(`DELETE FROM password_resets WHERE user_id = ?`, userID)
 }
 
-func (t tx) RevokeSession(id string, expiresAt time.Time) error {
-	return t.exec(`INSERT OR IGNORE INTO revoked_sessions VALUES (?, ?)`, id, expiresAt.Unix())
-}
-
-func (t tx) SessionRevoked(id string) (bool, error) {
-	return get(t, column[bool], `SELECT EXISTS (SELECT 1 FROM revoked_sessions WHERE id = ?)`, id)
-}
-
-func (t tx) DeleteExpiredSessions(now time.Time) error {
-	return t.exec(`DELETE FROM revoked_sessions WHERE expires_at <= ?`, now.Unix())
-}
-
 func (t tx) RegistrationMode() (domain.RegistrationMode, error) {
 	return get(t, column[domain.RegistrationMode], `SELECT CASE WHEN EXISTS (SELECT 1 FROM users)
 		THEN coalesce((SELECT value FROM settings WHERE key = 'registration'), ?) ELSE ? END`,

@@ -47,15 +47,23 @@ func (c *request) setCookie(value string, maxAge int) {
 }
 
 func (c *request) startSession(u domain.User) error {
-	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{u.TokenVersion, jwt.RegisteredClaims{
-		ID:        rand.Text(),
-		Subject:   strconv.FormatInt(u.ID, 10),
-		ExpiresAt: jwt.NewNumericDate(time.Now().Add(c.config.SessionLifetime)),
-	}}).SignedString(c.secret)
-	if err == nil {
-		c.setCookie(token, int(c.config.SessionLifetime.Seconds()))
+	s := app.Session{
+		ID: rand.Text(), UserID: u.ID, TokenVersion: u.TokenVersion,
+		ExpiresAt: time.Now().Add(c.config.SessionLifetime), UserAgent: c.r.UserAgent(),
 	}
-	return err
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{s.TokenVersion, jwt.RegisteredClaims{
+		ID:        s.ID,
+		Subject:   strconv.FormatInt(s.UserID, 10),
+		ExpiresAt: jwt.NewNumericDate(s.ExpiresAt),
+	}}).SignedString(c.secret)
+	if err != nil {
+		return err
+	}
+	if err := c.app.SaveSession(c.r.Context(), s); err != nil {
+		return err
+	}
+	c.setCookie(token, int(c.config.SessionLifetime.Seconds()))
+	return nil
 }
 
 func (c *request) endSession() { c.setCookie("", -1) }
@@ -73,7 +81,7 @@ func (c *request) authenticate() error {
 		return nil //nolint:nilerr // an invalid token means not signed in
 	}
 	id, _ := strconv.ParseInt(cl.Subject, 10, 64) // 0 never exists
-	session := app.Session{ID: cl.ID, UserID: id, TokenVersion: cl.Version, ExpiresAt: cl.ExpiresAt.Time}
+	session := app.Session{ID: cl.ID, UserID: id, TokenVersion: cl.Version, ExpiresAt: cl.ExpiresAt.Time, UserAgent: c.r.UserAgent()}
 	u, err := c.app.Authenticate(c.r.Context(), session)
 	if errors.Is(err, domain.ErrLoginRequired) {
 		return nil

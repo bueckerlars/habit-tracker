@@ -41,6 +41,9 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/me/passkeys", startPasskeyRegistration)
 	authed("POST /api/me/passkeys/{request}", finishPasskeyRegistration)
 	authed("DELETE /api/me/passkeys/{id}", deletePasskey)
+	authed("GET /api/me/sessions", listDevices)
+	authed("DELETE /api/me/sessions", logoutOthers)
+	authed("DELETE /api/me/sessions/{id}", logoutDevice)
 
 	// The core checks that the user is an admin.
 	authed("GET /api/admin", getAdmin)

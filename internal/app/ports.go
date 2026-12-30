@@ -46,9 +46,15 @@ type Users interface {
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
 	DeleteReset(userID int64) error
 
-	RevokeSession(id string, expiresAt time.Time) error
+	RevokeSession(id string, expiresAt time.Time) error // also takes it off the list
 	SessionRevoked(id string) (bool, error)
 	DeleteExpiredSessions(now time.Time) error
+	// Listed sessions only inform their user. One that is missing can still be valid.
+	SaveSession(s Session, now time.Time) error                                          // adds it or updates the last use
+	SessionUsed(id string) (time.Time, error)                                            // long ago if it is not listed
+	TrimSessions(userID int64, keep int) error                                           // drops those unused for longest from the list
+	DeleteSessionsOf(userID int64) error                                                 // from the list
+	Devices(userID int64, currentSession string, now time.Time) ([]domain.Device, error) // current one first, then latest use
 
 	PasskeysOf(userID int64) ([]domain.Passkey, error) // oldest first
 	PasskeyByCredential(credentialID []byte) (domain.Passkey, error)

@@ -256,6 +256,16 @@ export const de: Messages = {
   deletePasskey: 'Passkey löschen',
   deletePasskeyText:
     'Du kannst dich damit nicht mehr anmelden. Dein Gerät bietet ihn eventuell weiter an, bis du ihn auch dort löschst.',
+  devices: 'Geräte',
+  devicesText: 'Hier bist du angemeldet.',
+  deviceOn: (browser, system) => `${browser} auf ${system}`,
+  unknownDevice: 'Unbekanntes Gerät',
+  thisDevice: 'Dieses Gerät',
+  lastUsed: (time) => `Zuletzt verwendet: ${time}`,
+  logoutDevice: 'Gerät abmelden',
+  logoutDeviceText: 'Dort musst du dich danach neu anmelden.',
+  logoutOthers: 'Alle anderen abmelden',
+  logoutOthersText: 'Du bleibst nur auf diesem Gerät angemeldet.',
   deleteAccount: 'Konto löschen',
   deleteAccountText:
     'Dein Konto und alle Gewohnheiten werden gelöscht. Deine Gruppen gehen an das dienstälteste Mitglied. Das lässt sich nicht rückgängig machen.',

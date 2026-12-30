@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -132,23 +133,44 @@ type Session struct {
 	UserID       int64
 	TokenVersion int
 	ExpiresAt    time.Time
+	UserAgent    string // what the browser calls itself
 }
 
 // Authenticate returns the user of a session, or ErrLoginRequired if the session has ended.
 func (a *App) Authenticate(ctx context.Context, s Session) (domain.User, error) {
-	return view(ctx, a, func(tx Tx) (domain.User, error) {
-		u, err := tx.User(s.UserID)
-		if errors.Is(err, domain.ErrNotFound) || err == nil && u.TokenVersion != s.TokenVersion {
-			return domain.User{}, domain.ErrLoginRequired
-		} else if err != nil {
+	var used time.Time
+	u, err := view(ctx, a, func(tx Tx) (domain.User, error) {
+		u, err := activeUser(tx, s)
+		if err != nil {
 			return u, err
 		}
-		revoked, err := tx.SessionRevoked(s.ID)
-		if err == nil && revoked {
-			return domain.User{}, domain.ErrLoginRequired
-		}
+		used, err = tx.SessionUsed(s.ID)
 		return u, err
 	})
+	if err != nil || a.now().Sub(used) < usedInterval {
+		return u, err
+	}
+	// Also lists sessions from before there was a list.
+	if err := a.SaveSession(ctx, s); errors.Is(err, domain.ErrLoginRequired) {
+		return domain.User{}, err
+	} else if err != nil {
+		slog.Warn("cannot note the use of a session", "error", err) // no reason to refuse the request
+	}
+	return u, nil
+}
+
+func activeUser(tx Tx, s Session) (domain.User, error) {
+	u, err := tx.User(s.UserID)
+	if errors.Is(err, domain.ErrNotFound) || err == nil && u.TokenVersion != s.TokenVersion {
+		return domain.User{}, domain.ErrLoginRequired
+	} else if err != nil {
+		return u, err
+	}
+	revoked, err := tx.SessionRevoked(s.ID)
+	if err == nil && revoked {
+		return domain.User{}, domain.ErrLoginRequired
+	}
+	return u, err
 }
 
 // Logout ends a single session, even if someone copied its token.
@@ -215,10 +237,13 @@ func unchanged(tx Tx, confirmed domain.User) (domain.User, error) {
 	return u, err
 }
 
-// savePassword also voids any open reset link.
+// savePassword also voids any open reset link and empties the list of sessions, which have all ended.
 func savePassword(tx Tx, u domain.User, hash string) (domain.User, error) {
 	u.SetPassword(hash)
 	if err := tx.UpdateUser(u); err != nil {
+		return u, err
+	}
+	if err := tx.DeleteSessionsOf(u.ID); err != nil {
 		return u, err
 	}
 	return u, tx.DeleteReset(u.ID)
