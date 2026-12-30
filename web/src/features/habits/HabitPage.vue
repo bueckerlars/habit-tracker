@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, CalendarPlus, CalendarSearch } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,7 +19,7 @@ import YearGrid from './YearGrid.vue'
 import { scheduleText, streakText } from './format'
 
 // Shows my own habit, or read-only that of a group member.
-const { params } = useRoute()
+const { params, query } = useRoute()
 const router = useRouter()
 const habit = ref<Progress>()
 const username = ref('')
@@ -36,7 +36,11 @@ async function load() {
     habit.value = await api<Progress>('GET', `/habits/${params.id}`)
   }
 }
-watch(today, load, { immediate: true })
+watch(today, load)
+load().then(async () => {
+  await nextTick() // the dialog must exist before its day changes
+  if (typeof query.day === 'string') day.value = query.day
+})
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))

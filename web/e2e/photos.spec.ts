@@ -57,6 +57,20 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await expect(anna.getByRole('button', { name: 'lars: Comments (1)' })).toBeVisible()
   await expect(anna.getByText('Fast!')).toBeVisible()
 
+  // the owner gets a hint until they looked
+  await page.goto('/')
+  await expect(page.getByRole('img', { name: 'New for you' }).filter({ visible: true })).toBeVisible()
+  await page.getByRole('link', { name: /Feed/ }).filter({ visible: true }).click()
+  const news = page.getByRole('region', { name: 'New for you' })
+  await expect(news.getByRole('listitem')).toHaveText([/anna Fast!/, /anna 💪/])
+  await expect(news.getByRole('img', { name: 'New' })).toHaveCount(2)
+  await expect(page.getByRole('navigation').getByRole('img', { name: 'New for you' })).toHaveCount(0)
+  await news.getByRole('link', { name: /Fast!/ }).click()
+  await expect(page.getByRole('dialog').getByText('Fast!')).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Run: Photo' })).toBeVisible()
+  await expect(page.getByRole('navigation').getByRole('img', { name: 'New for you' })).toHaveCount(0)
+
   await page.getByRole('button', { name: 'Run: Photo' }).click()
   const photo = page.getByRole('dialog').getByRole('img', { name: 'Photo' })
   const before = await photo.getAttribute('src')

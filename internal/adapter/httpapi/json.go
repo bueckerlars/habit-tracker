@@ -125,6 +125,21 @@ type feedJSON struct {
 	More  bool           `json:"more"`
 }
 
+type newsJSON struct {
+	User     memberJSON    `json:"user"`
+	Habit    newsHabitJSON `json:"habit"`
+	Day      string        `json:"day"`
+	Reaction string        `json:"reaction"` // empty for a comment
+	Comment  string        `json:"comment"`  // empty for a reaction
+	Unseen   bool          `json:"unseen"`
+}
+
+type newsHabitJSON struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+}
+
 type memberProgressJSON struct {
 	User      memberJSON     `json:"user"`
 	Habit     progressJSON   `json:"habit"`
@@ -221,6 +236,10 @@ func toFeedItem(i app.FeedItem) feedItemJSON {
 		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
 		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Archived},
 	}
+}
+
+func toNews(n app.News) newsJSON {
+	return newsJSON{toMember(n.User), newsHabitJSON{n.HabitID, n.HabitName, n.HabitEmoji}, n.Day, n.Reaction, n.Comment, n.Unseen}
 }
 
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {

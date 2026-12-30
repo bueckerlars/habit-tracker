@@ -81,6 +81,16 @@ export interface FeedItem extends Entry {
   user: Member
   habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'archived'>
 }
+export interface News {
+  user: Member
+  habit: Pick<Habit, 'id' | 'name' | 'emoji'>
+  day: string
+  /** Empty for a comment. */
+  reaction: string
+  /** Empty for a reaction. */
+  comment: string
+  unseen: boolean
+}
 export interface MemberProgress {
   user: Member
   habit: Progress

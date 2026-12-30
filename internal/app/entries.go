@@ -110,7 +110,7 @@ func (a *App) React(ctx context.Context, actor Actor, id domain.EntryID, emoji s
 		if h.Archived {
 			return domain.ErrForbidden
 		}
-		return tx.AddReaction(id, actor.UserID, emoji)
+		return tx.AddReaction(id, actor.UserID, emoji, a.now())
 	})
 }
 

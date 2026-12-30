@@ -72,3 +72,13 @@ func getFeed(c *request) (any, error) {
 	items, more, err := c.app.Feed(c.r.Context(), c.actor, before)
 	return feedJSON{mapAll(items, toFeedItem), more}, err
 }
+
+func hasNews(c *request) (any, error) {
+	unseen, err := c.app.HasNews(c.r.Context(), c.actor)
+	return map[string]bool{"unseen": unseen}, err
+}
+
+func readNews(c *request) (any, error) {
+	news, err := c.app.ReadNews(c.r.Context(), c.actor)
+	return mapAll(news, toNews), err
+}

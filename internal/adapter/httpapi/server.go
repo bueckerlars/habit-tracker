@@ -71,6 +71,8 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)
 
 	authed("GET /api/feed", getFeed)
+	authed("GET /api/news", hasNews)
+	authed("POST /api/news/read", readNews)
 	authed("GET /api/groups", listGroups)
 	authed("POST /api/groups", createGroup)
 	authed("GET /api/groups/{id}", getGroup)

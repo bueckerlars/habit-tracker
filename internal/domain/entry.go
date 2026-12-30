@@ -67,3 +67,13 @@ func CheckPhoto(image []byte) error {
 	}
 	return nil
 }
+
+// News is a reaction or a comment that someone left on an entry of another user.
+type News struct {
+	User                  Member
+	HabitID               int64
+	HabitName, HabitEmoji string
+	Day                   string
+	Reaction, Comment     string // one of them is empty
+	CreatedAt             time.Time
+}

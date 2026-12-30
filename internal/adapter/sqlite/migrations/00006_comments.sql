@@ -7,7 +7,7 @@ CREATE TABLE comments (
     day        TEXT NOT NULL,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, -- who wrote it
     text       TEXT NOT NULL,
-    created_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL, -- in milliseconds
     FOREIGN KEY (habit_id, owner_id, day) REFERENCES entries(habit_id, user_id, day) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
