@@ -153,7 +153,7 @@ func TestSharing(t *testing.T) {
 	// Seeing is not touching.
 	_, err = core.Habit(t.Context(), owner, h)
 	expect(t, err, domain.ErrNotFound)
-	_, err = core.SetDay(t.Context(), owner, h, owner.Today, 1)
+	_, err = core.SetDay(t.Context(), owner, h, owner.Today, 1, false)
 	expect(t, err, domain.ErrNotFound)
 	if s := detail(t, core, owner, id).Shared; len(s) != 1 || s[0].Habit.CanEdit || len(s[0].Habit.Shares) != 0 {
 		t.Errorf("shared %+v", s)

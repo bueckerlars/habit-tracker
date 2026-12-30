@@ -21,6 +21,7 @@ type Tx interface {
 	Users
 	Registration
 	Habits
+	Entries
 	Groups
 }
 
@@ -71,6 +72,7 @@ type Habits interface {
 
 	Entries(habitID, userID int64) (map[string]int, error)       // count per day
 	SetEntry(habitID, userID int64, day string, count int) error // 0 removes it
+	// MoveEntries keeps everything attached to the entries.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
 	Shares(habitID int64) (groupIDs []int64, err error)
@@ -78,6 +80,14 @@ type Habits interface {
 	RemoveShares(groupID, userID int64) error
 	// SharedHabits returns the active personal habits a user shares with a group.
 	SharedHabits(groupID, userID int64) ([]domain.Habit, error)
+}
+
+// Entries covers single entries and what is attached to them.
+type Entries interface {
+	EntryCount(e domain.EntryID) (int, error)
+	Reactions(e domain.EntryID) ([]domain.Reaction, error) // oldest first
+	AddReaction(e domain.EntryID, userID int64, emoji string) error
+	RemoveReaction(e domain.EntryID, userID int64, emoji string) error
 }
 
 type Groups interface {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Check, Minus, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import type { Progress } from '@/lib/types'
@@ -20,17 +21,21 @@ const done = computed(() => count.value >= target.value)
 let queue = Promise.resolve()
 let latest = 0
 let answer: Progress | undefined
+const confirming = ref(false)
 watch([saved, today], () => {
   count.value = saved.value
 })
 
-function set(value: number) {
+function set(value: number, discard = false) {
   const turn = ++latest
   count.value = value
   const day = today.value
   const request = queue.then(async () => {
     try {
-      answer = await api<Progress>('PUT', `/habits/${props.habit.id}/days/${day}`, { count: value })
+      answer = await api<Progress>('PUT', `/habits/${props.habit.id}/days/${day}`, { count: value, discard })
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.message !== 'entry_in_use') throw error
+      if (turn === latest) confirming.value = true
     } finally {
       if (turn === latest) {
         count.value = answer ? (answer.days[today.value]?.count ?? 0) : saved.value
@@ -68,5 +73,12 @@ const main = () => set(target.value > 1 ? count.value + 1 : done.value ? 0 : 1)
       <template v-if="target > 1">{{ count }}/{{ target }} <Plus class="size-4" /></template>
       <Check v-else class="size-5" :class="!done && 'text-muted-foreground/50'" :stroke-width="3" />
     </button>
+    <ConfirmDialog
+      v-model:open="confirming"
+      :title="t('deleteEntry')"
+      :text="t('deleteEntryText')"
+      :action="t('delete')"
+      @confirm="set(0, true)"
+    />
   </div>
 </template>

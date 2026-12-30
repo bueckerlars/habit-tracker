@@ -72,6 +72,10 @@ export const de: Messages = {
   increase: 'Eins hinzufügen',
   decrease: 'Eins entfernen',
   editDay: 'Tag bearbeiten',
+  viewDay: 'Tag ansehen',
+  reactions: 'Reaktionen',
+  deleteEntry: 'Eintrag löschen?',
+  deleteEntryText: 'Die Reaktionen darauf werden mitgelöscht. Das lässt sich nicht rückgängig machen.',
   date: 'Datum',
   count: 'Anzahl',
   currentStreak: 'Aktuelle Serie',
@@ -177,5 +181,6 @@ export const de: Messages = {
   too_many_attempts: 'Zu viele Versuche. Versuche es in 15 Minuten wieder.',
   archive_first: 'Archiviere die Gewohnheit zuerst.',
   before_joining: 'Du kannst nur Tage seit deinem Beitritt eintragen.',
+  entry_in_use: 'Auf diesen Eintrag wurde reagiert.',
   owner_cannot_leave: 'Übertrage zuerst die Leitung.',
 }

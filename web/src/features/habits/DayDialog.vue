@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Minus, Plus } from '@lucide/vue'
 import { ref, watch } from 'vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,10 +13,12 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
+import { session } from '@/lib/session'
 import type { Habit, Progress } from '@/lib/types'
+import EntryDetails from './EntryDetails.vue'
 
 const props = defineProps<{ habit: Habit }>()
 /** The selected day; the dialog is open while it is set. */
@@ -24,6 +27,7 @@ const emit = defineEmits<{ updated: [habit: Progress] }>()
 
 const full = ref<Progress>() // the list only knows the last year, but any day can be picked here
 const count = ref(0)
+const confirming = ref(false)
 
 watch(day, async (value, old) => {
   if (value && !old) {
@@ -33,19 +37,22 @@ watch(day, async (value, old) => {
   count.value = full.value?.days[day.value ?? '']?.count ?? 0
 })
 
-async function save() {
-  emit(
-    'updated',
-    await api<Progress>('PUT', `/habits/${props.habit.id}/days/${day.value}`, { count: Number(count.value) }),
-  )
-  day.value = undefined
+async function save(discard: boolean) {
+  const body = { count: Number(count.value), discard }
+  try {
+    emit('updated', await api<Progress>('PUT', `/habits/${props.habit.id}/days/${day.value}`, body))
+    day.value = undefined
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.message !== 'entry_in_use') throw error
+    confirming.value = true
+  }
 }
 </script>
 
 <template>
   <Dialog :open="!!day" @update:open="day = undefined">
     <DialogContent>
-      <form class="grid gap-4" @submit.prevent="save">
+      <form class="grid gap-4" @submit.prevent="save(false)">
         <DialogHeader>
           <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
           <DialogDescription>{{ t('editDay') }}</DialogDescription>
@@ -95,10 +102,24 @@ async function save() {
             /></Button>
           </div>
         </div>
+        <EntryDetails
+          v-if="day && full?.days[day]"
+          :habit-id="habit.id"
+          :user-id="session.user!.id"
+          :day="day"
+          :archived="habit.archived"
+        />
         <DialogFooter
           ><Button type="submit" :disabled="!full">{{ t('save') }}</Button></DialogFooter
         >
       </form>
+      <ConfirmDialog
+        v-model:open="confirming"
+        :title="t('deleteEntry')"
+        :text="t('deleteEntryText')"
+        :action="t('delete')"
+        @confirm="save(true)"
+      />
     </DialogContent>
   </Dialog>
 </template>

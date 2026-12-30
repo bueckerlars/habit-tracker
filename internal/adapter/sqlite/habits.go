@@ -155,7 +155,7 @@ func (t tx) SetEntry(habitID, userID int64, day string, count int) error {
 	if count == 0 {
 		return t.exec(`DELETE FROM entries WHERE habit_id = ? AND user_id = ? AND day = ?`, habitID, userID, day)
 	}
-	return t.exec(`INSERT OR REPLACE INTO entries VALUES (?, ?, ?, ?)`, habitID, userID, day, count)
+	return t.exec(`INSERT INTO entries VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET count = excluded.count`, habitID, userID, day, count)
 }
 
 func (t tx) MoveEntries(fromHabitID, toHabitID, userID int64) error {

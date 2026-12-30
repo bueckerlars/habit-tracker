@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, CalendarPlus } from '@lucide/vue'
+import { ArrowLeft, CalendarPlus, CalendarSearch } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
@@ -9,9 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
+import { session } from '@/lib/session'
 import type { MemberProgress, Progress } from '@/lib/types'
 import CheckControl from './CheckControl.vue'
 import DayDialog from './DayDialog.vue'
+import EntryDialog from './EntryDialog.vue'
 import HabitMenu from './HabitMenu.vue'
 import YearGrid from './YearGrid.vue'
 import { scheduleText, streakText } from './format'
@@ -94,12 +96,13 @@ const back = () => router.push(params.group ? `/groups/${params.group}` : habit.
             </SelectContent>
           </Select>
           <Button v-if="editable" variant="outline" @click="day = today"><CalendarPlus /> {{ t('editDay') }}</Button>
+          <Button v-else variant="outline" @click="day = today"><CalendarSearch /> {{ t('viewDay') }}</Button>
         </div>
         <YearGrid
           :days="habit.days"
           :color="habit.color"
           :year="period === 'rolling' ? undefined : Number(period)"
-          :interactive="editable"
+          :interactive="editable ? 'all' : 'entries'"
           @select="day = $event"
         />
         <div
@@ -119,6 +122,13 @@ const back = () => router.push(params.group ? `/groups/${params.group}` : habit.
         </div>
       </CardContent>
     </Card>
-    <DayDialog v-model:day="day" :habit="habit" @updated="habit = $event" />
+    <EntryDialog
+      v-if="!editable"
+      v-model:day="day"
+      :habit="habit"
+      :user-id="Number(params.user ?? session.user!.id)"
+      :username="username || session.user!.username"
+    />
+    <DayDialog v-else v-model:day="day" :habit="habit" @updated="habit = $event" />
   </div>
 </template>

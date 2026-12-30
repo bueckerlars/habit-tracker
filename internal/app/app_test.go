@@ -124,7 +124,7 @@ func TestTravellingWest(t *testing.T) {
 	}
 
 	expect(t, core.UpdateHabit(t.Context(), behind, p.ID, daily(2)), nil)
-	p, err = core.SetDay(t.Context(), behind, p.ID, behind.Today, 2)
+	p, err = core.SetDay(t.Context(), behind, p.ID, behind.Today, 2, false)
 	expect(t, err, nil)
 	if p.Rule.Target != 2 || !p.DoneToday || p.Current != 1 {
 		t.Errorf("target %d, done %v, streak %d: the latest edit must win", p.Rule.Target, p.DoneToday, p.Current)

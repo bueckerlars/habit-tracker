@@ -48,11 +48,14 @@ func leaveHabit(c *request) (any, error) {
 }
 
 func setDay(c *request) (any, error) {
-	in, err := decode[struct{ Count int }](c)
+	in, err := decode[struct {
+		Count   int
+		Discard bool
+	}](c)
 	if err != nil {
 		return nil, err
 	}
-	p, err := c.app.SetDay(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Count)
+	p, err := c.app.SetDay(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Count, in.Discard)
 	return toProgress(p), err
 }
 
