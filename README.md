@@ -140,7 +140,7 @@ docker run --rm --volumes-from "$(docker compose ps -aq habit-tracker)" alpine s
 docker compose start
 ```
 
-This discards everything since the backup, also logouts and new passwords. Afterwards, use “Log out all others” in the settings if a device was lost, and repeat password changes.
+This discards everything since the backup, also logouts and new passwords. Afterwards, use “Log out all others” in the settings if a device was lost, repeat password changes, and revoke API tokens again that you had revoked since.
 
 ## Architecture
 

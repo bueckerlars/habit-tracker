@@ -100,7 +100,7 @@ func (a *App) ActiveHabit(ctx context.Context, actor Actor, id int64) (Progress,
 // Without a day it is today, without an amount one step.
 func (a *App) AddToDay(ctx context.Context, actor Actor, id int64, day string, amount *int) (Progress, error) {
 	return query(ctx, a, func(tx Tx) (p Progress, err error) {
-		h, err := tx.Habit(id) // setDay checks the access
+		h, err := viewHabit(tx, actor, id) // before anything else, so that errors tell nothing about habits of others
 		if err != nil {
 			return
 		}

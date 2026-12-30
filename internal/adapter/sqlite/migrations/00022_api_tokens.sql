@@ -1,6 +1,6 @@
 -- +goose Up
 CREATE TABLE api_tokens (
-    id         INTEGER PRIMARY KEY,
+    id         INTEGER PRIMARY KEY AUTOINCREMENT, -- never reused, so an outdated list cannot revoke a newer token
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name       TEXT NOT NULL,
     can_log    INTEGER NOT NULL, -- otherwise it only reads

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"strings"
@@ -270,4 +271,45 @@ func TestAPITokensUseTheZoneOfTheApp(t *testing.T) {
 	if n := length(u.call(200, "GET", "/me/sessions", nil)["list"]); n != 1 {
 		t.Errorf("%d sessions, a token must not create any", n)
 	}
+}
+
+type bodyFunc func([]byte) (int, error)
+
+func (f bodyFunc) Read(p []byte) (int, error) { return f(p) }
+
+func TestRevokingEndsARequestThatWaitsForItsBody(t *testing.T) {
+	u, _ := newServer(t).signup("admin")
+	u.call(200, "POST", "/habits", running)
+	_, header := u.newAPIToken("First", true)
+	id := func() any { return u.call(200, "GET", "/me/tokens", nil)["list"].([]any)[0].(obj)["id"] }
+	first := id()
+
+	body := strings.NewReader(`{"amount": 1}`)
+	r := httptest.NewRequest("POST", "/api/v1/habits/1/log", bodyFunc(func(p []byte) (int, error) {
+		if body.Len() > 0 {
+			u.call(200, "DELETE", fmt.Sprintf("/me/tokens/%v", first), nil)
+		}
+		return body.Read(p)
+	}))
+	r.Header.Set(header[0], header[1])
+	w := httptest.NewRecorder()
+	u.h.ServeHTTP(w, r)
+	if w.Code != 401 {
+		t.Errorf("status %d: %s", w.Code, w.Body)
+	}
+
+	u.newAPIToken("Second", true)
+	if id() == first {
+		t.Error("the id was used again")
+	}
+}
+
+func TestTheAPIRefusesTextAfterTheBody(t *testing.T) {
+	u, _ := newServer(t).signup("admin")
+	u.call(200, "POST", "/habits", running)
+	_, header := u.newAPIToken("Test", true)
+	for _, body := range []string{`{"amount":1}{"amount":5}`, `{"amount":1} x`, `{"amount":1}{}`} {
+		u.v1(400, "POST", "/habits/1/log", body, header...)
+	}
+	u.v1(200, "POST", "/habits/1/log", "{\"amount\":1}\n", header...)
 }

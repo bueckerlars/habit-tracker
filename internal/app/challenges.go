@@ -144,7 +144,9 @@ func challengeCounts(tx Tx, actor Actor, c domain.Challenge, participants map[in
 		return cleanDays(tx, actor, c, rules, participants)
 	}
 	out := map[int64]int{}
-	for i, r := range rules { // one after the other, because each has its own target
+	// One after the other, because each has its own target.
+	// shortcut: a query per rule, half a second for 20 challenges of a habit changed daily for a year; join habit_rules if that happens
+	for i, r := range rules {
 		from, until := c.From, min(c.Until, actor.Today)
 		if i > 0 {
 			from = max(from, r.From)

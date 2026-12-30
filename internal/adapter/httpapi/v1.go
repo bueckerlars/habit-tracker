@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -33,6 +34,12 @@ type habitV1 struct {
 // withToken lets in only who sends an API token in the Authorization header.
 func withToken(logs bool, h handler) handler {
 	return func(c *request) (any, error) {
+		// First, so that a request that is held open cannot outlive its token.
+		body, err := io.ReadAll(c.r.Body)
+		if err != nil {
+			return nil, domain.ErrInvalid
+		}
+		c.r.Body = io.NopCloser(bytes.NewReader(body))
 		scheme, token, _ := strings.Cut(c.r.Header.Get("Authorization"), " ")
 		if !strings.EqualFold(scheme, "Bearer") {
 			token = ""
@@ -62,11 +69,14 @@ func (c *request) toHabitV1(p app.Progress) habitV1 {
 	}
 }
 
-// decodeV1 refuses unknown fields: a misspelled one would otherwise log something else than intended.
+// decodeV1 refuses unknown fields and anything after the object: a mistake would otherwise log something else than intended.
 func decodeV1[T any](c *request) (in T, err error) {
 	d := json.NewDecoder(c.r.Body)
 	d.DisallowUnknownFields()
-	if err = d.Decode(&in); err != nil && !errors.Is(err, io.EOF) { // without a body
+	if err = d.Decode(&in); errors.Is(err, io.EOF) { // without a body
+		return in, nil
+	}
+	if err != nil || d.Decode(&struct{}{}) != io.EOF {
 		return in, domain.ErrInvalid
 	}
 	return in, nil

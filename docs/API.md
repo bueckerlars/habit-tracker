@@ -204,7 +204,7 @@ rest_command:
     headers:
       Authorization: !secret habit_tracker_auth
     content_type: "application/json"
-    payload: '{"amount": {{ amount }}}'
+    payload: '{"amount": {{ amount | int }}}'
 ```
 
 For example, to log a glass of water with a button helper:
@@ -221,6 +221,8 @@ automation:
           habit: 7
           amount: 250
 ```
+
+The filter `int` is there because Home Assistant stores numbers such as `250.0`, which are refused.
 
 The sensor follows at its next update. Restart Home Assistant after changing `configuration.yaml`.
 
