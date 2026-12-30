@@ -122,6 +122,38 @@ type statsJSON struct {
 	FirstDay string               `json:"first_day"`          // empty without habits
 }
 
+// reviewJSON looks back on one calendar year.
+type reviewJSON struct {
+	FirstYear   int                  `json:"first_year"` // with anything to look back on
+	ActiveDays  int                  `json:"active_days"`
+	Done        int                  `json:"done"`
+	Streak      *reviewStreakJSON    `json:"streak"`
+	Regular     *reviewRateJSON      `json:"regular"`
+	BestWeekday int                  `json:"best_weekday"` // 0 = Monday, -1 = none
+	BestMonth   int                  `json:"best_month"`   // 0 = January, -1 = none
+	Clean       []reviewCleanJSON    `json:"clean"`        // habits to quit
+	Days        map[string]shareJSON `json:"days"`
+}
+
+type reviewStreakJSON struct {
+	Name   string `json:"name"`
+	Emoji  string `json:"emoji"`
+	Length int    `json:"length"`
+	Weekly bool   `json:"weekly"` // counted in weeks
+}
+
+type reviewRateJSON struct {
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Rate  int    `json:"rate"` // percent
+}
+
+type reviewCleanJSON struct {
+	Name  string `json:"name"`
+	Emoji string `json:"emoji"`
+	Days  int    `json:"days"`
+}
+
 type groupJSON struct {
 	ID          int64  `json:"id"`
 	Name        string `json:"name"`
@@ -272,6 +304,23 @@ func toRange(p streak.Pause) rangeJSON {
 
 func toBreak(b domain.Break) breakJSON { return breakJSON{b.ID, b.HabitID, toRange(b.Pause)} }
 
+func toReview(r app.Review) reviewJSON {
+	out := reviewJSON{
+		FirstYear: r.FirstYear, ActiveDays: r.ActiveDays, Done: r.Done,
+		BestWeekday: r.BestWeekday, BestMonth: r.BestMonth, Days: toDayShares(r.Days),
+		Clean: mapAll(r.Clean, func(c app.ReviewClean) reviewCleanJSON {
+			return reviewCleanJSON{c.Habit.Name, c.Habit.Emoji, c.Days}
+		}),
+	}
+	if s := r.Streak; s != nil {
+		out.Streak = &reviewStreakJSON{s.Habit.Name, s.Habit.Emoji, s.Length, s.Weekly}
+	}
+	if b := r.Regular; b != nil {
+		out.Regular = &reviewRateJSON{b.Habit.Name, b.Habit.Emoji, b.Rate}
+	}
+	return out
+}
+
 func toProgress(p app.Progress) progressJSON {
 	days := make(map[string]dayJSON, len(p.Days))
 	for d, v := range p.Days {
@@ -293,6 +342,14 @@ func toProgress(p app.Progress) progressJSON {
 
 func toShares(s []streak.Share) []shareJSON {
 	return mapAll(s, func(v streak.Share) shareJSON { return shareJSON(v) })
+}
+
+func toDayShares(s map[string]streak.Share) map[string]shareJSON {
+	days := make(map[string]shareJSON, len(s))
+	for d, v := range s {
+		days[d] = shareJSON(v)
+	}
+	return days
 }
 
 func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerID, g.MemberCount} }

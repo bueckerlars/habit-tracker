@@ -1,17 +1,21 @@
 <script setup lang="ts">
+import { CalendarDays } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api } from '@/lib/api'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
-import type { Days, Share, Statistics } from '@/lib/types'
+import type { Statistics } from '@/lib/types'
 import GridScale from './GridScale.vue'
 import WeekdayChart from './WeekdayChart.vue'
 import YearGrid from './YearGrid.vue'
+import { shareDays, shareText } from './format'
 
 const COLOR = 'green'
 const period = ref('rolling')
@@ -34,20 +38,14 @@ const years = computed(() => {
   const first = Number(rolling.value?.first_day.slice(0, 4))
   return Array.from({ length: Math.max(1, current - first + 1) }, (_, i) => String(current - i))
 })
-const level = ({ done, of }: Share) => (done === of ? 4 : Math.ceil((3 * done) / of))
-const days = computed<Days>(() =>
-  Object.fromEntries(
-    Object.entries(grid.value?.days ?? {}).map(([day, s]) => [day, { count: s.done, level: level(s) }]),
-  ),
-)
-function dayText(day: string) {
-  const share = grid.value?.days[day]
-  return share ? t('doneOf', share.done, share.of) : t('nothing')
-}
 </script>
 
 <template>
-  <PageHeader :title="t('stats')" :subtitle="t('statsText')" />
+  <PageHeader :title="t('stats')" :subtitle="t('statsText')">
+    <Button v-if="rolling?.first_day" variant="outline" size="lg" as-child
+      ><RouterLink :to="`/review/${today.slice(0, 4)}`"><CalendarDays /> {{ t('review') }}</RouterLink></Button
+    >
+  </PageHeader>
   <EmptyState v-if="rolling && !rolling.first_day" :title="t('noStats')" :text="t('noStatsText')" />
   <div v-else-if="rolling && grid" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <Card>
@@ -59,7 +57,13 @@ function dayText(day: string) {
             <SelectItem v-for="y in years" :key="y" :value="y">{{ y }}</SelectItem>
           </SelectContent>
         </Select>
-        <YearGrid :days="days" :breaks="[]" :color="COLOR" :year="grid.year" :text="dayText" />
+        <YearGrid
+          :days="shareDays(grid.days)"
+          :breaks="[]"
+          :color="COLOR"
+          :year="grid.year"
+          :text="(day) => shareText(grid!.days[day])"
+        />
         <div
           class="flex items-center justify-end gap-1 text-xs text-muted-foreground"
           :class="`habit-${COLOR}`"

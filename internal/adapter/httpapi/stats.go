@@ -16,9 +16,5 @@ func getStats(c *request) (any, error) {
 		}
 	}
 	s, err := c.app.Statistics(c.r.Context(), c.actor, year)
-	days := make(map[string]shareJSON, len(s.Days))
-	for d, v := range s.Days {
-		days[d] = shareJSON(v)
-	}
-	return statsJSON{days, toShares(s.Weekdays), s.FirstDay}, err
+	return statsJSON{toDayShares(s.Days), toShares(s.Weekdays), s.FirstDay}, err
 }

@@ -121,6 +121,25 @@ export interface Statistics {
   first_day: string
 }
 
+/** Looks back on one calendar year. */
+export interface Review {
+  /** With anything to look back on. */
+  first_year: number
+  active_days: number
+  /** Over all habits. */
+  done: number
+  streak: { name: string; emoji: string; length: number; weekly: boolean } | null
+  regular: { name: string; emoji: string; rate: number } | null
+  /** 0 = Monday, -1 = none. */
+  best_weekday: number
+  /** 0 = January, -1 = none. */
+  best_month: number
+  /** Habits to quit. */
+  clean: { name: string; emoji: string; days: number }[]
+  /** Over all habits, or of those to quit if nothing else was done. */
+  days: Statistics['days']
+}
+
 export interface Member {
   id: number
   username: string
