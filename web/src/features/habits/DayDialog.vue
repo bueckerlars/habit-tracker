@@ -37,6 +37,10 @@ watch(day, async (value, old) => {
   count.value = full.value?.days[day.value ?? '']?.count ?? 0
 })
 
+async function refresh() {
+  emit('updated', await api<Progress>('GET', `/habits/${props.habit.id}`))
+}
+
 async function save(discard: boolean) {
   const body = { count: Number(count.value), discard }
   try {
@@ -109,6 +113,7 @@ async function save(discard: boolean) {
         :user-id="session.user!.id"
         :day="day"
         :archived="habit.archived"
+        @changed="refresh"
       />
       <DialogFooter
         ><Button type="submit" form="day-form" :disabled="!full">{{ t('save') }}</Button></DialogFooter

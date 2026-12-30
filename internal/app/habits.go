@@ -20,8 +20,9 @@ type HabitView struct {
 type Progress struct {
 	HabitView
 	streak.Stats
-	FirstDay string  // first day that can be logged; empty for personal habits
-	Shares   []int64 // groups, only for the actor's own habits
+	FirstDay string       // first day that can be logged; empty for personal habits
+	Shares   []int64      // groups, only for the actor's own habits
+	Photo    domain.Photo // of today's entry
 }
 
 // viewHabit returns a habit the actor may see as participant or group member,
@@ -81,6 +82,9 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	p.Stats = streak.Compute(rules, pauses, entries, participant.JoinedOn, actor.Today)
 	if !full {
 		dropOldDays(p.Days, actor.Today)
+	}
+	if p.Photo, err = tx.Photo(domain.EntryID{HabitID: v.ID, UserID: userID, Day: actor.Today}); err != nil {
+		return
 	}
 	if userID == actor.UserID {
 		p.Shares, err = tx.Shares(v.ID)

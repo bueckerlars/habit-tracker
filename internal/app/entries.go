@@ -9,6 +9,7 @@ import (
 // Entry is one logged day with everything attached to it.
 type Entry struct {
 	Count     int
+	Photo     domain.Photo
 	Reactions []domain.Reaction
 	Comments  []domain.Comment
 }
@@ -52,6 +53,9 @@ func requireVisible(tx Tx, actor Actor, h domain.Habit) error {
 func (a *App) Entry(ctx context.Context, actor Actor, id domain.EntryID) (Entry, error) {
 	return view(ctx, a, func(tx Tx) (e Entry, err error) {
 		if _, e.Count, err = visibleEntry(tx, actor, id); err != nil {
+			return
+		}
+		if e.Photo, err = tx.Photo(id); err != nil {
 			return
 		}
 		if e.Reactions, err = tx.Reactions(id); err != nil {
@@ -143,8 +147,57 @@ func (a *App) DeleteComment(ctx context.Context, actor Actor, id domain.EntryID,
 	})
 }
 
+// SetPhoto adds or replaces the photo of one of the actor's entries.
+func (a *App) SetPhoto(ctx context.Context, actor Actor, id domain.EntryID, image []byte) error {
+	if err := domain.CheckPhoto(image); err != nil {
+		return err
+	}
+	photo := domain.Photo{Entry: id, Version: hashToken(string(image))[:16]}
+	return a.run(ctx, func(tx Tx) error {
+		h, err := ownEntry(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if h.Archived {
+			return domain.ErrForbidden
+		}
+		return tx.SavePhoto(photo, image, a.now())
+	})
+}
+
+func (a *App) RemovePhoto(ctx context.Context, actor Actor, id domain.EntryID) error {
+	return a.run(ctx, func(tx Tx) error {
+		if _, err := ownEntry(tx, actor, id); err != nil {
+			return err
+		}
+		return tx.DeletePhoto(id)
+	})
+}
+
+func ownEntry(tx Tx, actor Actor, id domain.EntryID) (domain.Habit, error) {
+	h, _, err := visibleEntry(tx, actor, id)
+	if err == nil && id.UserID != actor.UserID {
+		err = domain.ErrForbidden
+	}
+	return h, err
+}
+
+// Photo returns the image to everyone who may see the entry.
+func (a *App) Photo(ctx context.Context, actor Actor, id domain.EntryID) ([]byte, error) {
+	return view(ctx, a, func(tx Tx) ([]byte, error) {
+		if _, _, err := visibleEntry(tx, actor, id); err != nil {
+			return nil, err
+		}
+		return tx.PhotoImage(id)
+	})
+}
+
 // requireUnused protects what is attached to an entry from being deleted by accident.
 func requireUnused(tx Tx, id domain.EntryID) error {
+	photo, err := tx.Photo(id)
+	if err != nil {
+		return err
+	}
 	reactions, err := tx.Reactions(id)
 	if err != nil {
 		return err
@@ -153,7 +206,7 @@ func requireUnused(tx Tx, id domain.EntryID) error {
 	if err != nil {
 		return err
 	}
-	if len(reactions)+len(comments) > 0 {
+	if photo.Version != "" || len(reactions)+len(comments) > 0 {
 		return domain.ErrEntryInUse
 	}
 	return nil

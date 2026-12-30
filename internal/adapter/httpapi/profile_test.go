@@ -103,3 +103,27 @@ func TestVersion(t *testing.T) {
 		t.Errorf("got %v", v)
 	}
 }
+
+func TestPhotoLimits(t *testing.T) {
+	c := newServer(t)
+	lars, larsID := c.signup("lars")
+	h := id(lars.call(200, "POST", "/habits", running))
+	lars.call(200, "PUT", fmt.Sprintf("/habits/%d/days/%s", h, day0(0)), obj{"count": 1})
+	entry := fmt.Sprintf("/habits/%d/entries/%d/%s", h, larsID, day0(0))
+
+	// The largest photo passes, although other requests are much more limited.
+	largest := append(picture(t, 1600), make([]byte, 1<<20)...)[:1<<20]
+	lars.call(200, "PUT", entry+"/photo", obj{"image": largest})
+	lars.call(400, "PUT", entry+"/photo", obj{"image": append(largest, 0)})
+	lars.call(400, "POST", entry+"/comments", obj{"text": "x", "image": largest})
+	c.call(401, "PUT", entry+"/photo", obj{"image": largest})
+
+	address := lars.call(200, "GET", entry, nil)["photo"].(string)
+	w := lars.raw("GET", address, "")
+	if w.Code != 200 || !bytes.Equal(w.Body.Bytes(), largest) || w.Header().Get("Content-Type") != "image/jpeg" {
+		t.Errorf("status %d, %d bytes of %s", w.Code, w.Body.Len(), w.Header().Get("Content-Type"))
+	}
+	if w := c.raw("GET", address, ""); w.Code != 401 {
+		t.Errorf("a stranger got status %d", w.Code)
+	}
+}

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api } from '@/lib/api'
+import { session } from '@/lib/session'
 import type { Entry } from '@/lib/types'
 import CommentList from './CommentList.vue'
+import EntryPhoto from './EntryPhoto.vue'
 import ReactionBar from './ReactionBar.vue'
 
 // Everything attached to an entry, which must exist.
@@ -32,6 +34,13 @@ watch(
 
 <template>
   <div v-if="entry" class="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <EntryPhoto
+      :path="path"
+      :photo="entry.photo"
+      :mine="userId === session.user?.id"
+      :archived="archived"
+      @changed="changed"
+    />
     <ReactionBar :path="path" :reactions="entry.reactions" :archived="archived" @changed="changed" />
     <ul v-if="entry.reactions.length" class="text-sm text-muted-foreground">
       <li v-for="r in entry.reactions" :key="r.user.id + r.emoji">{{ r.emoji }} {{ r.user.username }}</li>

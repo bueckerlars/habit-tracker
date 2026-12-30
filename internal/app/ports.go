@@ -112,6 +112,11 @@ type Entries interface {
 	Comments(e domain.EntryID) ([]domain.Comment, error) // oldest first
 	AddComment(e domain.EntryID, c domain.Comment) error
 	DeleteComment(id int64) error
+
+	Photo(e domain.EntryID) (domain.Photo, error) // without a version if there is none
+	PhotoImage(e domain.EntryID) ([]byte, error)
+	SavePhoto(p domain.Photo, image []byte, createdAt time.Time) error // replaces an earlier one
+	DeletePhoto(e domain.EntryID) error
 }
 
 type Groups interface {

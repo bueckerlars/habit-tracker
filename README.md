@@ -28,6 +28,7 @@ Self-hosted, for you and the people who keep you going.
 - 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past, and archiving pauses a streak.
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
+- 📷 **Photos** as proof for an entry, shrunk in the browser and without their location
 - 👏 **Reactions and comments** on the entries of others in your groups
 - 🙂 **Profiles** with a picture and a few words about you, visible to your groups
 - 📱 **Mobile and desktop** layouts, installable to the home screen
@@ -152,7 +153,7 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 - [x] Reactions
 - [x] Comments
-- [ ] Photos as proof for an entry
+- [x] Photos as proof for an entry
 - [ ] A feed with the photos from your groups
 - [ ] Hints about new reactions and comments
 

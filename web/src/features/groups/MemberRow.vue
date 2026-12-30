@@ -45,6 +45,18 @@ const desktop = useMediaQuery('(min-width: 768px)')
       </span>
       <YearGrid :days="entry.habit.days" :color="entry.habit.color" :weeks="desktop ? undefined : 18" />
     </RouterLink>
+    <button
+      v-if="entry.habit.photo"
+      type="button"
+      class="justify-self-start rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      @click="day = today"
+    >
+      <img
+        :src="entry.habit.photo"
+        :alt="`${entry.user.username}: ${t('photo')}`"
+        class="size-20 rounded-lg object-cover"
+      />
+    </button>
     <div v-if="entry.habit.days[today]" class="flex flex-wrap items-center gap-1.5">
       <ReactionBar
         :path="`/habits/${entry.habit.id}/entries/${entry.user.id}/${today}`"

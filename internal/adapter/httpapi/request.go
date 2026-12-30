@@ -40,10 +40,13 @@ var statusByKind = map[domain.Kind]int{
 	domain.KindUnavailable:     http.StatusServiceUnavailable,
 }
 
-func (s *Server) serve(h handler) http.HandlerFunc {
+// maxBody is enough for every request without a photo.
+const maxBody = 64 << 10
+
+func (s *Server) serve(h handler, maxBody int64) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		start, status := time.Now(), http.StatusOK
-		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		result, err := s.handle(w, r, h)
 		var known domain.Error
 		switch {
