@@ -78,7 +78,7 @@ watch(
           {{ link.label }}
         </RouterLink>
       </nav>
-      <div class="mt-auto grid gap-2">
+      <div class="-mx-3 mt-auto grid min-w-0 gap-2 border-t border-sidebar-border px-3 pt-3">
         <UserMenu :user="session.user" />
         <VersionInfo class="justify-center" />
       </div>

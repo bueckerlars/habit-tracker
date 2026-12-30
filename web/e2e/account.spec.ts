@@ -265,7 +265,8 @@ test('language and theme are remembered', async ({ page }) => {
 })
 
 test('no page is wider than the screen', async ({ page }) => {
-  await register(page, 'lars')
+  // The longest username must stay inside the sidebar.
+  await register(page, 'abcdefghijklmnopqrstuvwxyz1234')
   const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenpflege'
   const { id } = await api(page, 'POST', '/habits', { name: long, emoji: '🧢', color: 'blue', rule: { kind: 'daily', target: 1000 } }) // prettier-ignore
   const group = await api(page, 'POST', '/groups', { name: long })
@@ -291,6 +292,10 @@ test('no page is wider than the screen', async ({ page }) => {
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) // prettier-ignore
     expect(overflow, path).toBe(0)
+    const aside = page.locator('aside')
+    if (await aside.isVisible()) {
+      expect(await aside.evaluate((el) => el.scrollWidth - el.clientWidth), path).toBe(0)
+    }
   }
 })
 
