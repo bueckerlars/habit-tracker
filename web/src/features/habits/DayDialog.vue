@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
@@ -14,6 +15,7 @@ import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Habit, Progress } from '@/lib/types'
 import EntryDetails from './EntryDetails.vue'
+import { MAX_COUNT, stepLabel, stepped } from './format'
 
 const props = defineProps<{ habit: Habit }>()
 /** The selected day; the dialog is open while it is set. */
@@ -92,16 +94,28 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
             @change="day = ($event.target as HTMLInputElement).value || day"
           />
         </div>
-        <div class="grid gap-2">
-          <Label for="count">{{ t('count') }}</Label>
+        <div v-if="habit.rule.kind === 'quit'" class="flex items-center justify-between gap-3">
+          <Label for="relapse">{{ t('relapseOnDay') }}</Label>
+          <Switch
+            id="relapse"
+            :model-value="count > 0"
+            :disabled="locked"
+            @update:model-value="count = $event ? 1 : 0"
+          />
+        </div>
+        <div v-else class="grid gap-2">
+          <Label for="count"
+            >{{ t('count') }}
+            <span v-if="habit.unit" class="font-normal text-muted-foreground">({{ habit.unit }})</span></Label
+          >
           <div class="flex gap-2">
             <Button
               type="button"
               variant="outline"
               size="icon"
-              :aria-label="t('decrease')"
+              :aria-label="stepLabel(habit, -1)"
               :disabled="locked || count <= 0"
-              @click="count--"
+              @click="count = stepped(habit, Number(count), -1)"
               ><Minus
             /></Button>
             <Input
@@ -110,7 +124,7 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
               :disabled="locked"
               type="number"
               min="0"
-              max="100000"
+              :max="MAX_COUNT"
               required
               class="text-center"
             />
@@ -118,9 +132,9 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
               type="button"
               variant="outline"
               size="icon"
-              :aria-label="t('increase')"
+              :aria-label="stepLabel(habit, 1)"
               :disabled="locked"
-              @click="count++"
+              @click="count = stepped(habit, Number(count), 1)"
               ><Plus
             /></Button>
           </div>

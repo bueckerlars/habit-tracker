@@ -27,13 +27,21 @@ export interface Device {
 }
 export type Registration = 'setup' | 'open' | 'closed' | 'invite'
 export interface Rule {
-  kind: 'daily' | 'weekdays' | 'weekly'
+  /** With quit, an entry is a relapse. */
+  kind: 'daily' | 'weekdays' | 'weekly' | 'quit'
   weekdays: number
   times: number
   target: number
 }
 
-export interface Habit {
+/** How I sort a habit into my own list. */
+export interface Place {
+  /** Empty = any time. */
+  time_of_day: '' | 'morning' | 'midday' | 'evening'
+  category: string
+}
+
+export interface Habit extends Place {
   id: number
   group_id: number | null
   group_name: string
@@ -41,6 +49,10 @@ export interface Habit {
   description: string
   emoji: string
   color: string
+  /** Of the counts, such as ml, or empty. */
+  unit: string
+  /** How much one tap adds. */
+  step: number
   archived: boolean
   rule: Rule
   can_edit: boolean
@@ -78,6 +90,8 @@ export interface Progress extends Habit {
   done_today: boolean
   days: Days
   first_day: string
+  /** First day that can be clean, only for a habit to quit. */
+  since?: string
   shares: number[]
   /** Address of the photo of today's entry or empty. */
   photo: string
@@ -118,6 +132,8 @@ export interface FeedItem extends Entry {
   day: string
   user: Member
   habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
+  /** Of a habit to quit. */
+  relapse: boolean
 }
 /** A nudge has neither habit, owner nor text. */
 export interface News {
@@ -156,7 +172,7 @@ export interface PreviousHabit {
   name: string
   emoji: string
   days: number
-  /** The group habit had another schedule or target on some of these days. */
+  /** The unit is another one, or the group habit had another schedule or target on some of these days. */
   differs: boolean
 }
 export interface GroupDetail extends Omit<Group, 'member_count'> {

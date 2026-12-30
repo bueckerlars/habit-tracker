@@ -230,3 +230,19 @@ func TestHabitLimit(t *testing.T) {
 	expect(t, core.DeleteHabit(t.Context(), actor, id), nil)
 	create(t, core, actor, "Run")
 }
+
+func TestOlderBrowsersKeepTheUnit(t *testing.T) {
+	core, _ := newApp(t)
+	actor := register(t, core, "admin")
+	d := daily(2000)
+	d.Unit, d.Step = "ml", 250
+	h, err := core.CreateHabit(t.Context(), actor, d)
+	expect(t, err, nil)
+	d.Name, d.Unit, d.Step = "Water", "", 0
+	expect(t, core.UpdateHabit(t.Context(), actor, h.ID, d), nil)
+	h, err = core.Habit(t.Context(), actor, h.ID)
+	expect(t, err, nil)
+	if h.Name != "Water" || h.Unit != "ml" || h.Step != 250 {
+		t.Errorf("got %+v", h.Details)
+	}
+}

@@ -44,6 +44,50 @@ test('fast taps are all counted, even on a slow connection', async ({ page }) =>
   await expect(add).toHaveText('4/8')
 })
 
+test('amounts with a unit are counted in steps', async ({ page }) => {
+  await page.getByRole('button', { name: 'New habit' }).first().click()
+  await page.getByLabel('Name').fill('Water')
+  await page.getByLabel('Target per day').fill('2000')
+  await page.getByLabel('Unit').fill('ml')
+  await page.getByLabel('Per tap').fill('750')
+  await page.getByRole('button', { name: 'Create' }).click()
+
+  const add = page.getByRole('button', { name: /Water: Add 750 ml/ })
+  await expect(add).toHaveText('0/2,000 ml')
+  for (let i = 0; i < 3; i++) await add.click()
+  await expect(add).toHaveText('2,250/2,000 ml')
+  await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', '1')
+
+  // Any amount can be typed, and minus stops at 0.
+  await page.locator(`[data-day="${day(0)}"]`).click()
+  await page.getByLabel('Count (ml)').fill('800')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(add).toHaveText('800/2,000 ml')
+  await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', '0.52')
+  const remove = page.getByRole('button', { name: 'Water: Remove 750 ml' })
+  await remove.click()
+  await remove.click()
+  await expect(add).toHaveText('0/2,000 ml')
+  await expect(remove).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  expect((await api(page, 'GET', '/habits'))[0].days).toEqual({})
+})
+
+test('long amounts leave room for the name on a narrow phone', async ({ page }) => {
+  const long = { ...habit('Donaudampfschifffahrt', { target: 100_000 }), unit: 'WWWWWWWWWWWW', step: 10_000 }
+  const { id } = await api(page, 'POST', '/habits', long)
+  await api(page, 'PUT', `/habits/${id}/days/${day(0)}`, { count: 100_000 })
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const path of ['/', `/habits/${id}`]) {
+    await page.goto(path)
+    for (const name of [/Add 10,000/, /Remove 10,000/, /More actions/])
+      await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+    const name = page.getByText('Donaudampfschifffahrt', { exact: true }).first()
+    expect((await name.boundingBox())!.width).toBeGreaterThan(100)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  }
+})
+
 // Without any answer the taps would be kept instead, see offline.spec.ts.
 const failure = { status: 500, json: { error: 'server_error' } }
 

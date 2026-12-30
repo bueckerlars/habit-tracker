@@ -1,5 +1,7 @@
 package httpapi
 
+import "habit-tracker/internal/domain"
+
 func listHabits(c *request) (any, error) {
 	habits, err := c.app.Habits(c.r.Context(), c.actor, c.r.URL.Query().Get("archived") == "1")
 	return mapAll(habits, toProgress), err
@@ -79,6 +81,14 @@ func orderHabits(c *request) (any, error) {
 		return nil, err
 	}
 	return nil, c.app.ReorderHabits(c.r.Context(), c.actor, in.IDs)
+}
+
+func setPlace(c *request) (any, error) {
+	in, err := decode[placeJSON](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.SetPlace(c.r.Context(), c.actor, c.pathID("id"), domain.Place(in))
 }
 
 func setShares(c *request) (any, error) {

@@ -24,11 +24,15 @@ func AddDays(d string, n int) string {
 // Rule is a schedule and target in force from a given day.
 type Rule struct {
 	From     string
-	Kind     string // daily, weekdays, weekly
+	Kind     string // daily, weekdays, weekly, quit
 	Weekdays int    // bitmask, bit 0 = Monday
 	Times    int    // per week, for weekly
 	Target   int
 }
+
+// Quit reports whether the habit is something to stop: an entry is a relapse. All
+// rules of a habit agree on that.
+func (r Rule) Quit() bool { return r.Kind == "quit" }
 
 // RuleOn returns the rule in force on a day. The first one also applies to all days before it.
 func RuleOn(rules []Rule, day string) Rule {
@@ -70,7 +74,7 @@ func (p Pause) Covers(d string) bool { return d >= p.Start && (p.End == "" || d 
 
 type Day struct {
 	Count int
-	Level int // 1-4, 4 = target reached
+	Level int // 1-4, 4 = target reached; 0 for a relapse
 }
 
 // Stats counts streaks in weeks if the current rule is weekly, otherwise in days.
@@ -84,6 +88,7 @@ type Stats struct {
 	WeekDone  int
 	DoneToday bool
 	Days      map[string]Day
+	Since     string // first day that can be clean, only for a habit to quit
 }
 
 func paused(pauses []Pause, d string) bool {
@@ -102,6 +107,9 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 	start = min(start, today) // after travelling west, today can be before the start
 	for d := range entries {
 		start = min(start, d)
+	}
+	if rules[0].Quit() {
+		return computeQuit(pauses, entries, start, today)
 	}
 	first, _ := time.Parse(DayFormat, start)
 	last, _ := time.Parse(DayFormat, today)
@@ -224,6 +232,39 @@ func Compute(rules []Rule, pauses []Pause, entries map[string]int, start, today 
 	s.Rate = -1
 	if expected > 0 {
 		s.Rate = int(math.Round(100 * achieved / expected))
+	}
+	return s
+}
+
+// computeQuit counts clean days, which are those without an entry. A day counts once it
+// is over, paused days count neither way, and a relapse always does. Nothing is ever due.
+func computeQuit(pauses []Pause, entries map[string]int, start, today string) Stats {
+	s := Stats{Days: make(map[string]Day, len(entries)), Since: start, Rate: -1}
+	first, _ := time.Parse(DayFormat, start)
+	last, _ := time.Parse(DayFormat, today)
+	windowStart := last.AddDate(0, 0, -29)
+	var clean, relapses int // in the last 30 days
+	var date []byte         // reused as in Compute
+	for d := first; !d.After(last); d = d.Add(24 * time.Hour) {
+		date = d.AppendFormat(date[:0], DayFormat)
+		inWindow := !d.Before(windowStart) && d.Before(last)
+		if count := entries[string(date)]; count > 0 {
+			s.Days[string(date)] = Day{Count: count}
+			s.Current = 0
+			if inWindow {
+				relapses++
+			}
+		} else if d.Before(last) && !paused(pauses, string(date)) {
+			s.Current++
+			s.Total++
+			s.Longest = max(s.Longest, s.Current)
+			if inWindow {
+				clean++
+			}
+		}
+	}
+	if clean+relapses > 0 {
+		s.Rate = int(math.Round(100 * float64(clean) / float64(clean+relapses)))
 	}
 	return s
 }

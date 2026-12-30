@@ -26,6 +26,7 @@ type HabitData struct {
 	Entries  map[string]int
 	Notes    map[string]string
 	Reminder string // time of day, empty without one
+	Place    domain.Place
 }
 
 // OwnPhoto is a photo of the actor with the name of its habit.
@@ -77,7 +78,7 @@ func (a *App) Export(ctx context.Context, actor Actor) (Data, error) {
 			if err != nil {
 				return data, err
 			}
-			d.JoinedOn = p.JoinedOn
+			d.JoinedOn, d.Place = p.JoinedOn, p.Place
 			if d.Rules, err = tx.Rules(h.ID); err != nil {
 				return data, err
 			}
@@ -176,7 +177,7 @@ func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
 		}
 		for _, d := range data.Habits {
 			position++
-			id, err := importHabit(tx, domain.Participant{UserID: actor.UserID, JoinedOn: d.JoinedOn, Position: position}, d)
+			id, err := importHabit(tx, domain.Participant{UserID: actor.UserID, JoinedOn: d.JoinedOn, Position: position, Place: d.Place}, d)
 			if err != nil {
 				return err
 			}
@@ -225,7 +226,7 @@ func (d *HabitData) normalize(today, latest string) error {
 	}
 	d.Rules[0].From = domain.FirstDay // the first schedule covers all days before the next one
 	for i, r := range d.Rules {
-		if !logged(r.From) || i > 0 && r.From <= d.Rules[i-1].From {
+		if !logged(r.From) || i > 0 && (r.From <= d.Rules[i-1].From || r.Quit() != d.Rules[0].Quit()) {
 			return domain.ErrInvalid
 		}
 		d.Rule = r // the last one stays, it is the current one
@@ -237,6 +238,12 @@ func (d *HabitData) normalize(today, latest string) error {
 
 	if err := domain.CheckReminder(d.Reminder); err != nil {
 		return err
+	}
+	if err := d.Place.Normalize(); err != nil {
+		return err
+	}
+	if d.Rule.Quit() && d.Reminder != "" {
+		return domain.ErrInvalid
 	}
 	d.JoinedOn = cmp.Or(d.JoinedOn, today)
 	if !logged(d.JoinedOn) {

@@ -26,7 +26,7 @@ test('the first admin sets up a profile, habits and a group', async ({ page }) =
   await expect(heading(page, 'Your first habits')).toBeFocused()
   await expectNoOverflow(page)
   await page.getByRole('button', { name: 'Drink water' }).click()
-  await expect(page.getByLabel('Target per day')).toHaveValue('8')
+  await expect(page.getByLabel('Target per day')).toHaveValue('2000')
   await page.getByLabel('Name').fill('Drink a large pot of green tea every single afternoon')
   await button(page, 'Create').click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Drink a large pot' })).toBeVisible()

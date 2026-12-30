@@ -19,19 +19,25 @@ import type { Progress } from '@/lib/types'
 
 /** The part of an exported file that the preview needs. The server checks everything. */
 interface DataFile {
-  habits: { name: string; emoji: string; archived?: boolean; entries?: Record<string, number> }[]
+  habits: {
+    name: string
+    emoji: string
+    archived?: boolean
+    entries?: Record<string, number>
+    rules?: { kind?: string }[]
+  }[]
 }
 
 const picker = useTemplateRef('picker')
 const file = shallowRef<DataFile>()
-const rows = ref<{ days: number; exists: boolean; chosen: boolean }[]>([])
+const rows = ref<{ days: number; quit: boolean; exists: boolean; chosen: boolean }[]>([])
 const chosen = computed(() => rows.value.filter((r) => r.chosen).length)
 
 async function parse(blob: File): Promise<DataFile> {
   if (blob.size > 100_000_000) throw new ApiError('invalid_file')
   const data = await blob.text().then(JSON.parse).catch(() => null) // prettier-ignore
   if (data?.format !== 'habit-tracker') throw new ApiError('invalid_file')
-  if (data.version > 1) throw new ApiError('newer_file')
+  if (data.version > 2) throw new ApiError('newer_file')
   const valid = (h: DataFile['habits'][number] | null) => typeof h?.name === 'string' && typeof h.emoji === 'string'
   if (!Array.isArray(data.habits) || !data.habits.every(valid)) throw new ApiError('invalid_file')
   return data
@@ -47,7 +53,8 @@ const [reading, read] = useBusy(async () => {
     const names = new Set(lists.flat().map((h) => h.name))
     rows.value = data.habits.map((h) => {
       const exists = names.has(h.name.trim())
-      return { days: Object.keys(h.entries ?? {}).length, exists, chosen: !exists }
+      const quit = h.rules?.[0]?.kind === 'quit'
+      return { days: Object.keys(h.entries ?? {}).length, quit, exists, chosen: !exists }
     })
     file.value = data
   } finally {
@@ -144,7 +151,7 @@ const [downloading, save] = useBusy(async (kind: string) => {
           <Label :for="`import-${i}`" class="grid min-w-0 flex-1 gap-0.5 py-1">
             <span class="truncate">{{ h.name }}</span>
             <span class="font-normal text-muted-foreground">
-              {{ t('loggedDays', rows[i]!.days) }}
+              {{ t(rows[i]!.quit ? 'relapses' : 'loggedDays', rows[i]!.days) }}
               <template v-if="h.archived"> · {{ t('inArchive') }}</template>
               <template v-if="rows[i]!.exists"> · {{ t('alreadyExists') }}</template>
             </span>

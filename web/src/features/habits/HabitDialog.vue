@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,8 +20,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
-import type { Habit, Rule } from '@/lib/types'
-import { scheduleText } from './format'
+import type { Habit, Place, Rule } from '@/lib/types'
+import { MAX_COUNT, placeOf, scheduleText } from './format'
+import PlaceFields from './PlaceFields.vue'
 import ReminderField from './ReminderField.vue'
 import { type Template, templates } from './templates'
 
@@ -33,9 +34,11 @@ const emit = defineEmits<{ saved: [] }>()
 const colors = ['green', 'teal', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow']
 const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️', '🎸', '🧹', '🚭', '🌱']
 
-const form = ref({ name: '', description: '', emoji: '', color: '' })
+const form = ref({ name: '', description: '', emoji: '', color: '', unit: '', step: 1 })
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
 const reminder = ref('')
+const place = ref<Place>(placeOf())
+const quit = computed(() => rule.value.kind === 'quit')
 
 function fill(h?: Template, description = '') {
   form.value = {
@@ -43,6 +46,8 @@ function fill(h?: Template, description = '') {
     description,
     emoji: h?.emoji ?? '💪',
     color: h?.color ?? 'green',
+    unit: h?.unit ?? '',
+    step: h?.step ?? 1,
   }
   rule.value = {
     kind: h?.rule.kind ?? 'daily',
@@ -51,27 +56,46 @@ function fill(h?: Template, description = '') {
     target: h?.rule.target ?? 1,
   }
 }
+let opening = 0 // so that a late answer does not close the dialog after it was opened again
 watch(
   open,
   () => {
+    opening++
     fill(props.habit ?? props.template, props.habit?.description)
     reminder.value = props.habit?.reminder ?? ''
+    place.value = placeOf(props.habit)
   },
   { immediate: true },
 )
 
 const [busy, save] = useBusy(async () => {
-  const body = { ...form.value, rule: rule.value }
+  // All of it now, because closing the dialog resets the form while the requests still run.
+  const current = opening
+  const wanted = { reminder: quit.value ? '' : reminder.value, place: { ...place.value } }
+  // Fields that are hidden may have been left empty.
+  const body = {
+    ...form.value,
+    step: form.value.step || 1,
+    rule: { ...rule.value, times: rule.value.times || 0, target: quit.value ? 1 : rule.value.target },
+  }
   let habit = props.habit
   if (habit) await api('PUT', `/habits/${habit.id}`, body)
   else habit = await api<Habit>('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
   try {
-    if (reminder.value !== habit.reminder) await api('PUT', `/habits/${habit.id}/reminder`, { time: reminder.value })
+    if (wanted.reminder !== habit.reminder) await api('PUT', `/habits/${habit.id}/reminder`, { time: wanted.reminder })
   } catch (error) {
     console.error(error)
     toast.error(t('reminderNotSaved', habit.name))
   }
-  open.value = false // also without the reminder, because saving again would create a second habit
+  try {
+    const { time_of_day, category } = wanted.place
+    if (time_of_day !== habit.time_of_day || category !== habit.category)
+      await api('PUT', `/habits/${habit.id}/place`, wanted.place)
+  } catch (error) {
+    console.error(error)
+    toast.error(t('placeNotSaved', habit.name))
+  }
+  if (current === opening) open.value = false // also without those two, because saving again would create a second habit
   emit('saved')
 })
 </script>
@@ -82,8 +106,8 @@ const [busy, save] = useBusy(async () => {
       <form class="grid gap-5" @submit.prevent="save">
         <DialogHeader>
           <DialogTitle>{{ habit ? t('editHabit') : t('newHabit') }}</DialogTitle>
-          <DialogDescription :class="!habit && 'sr-only'">{{
-            habit ? t('ruleHint') : t('schedule')
+          <DialogDescription :class="(!habit || quit) && 'sr-only'">{{
+            habit && !quit ? t('ruleHint') : t('schedule')
           }}</DialogDescription>
         </DialogHeader>
         <DropdownMenu v-if="!habit">
@@ -142,7 +166,7 @@ const [busy, save] = useBusy(async () => {
             </label>
           </div>
         </fieldset>
-        <div class="grid gap-2">
+        <div v-if="!habit || !quit" class="grid gap-2">
           <Label for="schedule">{{ t('schedule') }}</Label>
           <Select v-model="rule.kind">
             <SelectTrigger id="schedule" class="w-full"><SelectValue /></SelectTrigger>
@@ -150,6 +174,7 @@ const [busy, save] = useBusy(async () => {
               <SelectItem v-for="k in ['daily', 'weekdays', 'weekly'] as const" :key="k" :value="k">{{
                 t(k)
               }}</SelectItem>
+              <SelectItem v-if="!habit" value="quit">{{ t('quit') }}</SelectItem>
             </SelectContent>
           </Select>
           <ToggleGroup
@@ -174,12 +199,23 @@ const [busy, save] = useBusy(async () => {
             <Input id="times" v-model.number="rule.times" type="number" min="1" max="7" required />
           </template>
         </div>
-        <div class="grid gap-2">
-          <Label for="target">{{ t('target') }}</Label>
-          <Input id="target" v-model.number="rule.target" type="number" min="1" max="1000" required />
+        <p v-if="quit" class="text-xs text-muted-foreground">
+          {{ t('quitHint') }}
+          <template v-if="!groupId && !habit?.group_id">{{ t('quitEarlier') }}</template>
+        </p>
+        <div v-else class="grid gap-2">
+          <div class="grid grid-cols-[1.3fr_1fr_1fr] items-end gap-x-3 gap-y-2">
+            <Label for="target">{{ t('target') }}</Label>
+            <Label for="unit">{{ t('unit') }}</Label>
+            <Label for="step">{{ t('step') }}</Label>
+            <Input id="target" v-model.number="rule.target" type="number" min="1" :max="MAX_COUNT" required />
+            <Input id="unit" v-model="form.unit" maxlength="12" autocapitalize="none" />
+            <Input id="step" v-model.number="form.step" type="number" min="1" :max="MAX_COUNT" required />
+          </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>
-        <ReminderField v-if="!habit || habit.joined" v-model="reminder" />
+        <PlaceFields v-if="!habit || habit.joined" v-model="place" :quit="quit" />
+        <ReminderField v-if="!quit && (!habit || habit.joined)" v-model="reminder" />
         <DialogFooter>
           <Button type="submit" :disabled="busy || (rule.kind === 'weekdays' && !rule.weekdays)">{{
             habit ? t('save') : t('create')

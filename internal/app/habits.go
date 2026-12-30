@@ -15,8 +15,9 @@ import (
 type HabitView struct {
 	domain.Habit
 	CanEdit  bool
-	Joined   bool   // the actor participates
-	Reminder string // time of day for the actor, empty without one
+	Joined   bool         // the actor participates
+	Reminder string       // time of day for the actor, empty without one
+	Place    domain.Place // in the list of the actor
 }
 
 // Progress is one participant's view of a habit.
@@ -42,9 +43,9 @@ func viewHabit(tx Tx, actor Actor, id int64) (HabitView, error) {
 
 func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
 	v := HabitView{Habit: h, CanEdit: h.Group == nil || h.Group.OwnerID == actor.UserID}
-	_, err := tx.Participant(h.ID, actor.UserID)
+	p, err := tx.Participant(h.ID, actor.UserID)
 	if err == nil {
-		v.Joined = true
+		v.Joined, v.Place = true, p.Place
 		v.Reminder, err = tx.Reminder(h.ID, actor.UserID)
 		return v, err
 	}
@@ -81,7 +82,7 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	if err != nil {
 		return
 	}
-	breaks, visible, err := habitBreaks(tx, actor, v.Habit, participant)
+	breaks, visible, err := habitBreaks(tx, actor, v.Habit, participant, pauses)
 	if err != nil {
 		return
 	}
@@ -183,15 +184,21 @@ func createHabit(tx Tx, actor Actor, group *domain.HabitGroup, d domain.Details)
 
 func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.Details) error {
 	return a.run(ctx, func(tx Tx) error {
-		if err := d.Normalize(); err != nil {
-			return err
-		}
 		h, err := editableHabit(tx, actor, id)
 		if err != nil {
 			return err
 		}
+		if d.Step == 0 { // from a browser that still runs a version before 0.7
+			d.Unit, d.Step = h.Unit, h.Step
+		}
+		if err := d.Normalize(); err != nil {
+			return err
+		}
 		if h.Archived {
 			return domain.ErrForbidden
+		}
+		if h.Rule.Quit() != d.Rule.Quit() {
+			return domain.ErrInvalid // the entries would change their meaning
 		}
 		h.Details = d
 		if err := tx.UpdateHabit(h); err != nil {
@@ -368,6 +375,28 @@ func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []int64) error
 			}
 		}
 		return nil
+	})
+}
+
+// SetPlace sorts a habit into the actor's own list.
+func (a *App) SetPlace(ctx context.Context, actor Actor, id int64, place domain.Place) error {
+	if err := place.Normalize(); err != nil {
+		return err
+	}
+	return a.run(ctx, func(tx Tx) error {
+		v, err := viewHabit(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		if !v.Joined || v.Archived {
+			return domain.ErrForbidden
+		}
+		p, err := tx.Participant(v.ID, actor.UserID)
+		if err != nil {
+			return err
+		}
+		p.Place = place
+		return tx.SaveParticipant(v.ID, p)
 	})
 }
 

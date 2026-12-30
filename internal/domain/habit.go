@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -22,24 +23,33 @@ const (
 // FirstDay is the earliest day that can be logged.
 const FirstDay = "2000-01-01"
 
-// MaxCount is the highest count that can be logged for one day.
+// MaxCount is the highest count that can be logged for one day, and the highest target.
 const MaxCount = 100_000
 
 // Details is the part of a habit that can be edited.
 type Details struct {
 	Name, Description, Emoji, Color string
+	Unit                            string // of the counts, such as ml, or empty
+	Step                            int    // how much one tap adds
 	Rule                            streak.Rule
 }
 
 // Normalize trims and validates the details and clears rule fields that the schedule does not use.
 func (d *Details) Normalize() error {
 	d.Name, d.Description, d.Emoji = strings.TrimSpace(d.Name), strings.TrimSpace(d.Description), strings.TrimSpace(d.Emoji)
+	d.Unit = strings.TrimSpace(d.Unit)
+	d.Step = cmp.Or(d.Step, 1) // missing in files from before 0.7
 	r := &d.Rule
+	if r.Quit() {
+		d.Unit, d.Step = "", 1
+	}
 	ok := d.Name != "" && utf8.RuneCountInString(d.Name) <= 60 &&
 		utf8.RuneCountInString(d.Description) <= 500 &&
 		d.Emoji != "" && utf8.RuneCountInString(d.Emoji) <= 16 &&
 		slices.Contains(colors, d.Color) &&
-		r.Target >= 1 && r.Target <= 1000
+		utf8.RuneCountInString(d.Unit) <= 12 &&
+		d.Step >= 1 && d.Step <= MaxCount &&
+		r.Target >= 1 && r.Target <= MaxCount
 	switch r.Kind {
 	case "daily":
 		r.Weekdays, r.Times = 0, 0
@@ -49,6 +59,8 @@ func (d *Details) Normalize() error {
 	case "weekly":
 		r.Weekdays = 0
 		ok = ok && r.Times >= 1 && r.Times <= 7
+	case "quit":
+		r.Weekdays, r.Times, r.Target = 0, 0, 1
 	default:
 		ok = false
 	}
@@ -80,6 +92,22 @@ type Participant struct {
 	UserID   int64
 	JoinedOn string
 	Position int // in the participant's own list
+	Place    Place
+}
+
+// Place is how a participant sorts a habit into their own list. Nobody else sees it.
+type Place struct {
+	TimeOfDay string // empty = any time
+	Category  string
+}
+
+// Normalize trims and validates the place.
+func (p *Place) Normalize() error {
+	p.Category = strings.TrimSpace(p.Category)
+	if !slices.Contains([]string{"", "morning", "midday", "evening"}, p.TimeOfDay) || utf8.RuneCountInString(p.Category) > 30 {
+		return ErrInvalid
+	}
+	return nil
 }
 
 // CheckEntry reports whether p may log count for a day.

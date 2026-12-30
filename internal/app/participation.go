@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -30,14 +31,14 @@ func (a *App) JoinHabit(ctx context.Context, actor Actor, id int64) error {
 type PreviousHabit struct {
 	domain.Habit
 	Days    int  // with an entry
-	Differs bool // on some of these days the group habit had another schedule or target
+	Differs bool // the unit is another one, or on some of these days the group habit had another schedule or target
 }
 
 // previousHabits finds the copies the actor kept when leaving a group habit. Those
 // from before 0.6 or from an import are only known by their name. own are all habits of the actor.
 func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out []PreviousHabit, err error) {
 	for _, p := range own {
-		if p.Group != nil || p.OriginID != h.ID && !strings.EqualFold(p.Name, h.Name) {
+		if p.Group != nil || p.Rule.Quit() != h.Rule.Quit() || p.OriginID != h.ID && !strings.EqualFold(p.Name, h.Name) {
 			continue
 		}
 		entries, err := tx.Entries(p.ID, actor.UserID)
@@ -52,7 +53,7 @@ func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out
 		if err != nil {
 			return nil, err
 		}
-		differs := false
+		differs := len(entries) > 0 && p.Unit != h.Unit
 		for day := range entries {
 			a, b := streak.RuleOn(before, day), streak.RuleOn(after, day)
 			a.From, b.From = "", ""
@@ -109,12 +110,19 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 	if err != nil {
 		return err
 	}
+	to.Place = from.Place
 	to.JoinedOn = min(to.JoinedOn, from.JoinedOn)
 	for day := range entries {
 		to.JoinedOn = min(to.JoinedOn, day) // personal habits take entries from before they were created
 	}
-	for day := range notes {
-		to.JoinedOn = min(to.JoinedOn, day)
+	// The days of a habit to quit count as clean from the first day on, so a note from before must not add any.
+	// shortcut: taking back a relapse from before the habit was created keeps that day as the first one, store the start separately if that matters
+	if rules, err := tx.Rules(toID); err != nil {
+		return err
+	} else if !rules[0].Quit() {
+		for day := range notes {
+			to.JoinedOn = min(to.JoinedOn, day)
+		}
 	}
 	if err := tx.SaveParticipant(toID, to); err != nil {
 		return err
@@ -216,7 +224,15 @@ func detach(tx Tx, actor Actor, h domain.Habit, userID int64) error {
 	if err != nil {
 		return err
 	}
-	if len(entries)+len(notes) > 0 {
+	keep := len(entries)+len(notes) > 0
+	if h.Rule.Quit() && !keep { // days without an entry are a history too
+		p, err := tx.Participant(h.ID, userID)
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
+			return err
+		}
+		keep = err == nil && p.JoinedOn < actor.Today
+	}
+	if keep {
 		if err := moveToPersonalCopy(tx, actor, h, userID); err != nil {
 			return err
 		}

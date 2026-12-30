@@ -51,19 +51,21 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 	anna.call(200, "PUT", entry+"/photo", obj{"image": testPhoto(t)})
 	anna.call(200, "PUT", habit+"/reminder", obj{"time": "20:15"})
 	bob.call(200, "PUT", habit+"/reminder", obj{"time": "07:30"})
+	anna.call(200, "PUT", habit+"/place", obj{"time_of_day": "evening", "category": "Outside"})
+	bob.call(200, "PUT", habit+"/place", obj{"time_of_day": "midday", "category": "Duty"})
 	bob.call(200, "PUT", habit+"/days/"+day0(0), obj{"count": 77})
 	bob.call(200, "PUT", habit+"/days/"+day0(0)+"/note", obj{"text": "bobs secret"})
 	bob.call(200, "POST", entry+"/comments", obj{"text": "bobs comment"})
 	bob.call(200, "PUT", entry+"/reactions", obj{"emoji": "🔥", "on": true})
 
 	file := string(anna.export("json"))
-	for _, want := range []string{`"format":"habit-tracker","version":1`, `"group":"Runners"`, `"` + day0(0) + `":1`, "mine & only", `"reminder":"20:15"`} {
+	for _, want := range []string{`"format":"habit-tracker","version":2`, `"group":"Runners"`, `"` + day0(0) + `":1`, "mine & only", `"reminder":"20:15","time_of_day":"evening","category":"Outside"`} {
 		if !strings.Contains(file, want) {
 			t.Errorf("%s is missing in %s", want, file)
 		}
 	}
 	texts := file + string(anna.export("csv"))
-	for _, secret := range []string{"77", "bob", "🔥", "07:30"} {
+	for _, secret := range []string{"77", "bob", "🔥", "07:30", "midday", "Duty"} {
 		if strings.Contains(texts, secret) {
 			t.Errorf("%q is in the export", secret)
 		}
@@ -81,11 +83,15 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 
 func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "=1+1;=2", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 2}})))
+	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "=1+1;=2", "unit": "=ml", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 2}})))
 	u.call(200, "PUT", path+"/days/"+day0(-1), obj{"count": 2})
 	u.call(200, "PUT", path+"/days/"+day0(0), obj{"count": 1})
 	u.call(200, "PUT", path+"/days/"+day0(0)+"/note", obj{"text": "@SUM(A1), \"ü\"\nsecond line"})
 	u.call(200, "PUT", path+"/days/"+day0(-2)+"/note", obj{"text": "-1"})
+
+	quit := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "Smoking", "emoji": "🚭", "color": "teal", "rule": obj{"kind": "quit", "target": 1}})))
+	u.call(200, "PUT", quit+"/days/"+day0(-1), obj{"count": 1})
+	u.call(200, "PUT", quit+"/days/"+day0(-2)+"/note", obj{"text": "easy"})
 
 	data := u.export("csv")
 	text, ok := strings.CutPrefix(string(data), "\ufeff")
@@ -97,10 +103,12 @@ func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := [][]string{
-		{"day", "habit", "count", "target", "completed", "note"},
-		{day0(-2), "'=1+1;'=2", "0", "2", "no", "'-1"},
-		{day0(-1), "'=1+1;'=2", "2", "2", "yes", ""},
-		{day0(0), "'=1+1;'=2", "1", "2", "no", "'@SUM(A1), \"ü\"\nsecond line"},
+		{"day", "habit", "count", "target", "completed", "note", "unit"},
+		{day0(-2), "'=1+1;'=2", "0", "2", "no", "'-1", "'=ml"},
+		{day0(-1), "'=1+1;'=2", "2", "2", "yes", "", "'=ml"},
+		{day0(0), "'=1+1;'=2", "1", "2", "no", "'@SUM(A1), \"ü\"\nsecond line", "'=ml"},
+		{day0(-2), "Smoking", "0", "1", "", "easy", ""},
+		{day0(-1), "Smoking", "1", "1", "no", "", ""},
 	}
 	if !slices.EqualFunc(rows, want, slices.Equal[[]string]) {
 		t.Errorf("rows %q", rows)
@@ -189,7 +197,7 @@ func TestImport(t *testing.T) {
 		"no JSON":             {"PNG", "invalid_file"},
 		"another file":        {`{"habits": [` + habit + `]}`, "invalid_file"},
 		"no version":          {`{"format": "habit-tracker", "habits": [` + habit + `]}`, "invalid_file"},
-		"newer version":       {`{"format": "habit-tracker", "version": 2, "habits": [` + habit + `]}`, "newer_file"},
+		"newer version":       {`{"format": "habit-tracker", "version": 3, "habits": [` + habit + `]}`, "newer_file"},
 		"cut off":             {head + `"habits": [` + habit, "invalid_file"},
 		"no habits":           {head + `"habits": null}`, "invalid_file"},
 		"habits are a number": {head + `"habits": 5}`, "invalid_file"},

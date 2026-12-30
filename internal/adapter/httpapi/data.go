@@ -26,7 +26,7 @@ import (
 
 const (
 	fileFormat  = "habit-tracker"
-	fileVersion = 1
+	fileVersion = 2 // since 0.7: habits to quit, units, higher targets
 )
 
 type fileJSON struct {
@@ -42,15 +42,19 @@ type fileHabit struct {
 	Description string            `json:"description"`
 	Emoji       string            `json:"emoji"`
 	Color       string            `json:"color"`
+	Unit        string            `json:"unit,omitempty"`
+	Step        int               `json:"step,omitempty"`
 	Archived    bool              `json:"archived"`
 	Group       string            `json:"group"` // only for information, empty for a personal habit
 	JoinedOn    string            `json:"joined_on"`
 	Rules       few[fileRule]     `json:"rules"`
 	Pauses      few[fileRange]    `json:"pauses"` // while it was archived
 	Breaks      few[fileRange]    `json:"breaks"`
-	Entries     map[string]int    `json:"entries"`            // count per day
-	Notes       map[string]string `json:"notes"`              // text per day
-	Reminder    string            `json:"reminder,omitempty"` // HH:MM
+	Entries     map[string]int    `json:"entries"`               // count per day
+	Notes       map[string]string `json:"notes"`                 // text per day
+	Reminder    string            `json:"reminder,omitempty"`    // HH:MM
+	TimeOfDay   string            `json:"time_of_day,omitempty"` // morning, midday or evening
+	Category    string            `json:"category,omitempty"`
 }
 
 type fileRule struct {
@@ -132,9 +136,9 @@ func (r fileRange) pause() streak.Pause {
 
 func toFileHabit(d app.HabitData) fileHabit {
 	out := fileHabit{
-		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Archived: d.Archived, JoinedOn: d.JoinedOn,
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step, Archived: d.Archived, JoinedOn: d.JoinedOn,
 		Rules: mapAll(d.Rules, toFileRule), Pauses: mapAll(d.Pauses, toFileRange), Breaks: mapAll(d.Breaks, toFileRange),
-		Entries: d.Entries, Notes: d.Notes, Reminder: d.Reminder,
+		Entries: d.Entries, Notes: d.Notes, Reminder: d.Reminder, TimeOfDay: d.Place.TimeOfDay, Category: d.Place.Category,
 	}
 	if d.Group != nil {
 		out.Group = d.Group.Name
@@ -144,7 +148,7 @@ func toFileHabit(d app.HabitData) fileHabit {
 
 func (h fileHabit) data() app.HabitData {
 	return app.HabitData{
-		Habit:    domain.Habit{Details: domain.Details{Name: h.Name, Description: h.Description, Emoji: h.Emoji, Color: h.Color}, Archived: h.Archived},
+		Habit:    domain.Habit{Details: domain.Details{Name: h.Name, Description: h.Description, Emoji: h.Emoji, Color: h.Color, Unit: h.Unit, Step: h.Step}, Archived: h.Archived},
 		JoinedOn: h.JoinedOn,
 		Rules:    mapAll(h.Rules, fileRule.rule),
 		Pauses:   mapAll(h.Pauses, fileRange.pause),
@@ -152,6 +156,7 @@ func (h fileHabit) data() app.HabitData {
 		Entries:  h.Entries,
 		Notes:    h.Notes,
 		Reminder: h.Reminder,
+		Place:    domain.Place{TimeOfDay: h.TimeOfDay, Category: h.Category},
 	}
 }
 
@@ -211,16 +216,19 @@ func writeCSV(w io.Writer, habits []app.HabitData) error {
 		return err
 	}
 	out := csv.NewWriter(w)
-	_ = out.Write([]string{"day", "habit", "count", "target", "completed", "note"}) // Error reports a failure
+	_ = out.Write([]string{"day", "habit", "count", "target", "completed", "note", "unit"}) // Error reports a failure
 	for _, h := range habits {
 		days := slices.AppendSeq(slices.Collect(maps.Keys(h.Entries)), maps.Keys(h.Notes))
 		slices.Sort(days)
 		for _, day := range slices.Compact(days) {
-			count, target, completed := h.Entries[day], streak.RuleOn(h.Rules, day).Target, "no"
-			if count >= target {
+			rule := streak.RuleOn(h.Rules, day)
+			count, target, completed := h.Entries[day], rule.Target, "no"
+			if rule.Quit() && count == 0 {
+				completed = "" // only a note
+			} else if !rule.Quit() && count >= target {
 				completed = "yes"
 			}
-			_ = out.Write([]string{day, plainCell(h.Name), strconv.Itoa(count), strconv.Itoa(target), completed, plainCell(h.Notes[day])})
+			_ = out.Write([]string{day, plainCell(h.Name), strconv.Itoa(count), strconv.Itoa(target), completed, plainCell(h.Notes[day]), plainCell(h.Unit)})
 		}
 	}
 	out.Flush()

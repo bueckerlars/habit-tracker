@@ -7,7 +7,12 @@ import { t } from '@/lib/i18n'
 import type { PreviousHabit } from '@/lib/types'
 
 /** `join` gets the habit whose history comes along, or nothing for a fresh start. */
-const props = defineProps<{ previous: PreviousHabit[]; join: (previous?: number) => Promise<void> }>()
+const props = defineProps<{
+  previous: PreviousHabit[]
+  /** The days with an entry are relapses. */
+  quit: boolean
+  join: (previous?: number) => Promise<void>
+}>()
 const open = ref(false)
 const [busy, choose] = useBusy(async (previous?: number) => {
   await props.join(previous)
@@ -35,7 +40,7 @@ const start = () => (props.previous.length ? (open.value = true) : choose())
         <span class="text-xl" aria-hidden="true">{{ p.emoji }}</span>
         <span class="grid min-w-0 flex-1">
           <span class="truncate">{{ p.name }}</span>
-          <span class="font-normal text-muted-foreground">{{ t('loggedDays', p.days) }}</span>
+          <span class="font-normal text-muted-foreground">{{ t(quit ? 'relapses' : 'loggedDays', p.days) }}</span>
           <span v-if="p.differs" class="font-normal whitespace-normal">{{ t('historyDiffers') }}</span>
         </span>
       </Button>

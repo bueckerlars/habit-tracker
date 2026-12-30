@@ -64,7 +64,10 @@ function tap(event: MouseEvent) {
         class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-background text-2xl"
         >{{ item.habit.emoji }}</span
       >
-      <h2 class="min-w-0 text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
+      <div class="min-w-0">
+        <h2 class="text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
+        <p v-if="item.relapse" class="text-sm">{{ t('relapse') }}</p>
+      </div>
     </div>
     <!-- The double tap is a shortcut, the reactions below do the same. -->
     <div v-if="item.photo" class="relative touch-manipulation select-none" @click="tap">

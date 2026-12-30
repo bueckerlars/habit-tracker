@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  ListFilter,
   LogOut,
   MoreVertical,
   Pause,
@@ -12,7 +13,7 @@ import {
   Share2,
   Trash2,
 } from '@lucide/vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ import { t } from '@/lib/i18n'
 import type { Habit, Progress } from '@/lib/types'
 import BreakDialog from './BreakDialog.vue'
 import HabitDialog from './HabitDialog.vue'
+import PlaceDialog from './PlaceDialog.vue'
 import ReminderDialog from './ReminderDialog.vue'
 import ShareDialog from './ShareDialog.vue'
 
@@ -40,10 +42,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ removed: []; move: [offset: number] }>()
 
+const quit = computed(() => props.habit.rule.kind === 'quit')
 const editing = ref(false)
 const sharing = ref(false)
 const pausing = ref(false)
 const reminding = ref(false)
+const placing = ref(false)
 const deleting = ref(false)
 const leaving = ref(false)
 
@@ -77,10 +81,15 @@ async function restore(path = `/habits/${props.habit.id}`) {
         <DropdownMenuItem v-if="!habit.group_id && 'shares' in habit" @select="sharing = true"
           ><Share2 /> {{ t('share') }}</DropdownMenuItem
         >
-        <DropdownMenuItem v-if="habit.joined && !habit.can_edit" @select="reminding = true"
+        <DropdownMenuItem v-if="habit.joined && !habit.can_edit && !quit" @select="reminding = true"
           ><Bell /> {{ t('reminder') }}…</DropdownMenuItem
         >
-        <DropdownMenuItem v-if="habit.joined" @select="pausing = true"><Pause /> {{ t('break') }}…</DropdownMenuItem>
+        <DropdownMenuItem v-if="habit.joined && !habit.can_edit" @select="placing = true"
+          ><ListFilter /> {{ t('place') }}…</DropdownMenuItem
+        >
+        <DropdownMenuItem v-if="habit.joined && !quit" @select="pausing = true"
+          ><Pause /> {{ t('break') }}…</DropdownMenuItem
+        >
         <DropdownMenuSeparator v-if="canMoveUp || canMoveDown" />
         <DropdownMenuItem v-if="canMoveUp" @select="emit('move', -1)"><ArrowUp /> {{ t('moveUp') }}</DropdownMenuItem>
         <DropdownMenuItem v-if="canMoveDown" @select="emit('move', 1)"
@@ -104,6 +113,7 @@ async function restore(path = `/habits/${props.habit.id}`) {
   <HabitDialog v-model:open="editing" :habit="habit" @saved="onChanged" />
   <ShareDialog v-if="'shares' in habit" v-model:open="sharing" :habit="habit" @saved="onChanged" />
   <ReminderDialog v-model:open="reminding" :habit="habit" @changed="onChanged" />
+  <PlaceDialog v-model:open="placing" :habit="habit" @changed="onChanged" />
   <BreakDialog v-model:open="pausing" :habit="habit" @changed="onChanged" />
   <ConfirmDialog
     v-model:open="deleting"

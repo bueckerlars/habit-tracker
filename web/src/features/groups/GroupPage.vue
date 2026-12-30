@@ -141,6 +141,7 @@ async function join(id: number, previous?: number) {
                 <JoinHabitDialog
                   v-else-if="!h.joined"
                   :previous="h.previous"
+                  :quit="h.rule.kind === 'quit'"
                   :join="(previous) => join(h.id, previous)"
                 />
                 <HabitMenu :habit="h" @changed="load" @removed="load" />

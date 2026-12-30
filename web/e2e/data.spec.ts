@@ -26,7 +26,7 @@ test('export everything and import a part of it', async ({ page }) => {
   }
   await choose(Buffer.from('{"habits": []}'))
   await expect(page.getByText('This file is damaged or was not exported from this app.')).toBeVisible()
-  await choose(Buffer.from('{"format": "habit-tracker", "version": 2}'))
+  await choose(Buffer.from('{"format": "habit-tracker", "version": 3}'))
   await expect(page.getByText('This file comes from a newer version of the app.')).toBeVisible()
 
   // One of them is gone in the meantime, so only the other one is there already.

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { Check, Minus, Plus } from '@lucide/vue'
+import { Check, Minus, Plus, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { api, ApiError, isOffline, offline } from '@/lib/api'
 import { changeOf, drop, keep, postpone, sync } from '@/lib/changes'
 import { today } from '@/lib/clock'
-import { t } from '@/lib/i18n'
+import { amountText, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Progress } from '@/lib/types'
+import { isCounted, stepLabel, stepped } from './format'
 
 const props = defineProps<{ habit: Progress }>()
 const emit = defineEmits<{ updated: [habit: Progress] }>()
@@ -17,7 +18,11 @@ const unsent = computed(() => changeOf(props.habit.id, today.value))
 const saved = computed(() => unsent.value?.count ?? props.habit.days[today.value]?.count ?? 0)
 const count = ref(saved.value)
 const target = computed(() => props.habit.rule.target)
+const quit = computed(() => props.habit.rule.kind === 'quit')
 const done = computed(() => count.value >= target.value)
+const counted = computed(() => isCounted(props.habit))
+// Phones have no room for it next to the name. It must not depend on the count, or the button would move between taps.
+const long = computed(() => quit.value || !!props.habit.unit || target.value >= 100)
 
 // Taps show at once and are sent in order. While newer taps are waiting, answers
 // are only remembered, so that a failure falls back to what the server really has.
@@ -65,31 +70,49 @@ function set(value: number, discard = false) {
   queue = request.catch(() => {})
   return request
 }
-const main = () => set(target.value > 1 ? count.value + 1 : done.value ? 0 : 1)
+const main = () => set(counted.value ? stepped(props.habit, count.value, 1) : done.value ? 0 : 1)
 </script>
 
 <template>
-  <div class="grid shrink-0 justify-items-end gap-1" :class="`habit-${habit.color}`">
-    <div class="flex items-center gap-1.5">
+  <div
+    class="grid max-w-full shrink-0 grid-cols-[minmax(0,1fr)] justify-items-end gap-1"
+    :class="[`habit-${habit.color}`, long && 'max-sm:order-last max-sm:w-full']"
+  >
+    <div class="flex max-w-full items-center gap-1.5">
       <Button
-        v-if="target > 1 && count > 0"
+        v-if="counted && count > 0"
         variant="ghost"
         size="icon-lg"
         class="rounded-full"
-        :aria-label="`${habit.name}: ${t('decrease')}`"
-        @click="set(count - 1)"
+        :aria-label="`${habit.name}: ${stepLabel(habit, -1)}`"
+        @click="set(stepped(habit, count, -1))"
       >
         <Minus />
       </Button>
       <button
+        v-if="quit"
         type="button"
-        class="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border-2 text-sm font-medium tabular-nums transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
-        :class="[done ? 'border-(--habit) bg-(--habit) text-white' : 'hover:border-(--habit)', target > 1 && 'px-3']"
-        :aria-label="`${habit.name}: ${target > 1 ? `${t('increase')} (${count}/${target})` : done ? t('markUndone') : t('markDone')}`"
-        :aria-pressed="target > 1 ? undefined : done"
+        class="flex h-11 items-center gap-1 rounded-full border-2 px-3 text-sm font-medium transition outline-none hover:border-foreground/50 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
+        :class="done ? 'border-foreground/50 bg-muted' : 'text-muted-foreground'"
+        :aria-label="`${habit.name}: ${t(done ? 'undoRelapse' : 'logRelapse')}`"
+        :aria-pressed="done"
         @click="main"
       >
-        <template v-if="target > 1">{{ count }}/{{ target }} <Plus class="size-4" /></template>
+        <X v-if="done" class="size-4" /> {{ t('relapse') }}
+      </button>
+      <button
+        v-else
+        type="button"
+        class="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border-2 text-sm font-medium tabular-nums transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
+        :class="[done ? 'border-(--habit) bg-(--habit) text-white' : 'hover:border-(--habit)', counted && 'px-3']"
+        :aria-label="`${habit.name}: ${counted ? `${stepLabel(habit, 1)} (${amountText(count)}/${amountText(target, habit.unit)})` : done ? t('markUndone') : t('markDone')}`"
+        :aria-pressed="counted ? undefined : done"
+        @click="main"
+      >
+        <template v-if="counted"
+          ><span class="truncate">{{ amountText(count) }}/{{ amountText(target, habit.unit) }}</span>
+          <Plus class="size-4 shrink-0"
+        /></template>
         <Check v-else class="size-5" :class="!done && 'text-muted-foreground/50'" :stroke-width="3" />
       </button>
     </div>

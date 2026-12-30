@@ -106,7 +106,9 @@ func TestLeavingMovesHistoryAndRejoiningStartsFresh(t *testing.T) {
 
 func TestRejoiningWithTheHistory(t *testing.T) {
 	core, owner, member, outsider, id := newGroup(t)
-	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
+	run := daily(1)
+	run.Unit, run.Step = "km", 5
+	h, err := core.CreateGroupHabit(t.Context(), owner, id, run)
 	expect(t, err, nil)
 	early := on(member, "2026-12-20")
 	expect(t, core.JoinHabit(t.Context(), early, h.ID), nil)
@@ -118,12 +120,20 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	expect(t, core.Comment(t.Context(), owner, photo, "Nice", 0), nil)
 	expect(t, core.LeaveHabit(t.Context(), on(member, "2026-12-21"), h.ID), nil)
 	personal := archived(t, core, member)[0].ID
+	if kept := archived(t, core, member)[0]; kept.Unit != "km" || kept.Step != 5 {
+		t.Errorf("the copy counts %d %q", kept.Step, kept.Unit)
+	}
 	other := create(t, core, member, "Something else").ID
 	foreign := create(t, core, outsider, "Run").ID
 
 	previous := detail(t, core, member, id).Habits[0].Previous
 	if len(previous) != 1 || previous[0].ID != personal || previous[0].Days != 1 || previous[0].Differs {
 		t.Fatalf("offered %+v", previous)
+	}
+	run.Unit = "miles"
+	expect(t, core.UpdateHabit(t.Context(), owner, h.ID, run), nil)
+	if !detail(t, core, member, id).Habits[0].Previous[0].Differs {
+		t.Error("the other unit is not mentioned")
 	}
 	for _, wrong := range []int64{other, foreign, h.ID, 0} {
 		expect(t, core.RejoinHabit(t.Context(), member, h.ID, wrong), domain.ErrNotFound)
@@ -157,6 +167,28 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	expect(t, core.LeaveHabit(t.Context(), owner, h.ID), nil)
 	if got := detail(t, core, owner, id).Habits[0].Previous; len(got) != 1 || got[0].ID != named.ID {
 		t.Errorf("offered %+v", got)
+	}
+}
+
+func TestRejoiningWithSomethingToQuit(t *testing.T) {
+	core, owner, member, _, id := newGroup(t)
+	quit := daily(1)
+	quit.Rule.Kind = "quit"
+	h, err := core.CreateGroupHabit(t.Context(), owner, id, quit)
+	expect(t, err, nil)
+	own, err := core.CreateHabit(t.Context(), member, quit)
+	expect(t, err, nil)
+	log(t, core, member, own.ID, "2026-12-20")
+	_, err = core.SetNote(t.Context(), member, own.ID, "2025-12-30", "I want to stop some day")
+	expect(t, err, nil)
+	before, err := core.Habit(t.Context(), member, own.ID)
+	expect(t, err, nil)
+
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, own.ID), nil)
+	after, err := core.Habit(t.Context(), member, h.ID)
+	expect(t, err, nil)
+	if after.Total != before.Total || after.Since != before.Since || before.Total == 0 {
+		t.Errorf("%d clean days since %s became %d since %s", before.Total, before.Since, after.Total, after.Since)
 	}
 }
 

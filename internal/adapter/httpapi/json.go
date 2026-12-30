@@ -41,7 +41,15 @@ type detailsJSON struct {
 	Description string   `json:"description"`
 	Emoji       string   `json:"emoji"`
 	Color       string   `json:"color"`
+	Unit        string   `json:"unit"`
+	Step        int      `json:"step"`
 	Rule        ruleJSON `json:"rule"`
+}
+
+// placeJSON is how I sort a habit into my own list.
+type placeJSON struct {
+	TimeOfDay string `json:"time_of_day"` // morning, midday, evening or empty
+	Category  string `json:"category"`
 }
 
 type habitJSON struct {
@@ -53,6 +61,7 @@ type habitJSON struct {
 	CanEdit  bool   `json:"can_edit"`
 	Joined   bool   `json:"joined"`
 	Reminder string `json:"reminder"` // my own, HH:MM or empty
+	placeJSON
 }
 
 type dayJSON struct {
@@ -85,6 +94,7 @@ type progressJSON struct {
 	DoneToday bool               `json:"done_today"`
 	Days      map[string]dayJSON `json:"days"`
 	FirstDay  string             `json:"first_day"`
+	Since     string             `json:"since,omitempty"` // first day that can be clean, only for a habit to quit
 	Shares    []int64            `json:"shares"`
 	Photo     string             `json:"photo"`           // of today's entry, address or empty
 	Notes     map[string]string  `json:"notes,omitempty"` // text per day, only for their author and with the full history
@@ -132,6 +142,7 @@ type feedItemJSON struct {
 	Day     string        `json:"day"`
 	User    memberJSON    `json:"user"`
 	Habit   feedHabitJSON `json:"habit"`
+	Relapse bool          `json:"relapse"` // of a habit to quit
 }
 
 type feedHabitJSON struct {
@@ -211,16 +222,16 @@ func toPasskey(p domain.Passkey) passkeyJSON { return passkeyJSON{p.ID, p.Name, 
 
 func (d detailsJSON) details() domain.Details {
 	return domain.Details{
-		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color,
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step,
 		Rule: streak.Rule{Kind: d.Rule.Kind, Weekdays: d.Rule.Weekdays, Times: d.Rule.Times, Target: d.Rule.Target},
 	}
 }
 
 func toHabit(v app.HabitView) habitJSON {
 	out := habitJSON{
-		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder,
+		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder, placeJSON: placeJSON(v.Place),
 		detailsJSON: detailsJSON{
-			v.Name, v.Description, v.Emoji, v.Color,
+			v.Name, v.Description, v.Emoji, v.Color, v.Unit, v.Step,
 			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},
 		},
 	}
@@ -248,7 +259,7 @@ func toProgress(p app.Progress) progressJSON {
 		habitJSON: toHabit(p.HabitView),
 		Current:   p.Current, Longest: p.Longest, Total: p.Total, Rate: p.Rate,
 		Due: p.Due, Paused: p.Paused, Breaks: mapAll(p.Breaks, toRange), WeekDone: p.WeekDone, DoneToday: p.DoneToday,
-		Days: days, FirstDay: p.FirstDay,
+		Days: days, FirstDay: p.FirstDay, Since: p.Since,
 		Shares: append([]int64{}, p.Shares...),
 		Photo:  photoURL(p.Photo),
 		Notes:  p.Notes,
@@ -275,6 +286,7 @@ func toFeedItem(i app.FeedItem) feedItemJSON {
 	return feedItemJSON{
 		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
 		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Color, i.Habit.Archived},
+		i.Habit.Rule.Quit(),
 	}
 }
 
