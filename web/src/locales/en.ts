@@ -78,6 +78,7 @@ export const en = {
   ruleHint: 'Schedule and target changes apply from today. Your history stays as it is.',
   reminder: 'Reminder',
   reminderHint: 'On days when the habit is due and still open.',
+  reminderNotSaved: (name: string) => `“${name}” was saved, but not its reminder. Please set it again.`,
   removeReminder: 'Remove reminder',
   pushOff: 'Notifications are off on this device.',
   turnOn: 'Turn on',

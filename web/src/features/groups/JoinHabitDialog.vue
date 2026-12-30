@@ -19,7 +19,7 @@ const start = () => (props.previous.length ? (open.value = true) : choose())
 <template>
   <Button :disabled="busy" @click="start">{{ t('join') }}</Button>
   <Dialog v-model:open="open">
-    <DialogContent>
+    <DialogContent class="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>{{ t('takeHistory') }}</DialogTitle>
         <DialogDescription>{{ t('takeHistoryText') }}</DialogDescription>

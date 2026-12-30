@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import { outdated } from '@/lib/changes'
 import { localDay, today } from '@/lib/clock'
 import { locale, relativeDay, t } from '@/lib/i18n'
 import { readNews } from '@/lib/news'
@@ -25,7 +26,7 @@ async function load() {
   const latest = await readNews()
   news.value = latest.map((n) => ({ ...n, unseen: n.unseen || marked.has(JSON.stringify({ ...n, unseen: true })) }))
 }
-onMounted(load)
+watch(outdated, load, { immediate: true })
 useEventListener(document, 'visibilitychange', () => {
   if (!document.hidden) return load()
 })

@@ -31,7 +31,7 @@ const [busy, change] = useBusy(async () => {
   await api('PUT', '/me/password', { current: current.value, new: next.value })
   changing.value = false
   toast.success(t('passwordChanged'))
-  await syncPush() // this device has a new session
+  void syncPush() // this device has a new session
 })
 </script>
 

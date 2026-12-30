@@ -28,8 +28,14 @@ export const pushOn = computed(
   () => !!session.user && subscriber.value === session.user.id && permission.value === 'granted',
 )
 
+/** Fails if there is no service worker, because waiting for one would never end. */
+async function manager() {
+  if (!(await navigator.serviceWorker.getRegistration())) throw new ApiError('push_unavailable')
+  return (await navigator.serviceWorker.ready).pushManager
+}
+
 async function subscribe() {
-  const { pushManager } = await navigator.serviceWorker.ready
+  const pushManager = await manager()
   const { key } = await api<{ key: string }>('GET', '/me/push')
   const create = () => pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   const subscription = await create().catch(async () => {
@@ -43,7 +49,6 @@ async function subscribe() {
 export async function enablePush() {
   permission.value = await Notification.requestPermission()
   if (permission.value !== 'granted') return
-  if (!(await navigator.serviceWorker.getRegistration())) throw new ApiError('push_unavailable')
   try {
     await subscribe()
   } catch (error) {
@@ -61,8 +66,8 @@ export async function disablePush() {
 }
 
 async function dropSubscription() {
-  const { pushManager } = await navigator.serviceWorker.ready
-  await (await pushManager.getSubscription())?.unsubscribe()
+  if (!(await navigator.serviceWorker.getRegistration())) return
+  await (await (await manager()).getSubscription())?.unsubscribe()
 }
 
 /** Brings the server up to date, for example after a new login, or ends what the last user left behind. */

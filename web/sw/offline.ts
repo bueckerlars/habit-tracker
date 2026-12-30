@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
 declare const self: ServiceWorkerGlobalScope
 
-/** All files of this build and a hash of their contents, filled in by Vite. */
-declare const FILES: string[]
+/** The hash of each file of this build and one of them all, filled in by Vite. */
+declare const FILES: Record<string, string>
 declare const BUILD: string
 
 // Pages come from the server whenever it answers, so a new release is used at once, even if
@@ -10,11 +10,15 @@ declare const BUILD: string
 const PREFIX = 'app-'
 const CACHE = PREFIX + BUILD
 
+// A wrong answer with status 200, for example from the login page of a public network, would stay
+// in the cache until the next release. Proxies may change the page itself, so it is not checked.
+const checked = ([file, integrity]: [string, string]) => new Request(file, file === '/index.html' ? {} : { integrity })
+
 self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) => cache.addAll(Object.entries(FILES).map(checked)))
       .then(() => self.skipWaiting()),
   ),
 )
@@ -37,19 +41,19 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(page(request))
     event.waitUntil(removeOldCaches(event.resultingClientId).catch(() => {}))
-  } else if (url.pathname.startsWith('/assets/') || FILES.includes(url.pathname)) {
+  } else if (url.pathname.startsWith('/assets/') || url.pathname in FILES) {
     event.respondWith(file(request))
   }
 })
 
-/** The cached page steps in when the server is silent for 3 seconds or a proxy reports that it is down. */
+/** The cached page steps in when the server is silent for 3 seconds or a proxy reports that it is down, some with a 404. */
 async function page(request: Request) {
   const network = fetch(request)
   const cached = await kept('/index.html')
   if (!cached) return network
   const silence = new Promise<undefined>((resolve) => setTimeout(resolve, 3000))
   const response = await Promise.race([network.catch(() => undefined), silence])
-  return response && response.status < 500 ? response : cached
+  return response && response.status < 500 && response.status !== 404 ? response : cached
 }
 
 const file = async (request: Request) => (await kept(request)) ?? fetch(request)

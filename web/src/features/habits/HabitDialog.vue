@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
 import { ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -66,11 +67,12 @@ const [busy, save] = useBusy(async () => {
   else habit = await api<Habit>('POST', props.groupId ? `/groups/${props.groupId}/habits` : '/habits', body)
   try {
     if (reminder.value !== habit.reminder) await api('PUT', `/habits/${habit.id}/reminder`, { time: reminder.value })
-  } finally {
-    // Also after a failure, because saving again would create a second habit.
-    open.value = false
-    emit('saved')
+  } catch (error) {
+    console.error(error)
+    toast.error(t('reminderNotSaved', habit.name))
   }
+  open.value = false // also without the reminder, because saving again would create a second habit
+  emit('saved')
 })
 </script>
 

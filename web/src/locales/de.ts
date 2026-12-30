@@ -78,6 +78,8 @@ export const de: Messages = {
   ruleHint: 'Änderungen an Zeitplan und Ziel gelten ab heute. Dein Verlauf bleibt, wie er ist.',
   reminder: 'Erinnerung',
   reminderHint: 'An Tagen, an denen die Gewohnheit fällig und noch offen ist.',
+  reminderNotSaved: (name: string) =>
+    `„${name}“ ist gespeichert, aber die Erinnerung nicht. Bitte stelle sie noch einmal ein.`,
   removeReminder: 'Erinnerung entfernen',
   pushOff: 'Auf diesem Gerät sind Mitteilungen aus.',
   turnOn: 'Einschalten',

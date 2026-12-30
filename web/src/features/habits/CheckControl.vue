@@ -7,6 +7,7 @@ import { api, ApiError, isOffline, offline } from '@/lib/api'
 import { changeOf, drop, keep, postpone, sync } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
+import { session } from '@/lib/session'
 import type { Progress } from '@/lib/types'
 
 const props = defineProps<{ habit: Progress }>()
@@ -35,6 +36,7 @@ function set(value: number, discard = false) {
   const day = today.value
   let change = keep(props.habit, day, value, discard)
   const request = queue.then(async () => {
+    if (session.user?.id !== change.user) return postpone(change)
     // Made again, because the request before can have arrived late although it seemed lost.
     if (turn === latest) change = keep(props.habit, day, value, discard)
     try {

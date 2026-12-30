@@ -24,6 +24,7 @@ import HabitMenu from '@/features/habits/HabitMenu.vue'
 import { scheduleText } from '@/features/habits/format'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
+import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
@@ -51,7 +52,7 @@ function ask(title: string, text: string, run: () => Promise<void>) {
 async function load() {
   group.value = await api<GroupDetail>('GET', path)
 }
-watch(today, load, { immediate: true })
+watch([today, outdated], load, { immediate: true })
 
 async function change(method: string, action: string, body?: unknown) {
   await api(method, path + action, body)

@@ -29,7 +29,8 @@ async function send(method: string, path: string, body?: unknown, timeout?: numb
   })
   if (!response.ok) {
     const data = await response.json().catch(() => null)
-    if (!data?.error && response.status >= 500) throw unreachable() // from a proxy in front of the server
+    // From a proxy in front of the server. While that restarts some answer 404; only 413 is about the request.
+    if (!data?.error && response.status !== 413) throw unreachable()
     offline.value = false
     if (data?.error === 'login_required') session.user = null // App.vue then opens the login page
     throw new ApiError(data?.error ?? 'server_error')
@@ -50,6 +51,7 @@ export async function api<T = null>(method: string, path: string, body?: unknown
 /** Saves an answer as a file. Unlike a link it can report errors, but the file must fit into memory. */
 export async function download(path: string, name: string) {
   const response = await send('GET', path)
+  if (response.headers.get('Content-Type')?.startsWith('text/html')) throw unreachable() // see api()
   const blob = await response.blob().catch(() => {
     throw new ApiError('offline')
   })

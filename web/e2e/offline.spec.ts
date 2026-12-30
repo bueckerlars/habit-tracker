@@ -5,11 +5,10 @@ import { api, day, expect, habit, menu, password, register, secondPage, test, us
 async function ready(page: Page) {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
-    const names = ['/status', '/habits']
-    while (
-      !navigator.serviceWorker.controller ||
-      !(await Promise.all(names.map((n) => caches.match(n)))).every(Boolean)
-    )
+    const habits: unknown[] = await (await fetch('/api/habits')).json()
+    const current = async () =>
+      (await caches.match('/status')) && (await (await caches.match('/habits'))?.json())?.data.length === habits.length
+    while (!navigator.serviceWorker.controller || !(await current()))
       await new Promise((resolve) => setTimeout(resolve, 50))
   })
 }
@@ -199,6 +198,53 @@ test('a silent connection does not keep the app from opening', async ({ page, co
   await expect(notice(page)).toBeVisible({ timeout: 10_000 })
   await expect(run(page, 'Mark as done')).toBeVisible()
   await context.unrouteAll()
+})
+
+test('a proxy that knows no server yet loses nothing', async ({ page, context }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await page.reload()
+  await ready(page)
+  await context.route('**/*', (route) => route.fulfill({ status: 404, body: '404 page not found' }))
+  await run(page, 'Mark as done').click()
+  await expect(waits(page)).toBeVisible()
+  await page.reload()
+  await expect(run(page, 'Mark as not done')).toBeVisible()
+  await page.goto('/groups')
+  await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
+  await context.unrouteAll()
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByText('No groups yet')).toBeVisible()
+  await expect.poll(() => count(page, id)).toBe(1)
+})
+
+test('logging out waits for taps that are still being sent', async ({ page }) => {
+  const { id } = await api(page, 'POST', '/habits', habit('Water', { target: 8 }))
+  await page.reload()
+  await page.route('**/days/*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await route.continue()
+  })
+  for (let i = 1; i <= 3; i++) await page.getByRole('button', { name: /Water: Add one/ }).click()
+  await userMenu(page, 'Log out')
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await page.request.post('/api/login', { data: { username: 'lars', password } })
+  expect(await count(page, id)).toBe(3)
+})
+
+test('a wrong answer during an update does not get into the cache', async ({ browser, baseURL }) => {
+  const page = await secondPage(browser, baseURL)
+  const wrong: string[] = []
+  await page.context().route('**/assets/**', (route) => {
+    if (!route.request().serviceWorker()) return route.continue()
+    wrong.push(route.request().url())
+    return route.fulfill({ contentType: 'text/html', body: 'Free WiFi' })
+  })
+  await page.goto('/')
+  await expect.poll(() => wrong.length).toBeGreaterThan(0)
+  await expect
+    .poll(() => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration())?.installing))
+    .toBe(true)
+  expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.active)).toBe(false)
 })
 
 test('an open tab keeps the files of its version after an update', async ({ page, context }) => {

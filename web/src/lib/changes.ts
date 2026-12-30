@@ -1,3 +1,4 @@
+import { until } from '@vueuse/core'
 import { computed, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { api, ApiError, loadSession, offline } from './api'
@@ -152,6 +153,8 @@ window.addEventListener('storage', (event) => {
 export const askingToLogOut = ref(false)
 
 export async function logout() {
+  await until(() => own().some((c) => c.live)).toBe(false) // taps are still being sent
+  if (!session.user) return
   if (waiting.value.length) {
     await sync()
     if (offline.value) throw new ApiError('offline') // logging out needs the server too
@@ -165,7 +168,7 @@ export async function logout() {
 }
 
 export async function endSession() {
-  await api('POST', '/logout')
+  await api('POST', '/logout', undefined, 10_000)
   await forgetUser()
   await loadSession() // without a user, App.vue opens the login page
 }
