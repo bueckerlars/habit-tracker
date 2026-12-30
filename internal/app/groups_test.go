@@ -160,6 +160,22 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	}
 }
 
+func TestChangeTimesFollowTheEntries(t *testing.T) {
+	core, owner, member, _, id := newGroup(t)
+	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
+	expect(t, err, nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	log(t, core, member, h.ID, member.Today)
+	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)
+	kept := archived(t, core, member)[0].ID
+	expect(t, core.RestoreHabit(t.Context(), member, kept), nil)
+	p, err := core.SetDayLate(t.Context(), member, kept, member.Today, 0, false, 60)
+	expect(t, err, nil)
+	if p.Total != 1 {
+		t.Error("an older change must not remove the entry")
+	}
+}
+
 func TestDeletingAGroupKeepsEveryonesHistory(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	active, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))

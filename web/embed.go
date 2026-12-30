@@ -53,6 +53,10 @@ var files = sync.OnceValue(func() map[string]file {
 func Serve(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/")
 	f, ok := files()[name]
+	if !ok && strings.HasPrefix(name, "assets/") {
+		http.NotFound(w, r) // part of another version; the service worker must not keep a page in its place
+		return
+	}
 	if !ok {
 		name = "index.html"
 		if f, ok = files()[name]; !ok {

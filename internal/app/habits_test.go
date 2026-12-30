@@ -3,6 +3,7 @@ package app_test
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"habit-tracker/internal/app"
 	"habit-tracker/internal/domain"
@@ -91,6 +92,34 @@ func TestZeroRemovesTheEntry(t *testing.T) {
 	}
 	_, err = core.SetDay(t.Context(), actor, id, "2026-12-30", 0, false) // clearing an empty day is fine
 	expect(t, err, nil)
+}
+
+func TestTheLastChangeWins(t *testing.T) {
+	core, now := newApp(t)
+	actor := register(t, core, "admin")
+	id := create(t, core, actor, "Run").ID
+	set := func(count int, secondsAgo float64, want int) {
+		t.Helper()
+		p, err := core.SetDayLate(t.Context(), actor, id, "2026-12-30", count, false, secondsAgo)
+		expect(t, err, nil)
+		if got := p.Days["2026-12-30"].Count; got != want {
+			t.Errorf("count %d, want %d", got, want)
+		}
+	}
+	set(1, 100, 1)
+	set(2, 200, 1) // older than what is there
+	set(3, 50, 3)
+	*now = now.Add(time.Minute)
+	set(0, 0, 0)
+	set(4, 30, 0) // the entry was removed after this
+	*now = now.Add(time.Minute)
+	set(5, 30, 5)
+
+	*now = now.Add(domain.MaxChangeAge)
+	for secondsAgo, want := range map[float64]error{-1: domain.ErrInvalid, domain.MaxChangeAge.Seconds() + 1: domain.ErrChangeTooOld, 1e300: domain.ErrChangeTooOld} {
+		_, err := core.SetDayLate(t.Context(), actor, id, "2026-12-30", 1, false, secondsAgo)
+		expect(t, err, want)
+	}
 }
 
 func TestArchivePausesTheStreak(t *testing.T) {

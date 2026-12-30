@@ -55,11 +55,12 @@ func setDay(c *request) (any, error) {
 	in, err := decode[struct {
 		Count   int
 		Discard bool
+		Ago     float64 // seconds since the change was made, if it could not be sent then
 	}](c)
 	if err != nil {
 		return nil, err
 	}
-	p, err := c.app.SetDay(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Count, in.Discard)
+	p, err := c.app.SetDayLate(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), in.Count, in.Discard, in.Ago)
 	return toProgress(p), err
 }
 

@@ -115,7 +115,7 @@ type Habits interface {
 	// AddEntries and AddNotes fill a new habit. They are much faster than adding single days.
 	AddEntries(habitID, userID int64, entries map[string]int) error
 	AddNotes(habitID, userID int64, notes map[string]string) error
-	// MoveEntries keeps everything attached to the entries and takes the notes along.
+	// MoveEntries keeps everything attached to the entries and takes the notes and change times along.
 	MoveEntries(fromHabitID, toHabitID, userID int64) error
 
 	Shares(habitID int64) (groupIDs []int64, err error)
@@ -128,6 +128,10 @@ type Habits interface {
 // Entries covers single entries and what is attached to them.
 type Entries interface {
 	EntryCount(e domain.EntryID) (int, error)
+	// EntryChanged tells when the count was last set, also to 0. Long ago if that is not known.
+	EntryChanged(e domain.EntryID) (time.Time, error)
+	SaveEntryChange(e domain.EntryID, at time.Time) error
+	DeleteEntryChanges(before time.Time) error
 	Reactions(e domain.EntryID) ([]domain.Reaction, error) // oldest first
 	AddReaction(e domain.EntryID, userID int64, emoji string, at time.Time) error
 	RemoveReaction(e domain.EntryID, userID int64, emoji string) error

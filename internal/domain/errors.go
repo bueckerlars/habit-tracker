@@ -50,6 +50,7 @@ var (
 	ErrTooManyBreaks    = Error{KindConflict, "too_many_breaks"}
 	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
 	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
+	ErrChangeTooOld     = Error{KindInvalid, "change_too_old"}
 	ErrEntryInUse       = Error{KindConflict, "entry_in_use"}
 	ErrTooManyComments  = Error{KindConflict, "too_many_comments"}
 	ErrTooManyPhotos    = Error{KindConflict, "too_many_photos"}

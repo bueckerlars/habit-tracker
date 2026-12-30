@@ -15,6 +15,9 @@ type EntryID struct {
 	Day             string
 }
 
+// MaxChangeAge limits how late a change made offline can arrive.
+const MaxChangeAge = 30 * 24 * time.Hour
+
 var reactionEmojis = []string{"👏", "🔥", "💪", "❤️", "😂"}
 
 // Reaction is an emoji someone left on an entry. Each person can use every emoji once.
