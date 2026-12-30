@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { SmilePlus } from '@lucide/vue'
-import { computed, ref } from 'vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
@@ -33,13 +32,6 @@ const [busy, toggle] = useBusy(async (emoji: string, on: boolean) => {
   await api('PUT', `${props.path}/reactions`, { emoji, on })
   props.onChanged()
 })
-const removing = ref('') // the emoji to take back once confirmed
-const confirming = ref(false)
-function choose(emoji: string, mine: boolean) {
-  if (!mine) return toggle(emoji, true)
-  removing.value = emoji
-  confirming.value = true
-}
 defineExpose({
   /** Adds ❤️, but never takes it back, like the double tap in other apps. */
   like: () => {
@@ -60,7 +52,7 @@ defineExpose({
       :aria-pressed="o.mine"
       :aria-label="`${o.emoji} ${o.names}`"
       :title="o.names"
-      @click="choose(o.emoji, o.mine)"
+      @click="toggle(o.emoji, !o.mine)"
     >
       {{ o.emoji }} <span>{{ o.count }}</span>
     </button>
@@ -74,17 +66,10 @@ defineExpose({
           :key="o.emoji"
           class="size-10 justify-center text-xl"
           :class="o.mine && 'bg-muted'"
-          @select="choose(o.emoji, o.mine)"
+          @select="toggle(o.emoji, !o.mine)"
           >{{ o.emoji }}</DropdownMenuItem
         >
       </DropdownMenuContent>
     </DropdownMenu>
-    <ConfirmDialog
-      v-model:open="confirming"
-      :title="t('removeReaction')"
-      :text="t('removeReactionText', removing)"
-      :action="t('remove')"
-      @confirm="toggle(removing, false)"
-    />
   </div>
 </template>

@@ -33,7 +33,10 @@ func CheckReaction(emoji string) error {
 // Comment is a plain text someone left on an entry.
 type Comment struct {
 	ID        int64
+	ParentID  int64  // the first comment of the thread, 0 for that one itself
+	ReplyTo   Member // who got the answer, empty without one
 	User      Member
+	Likes     []Member // oldest first
 	Text      string
 	CreatedAt time.Time
 }
@@ -60,7 +63,7 @@ const maxPhotoSide = 1600
 
 // Photo is the picture of an entry, without the image itself.
 type Photo struct {
-	ID      int64 // rises with every upload; only filled in the feed
+	ID      int64 // rises with every upload, 0 without one
 	Entry   EntryID
 	Version string // identifies the current image and is empty without one
 }
@@ -74,14 +77,26 @@ func CheckPhoto(image []byte) error {
 	return nil
 }
 
-// News is a reaction or a comment that someone left on an entry of another user.
+// NewsKind tells what happened.
+type NewsKind string
+
+const (
+	NewsReaction NewsKind = "reaction" // to an entry of the reader
+	NewsComment  NewsKind = "comment"  // on an entry of the reader
+	NewsReply    NewsKind = "reply"    // to a comment of the reader
+	NewsLike     NewsKind = "like"     // of a comment of the reader
+)
+
+// News is something that someone else did with an entry or a comment of the reader.
 type News struct {
+	Kind                  NewsKind
 	User                  Member
+	Owner                 Member // whose entry it is, without the picture
 	HabitID               int64
 	HabitName, HabitEmoji string
 	HabitColor            string
 	HabitArchived         bool
 	Day                   string
-	Reaction, Comment     string // one of them is empty
+	Text                  string // the emoji or the comment
 	CreatedAt             time.Time
 }

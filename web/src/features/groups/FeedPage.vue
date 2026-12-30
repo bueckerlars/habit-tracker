@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
-import { session } from '@/lib/session'
-import type { Entry, FeedItem, Progress } from '@/lib/types'
+import type { FeedItem } from '@/lib/types'
 import FeedCard from './FeedCard.vue'
 
 const items = ref<FeedItem[]>()
@@ -22,24 +21,21 @@ const [loading, load] = useBusy(async () => {
   more.value = page.more
 })
 
-// A notification leads to one of my own posts, as `?post=<habit>/<day>`.
+// A notification leads to a post, as `?post=<habit>/<user>/<day>`.
 const MAX_PAGES = 10
-const [, habitId, day] = /^(\d+)\/(\d{4}-\d{2}-\d{2})$/.exec(String(useRoute().query.post)) ?? []
-const isWanted = (i: FeedItem) => i.user.id === session.user?.id && String(i.habit.id) === habitId && i.day === day
+const wanted = /^\d+\/\d+\/\d{4}-\d{2}-\d{2}$/.exec(String(useRoute().query.post))?.[0]
+const isWanted = (i: FeedItem) => `${i.habit.id}/${i.user.id}/${i.day}` === wanted
 /** The post if it is not part of the feed, because it has no photo or is no longer shared. */
 const extra = ref<FeedItem>()
 
 onMounted(async () => {
   await load()
-  if (!habitId || !day) return
-  const user = session.user!
-  const entry = await api<Entry>('GET', `/habits/${habitId}/entries/${user.id}/${day}`)
+  if (!wanted) return
+  const [habitId, userId, day] = wanted.split('/')
+  const post = await api<FeedItem>('GET', `/habits/${habitId}/entries/${userId}/${day}`)
   const found = () => items.value!.some(isWanted)
-  if (entry.photo) for (let page = 1; page < MAX_PAGES && more.value && !found(); page++) await load()
-  if (!found()) {
-    const habit = await api<Progress>('GET', `/habits/${habitId}`)
-    extra.value = { ...entry, photo_id: 0, day, user, habit }
-  }
+  if (post.photo) for (let page = 1; page < MAX_PAGES && more.value && !found(); page++) await load()
+  if (!found()) extra.value = post
   await nextTick()
   following = true
   follow()

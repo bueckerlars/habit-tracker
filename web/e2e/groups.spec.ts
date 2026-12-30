@@ -95,10 +95,6 @@ test('react to an entry and keep it from being undone by accident', async ({ pag
   await page.getByRole('menuitem', { name: '👏' }).click()
   await expect(page.getByRole('dialog').getByText('👏 lars')).toBeVisible()
   await page.getByRole('button', { name: '👏 lars' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('button', { name: '👏 lars' })).toBeVisible()
-  await page.getByRole('button', { name: '👏 lars' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: /👏/ })).toHaveCount(0)
 
   // Talk about today's entry from the group page.

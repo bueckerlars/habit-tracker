@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"context"
+	"slices"
 
 	"habit-tracker/internal/domain"
 )
@@ -50,12 +52,12 @@ func requireVisible(tx Tx, actor Actor, h domain.Habit) error {
 	return domain.ErrNotFound
 }
 
-func (a *App) Entry(ctx context.Context, actor Actor, id domain.EntryID) (Entry, error) {
-	return view(ctx, a, func(tx Tx) (Entry, error) {
+func (a *App) Entry(ctx context.Context, actor Actor, id domain.EntryID) (FeedItem, error) {
+	return view(ctx, a, func(tx Tx) (FeedItem, error) {
 		if _, err := visibleEntry(tx, actor, id); err != nil {
-			return Entry{}, err
+			return FeedItem{}, err
 		}
-		return loadEntry(tx, actor, id)
+		return loadFeedItem(tx, actor, id)
 	})
 }
 
@@ -73,7 +75,12 @@ func loadEntry(tx Tx, actor Actor, id domain.EntryID) (e Entry, err error) {
 	if e.Comments, err = tx.Comments(id); err != nil {
 		return
 	}
+	likes, err := tx.CommentLikes(id)
+	if err != nil {
+		return
+	}
 	for i := range e.Comments {
+		e.Comments[i].Likes = likes[e.Comments[i].ID]
 		if err = hideAvatar(tx, actor, &e.Comments[i].User); err != nil {
 			return
 		}
@@ -114,8 +121,8 @@ func (a *App) React(ctx context.Context, actor Actor, id domain.EntryID, emoji s
 	})
 }
 
-// Comment adds a comment of the actor. Archived habits accept no new ones.
-func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text string) error {
+// Comment adds a comment of the actor, as an answer to another one unless replyTo is 0. Archived habits accept no new ones.
+func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text string, replyTo int64) error {
 	return a.run(ctx, func(tx Tx) error {
 		c := domain.Comment{User: domain.Member{ID: actor.UserID}, Text: text, CreatedAt: a.now()}
 		if err := c.Normalize(); err != nil {
@@ -135,11 +142,50 @@ func (a *App) Comment(ctx context.Context, actor Actor, id domain.EntryID, text 
 		if len(comments) >= domain.MaxComments {
 			return domain.ErrTooManyComments
 		}
+		if replyTo != 0 {
+			target, err := findComment(comments, replyTo)
+			if err != nil {
+				return err
+			}
+			c.ParentID, c.ReplyTo = cmp.Or(target.ParentID, target.ID), target.User
+		}
 		return tx.AddComment(id, c)
 	})
 }
 
-// DeleteComment is for the author and for whoever owns the entry.
+func findComment(comments []domain.Comment, id int64) (domain.Comment, error) {
+	i := slices.IndexFunc(comments, func(c domain.Comment) bool { return c.ID == id })
+	if i < 0 {
+		return domain.Comment{}, domain.ErrNotFound
+	}
+	return comments[i], nil
+}
+
+// LikeComment adds or removes the actor's like. Archived habits accept no new ones.
+func (a *App) LikeComment(ctx context.Context, actor Actor, id domain.EntryID, commentID int64, on bool) error {
+	return a.run(ctx, func(tx Tx) error {
+		h, err := visibleEntry(tx, actor, id)
+		if err != nil {
+			return err
+		}
+		comments, err := tx.Comments(id)
+		if err != nil {
+			return err
+		}
+		if _, err := findComment(comments, commentID); err != nil {
+			return err
+		}
+		if !on {
+			return tx.UnlikeComment(commentID, actor.UserID)
+		}
+		if h.Archived {
+			return domain.ErrForbidden
+		}
+		return tx.LikeComment(commentID, actor.UserID, a.now())
+	})
+}
+
+// DeleteComment is for the author and for whoever owns the entry. The replies go with it.
 func (a *App) DeleteComment(ctx context.Context, actor Actor, id domain.EntryID, commentID int64) error {
 	return a.run(ctx, func(tx Tx) error {
 		if _, err := visibleEntry(tx, actor, id); err != nil {
@@ -149,16 +195,14 @@ func (a *App) DeleteComment(ctx context.Context, actor Actor, id domain.EntryID,
 		if err != nil {
 			return err
 		}
-		for _, c := range comments {
-			if c.ID != commentID {
-				continue
-			}
-			if actor.UserID != c.User.ID && actor.UserID != id.UserID {
-				return domain.ErrForbidden
-			}
-			return tx.DeleteComment(c.ID)
+		c, err := findComment(comments, commentID)
+		if err != nil {
+			return err
 		}
-		return domain.ErrNotFound
+		if actor.UserID != c.User.ID && actor.UserID != id.UserID {
+			return domain.ErrForbidden
+		}
+		return tx.DeleteComment(c.ID)
 	})
 }
 

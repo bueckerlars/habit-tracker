@@ -9,7 +9,7 @@ import (
 
 const feedPage = 20
 
-// FeedItem is an entry with a photo.
+// FeedItem is an entry with everything needed to show it on its own.
 type FeedItem struct {
 	Entry
 	User  domain.Member
@@ -32,7 +32,7 @@ func (a *App) Feed(ctx context.Context, actor Actor, before int64) (items []Feed
 		}
 		items := make([]FeedItem, len(photos))
 		for i, p := range photos {
-			if items[i], err = loadFeedItem(tx, actor, p); err != nil {
+			if items[i], err = loadFeedItem(tx, actor, p.Entry); err != nil {
 				return nil, err
 			}
 		}
@@ -41,16 +41,15 @@ func (a *App) Feed(ctx context.Context, actor Actor, before int64) (items []Feed
 	return
 }
 
-func loadFeedItem(tx Tx, actor Actor, p domain.Photo) (item FeedItem, err error) {
-	if item.Entry, err = loadEntry(tx, actor, p.Entry); err != nil {
+func loadFeedItem(tx Tx, actor Actor, id domain.EntryID) (item FeedItem, err error) {
+	if item.Entry, err = loadEntry(tx, actor, id); err != nil {
 		return
 	}
-	item.Photo = p
-	u, err := tx.User(p.Entry.UserID)
+	u, err := tx.User(id.UserID)
 	if err != nil {
 		return
 	}
 	item.User = domain.Member{ID: u.ID, Username: u.Username, Avatar: u.Avatar}
-	item.Habit, err = tx.Habit(p.Entry.HabitID)
+	item.Habit, err = tx.Habit(id.HabitID)
 	return
 }

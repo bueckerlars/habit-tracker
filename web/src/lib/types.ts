@@ -65,6 +65,11 @@ export interface Reaction {
 export interface Comment {
   id: number
   user: Member
+  /** The first comment of the thread, 0 for that one itself. */
+  parent_id: number
+  /** Username or empty. */
+  reply_to: string
+  likes: Member[]
   text: string
   created_at: number
 }
@@ -82,13 +87,14 @@ export interface FeedItem extends Entry {
   habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
 }
 export interface News {
+  kind: 'reaction' | 'comment' | 'reply' | 'like'
   user: Member
   habit: FeedItem['habit']
   day: string
-  /** Empty for a comment. */
-  reaction: string
-  /** Empty for a reaction. */
-  comment: string
+  /** Whose entry it is. */
+  owner: Member
+  /** The emoji or the comment. */
+  text: string
   unseen: boolean
 }
 export interface MemberProgress {

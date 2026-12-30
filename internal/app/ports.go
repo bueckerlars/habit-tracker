@@ -111,7 +111,10 @@ type Entries interface {
 
 	Comments(e domain.EntryID) ([]domain.Comment, error) // oldest first
 	AddComment(e domain.EntryID, c domain.Comment) error
-	DeleteComment(id int64) error
+	DeleteComment(id int64) error                                     // with its replies
+	CommentLikes(e domain.EntryID) (map[int64][]domain.Member, error) // by comment, oldest first
+	LikeComment(id, userID int64, at time.Time) error
+	UnlikeComment(id, userID int64) error
 
 	Photo(e domain.EntryID) (domain.Photo, error) // without a version if there is none
 	PhotoImage(e domain.EntryID) ([]byte, error)
@@ -121,8 +124,9 @@ type Entries interface {
 	// FeedPhotos returns photos of habits in a group of the user or shared with one, newest first.
 	FeedPhotos(userID, beforeID int64, limit int) ([]domain.Photo, error)
 
-	// News returns what others left on the entries of a user, newest first.
-	News(ownerID int64, limit int) ([]domain.News, error)
+	// News returns what others did with the entries and comments of a user, newest first.
+	// It includes entries that the user may no longer see.
+	News(userID int64, limit int) ([]domain.News, error)
 	NewsSeen(userID int64) (time.Time, error)
 	SetNewsSeen(userID int64, at time.Time) error
 }

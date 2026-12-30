@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"habit-tracker/internal/domain"
@@ -12,7 +13,7 @@ const (
 	oldNews   = 20 // how many are shown if nothing is unseen
 )
 
-// News is something others left on the actor's entries.
+// News is something others did with the actor's entries and comments.
 type News struct {
 	domain.News
 	Unseen bool
@@ -21,7 +22,7 @@ type News struct {
 // HasNews reports whether something happened since the actor last read the news.
 func (a *App) HasNews(ctx context.Context, actor Actor) (bool, error) {
 	return view(ctx, a, func(tx Tx) (bool, error) {
-		seen, latest, err := latestNews(tx, actor, 1)
+		seen, latest, err := latestNews(tx, actor)
 		return len(latest) > 0 && latest[0].CreatedAt.After(seen), err
 	})
 }
@@ -29,7 +30,7 @@ func (a *App) HasNews(ctx context.Context, actor Actor) (bool, error) {
 // ReadNews returns the latest news and marks everything as seen.
 func (a *App) ReadNews(ctx context.Context, actor Actor) ([]News, error) {
 	return query(ctx, a, func(tx Tx) ([]News, error) {
-		seen, latest, err := latestNews(tx, actor, newsLimit)
+		seen, latest, err := latestNews(tx, actor)
 		if err != nil {
 			return nil, err
 		}
@@ -51,10 +52,24 @@ func (a *App) ReadNews(ctx context.Context, actor Actor) ([]News, error) {
 	})
 }
 
-func latestNews(tx Tx, actor Actor, limit int) (seen time.Time, latest []domain.News, err error) {
+// latestNews leaves out entries of others that the actor may no longer see.
+func latestNews(tx Tx, actor Actor) (seen time.Time, latest []domain.News, err error) {
 	if seen, err = tx.NewsSeen(actor.UserID); err != nil {
 		return
 	}
-	latest, err = tx.News(actor.UserID, limit)
-	return
+	all, err := tx.News(actor.UserID, newsLimit)
+	if err != nil {
+		return
+	}
+	for _, n := range all {
+		_, err = visibleEntry(tx, actor, domain.EntryID{HabitID: n.HabitID, UserID: n.Owner.ID, Day: n.Day})
+		if errors.Is(err, domain.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return
+		}
+		latest = append(latest, n)
+	}
+	return seen, latest, nil
 }
