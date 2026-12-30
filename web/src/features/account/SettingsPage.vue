@@ -16,11 +16,13 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { api, loadSession } from '@/lib/api'
+import { api, loadSession, logout } from '@/lib/api'
 import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 import PasskeysCard from './PasskeysCard.vue'
+import ProfileCard from './ProfileCard.vue'
+import VersionInfo from './VersionInfo.vue'
 
 const themeChoice = theme.store
 const current = ref('')
@@ -33,10 +35,6 @@ async function changePassword() {
   current.value = next.value = ''
   toast.success(t('passwordChanged'))
 }
-async function logout() {
-  await api('POST', '/logout')
-  await loadSession() // without a user, App.vue opens the login page
-}
 async function deleteAccount() {
   await api('DELETE', '/me', { password: confirmation.value })
   await loadSession()
@@ -48,6 +46,7 @@ async function deleteAccount() {
     <Button variant="outline" size="lg" @click="logout"><LogOut /> {{ t('logout') }}</Button>
   </PageHeader>
   <div class="grid max-w-xl gap-4">
+    <ProfileCard v-if="session.user" :user="session.user" />
     <Card>
       <CardHeader
         ><CardTitle>{{ t('appearance') }}</CardTitle></CardHeader
@@ -106,6 +105,7 @@ async function deleteAccount() {
         ><Button variant="destructive" @click="deleting = true">{{ t('deleteAccount') }}</Button></CardContent
       >
     </Card>
+    <VersionInfo class="px-1 md:hidden" />
   </div>
   <Dialog v-model:open="deleting">
     <DialogContent>

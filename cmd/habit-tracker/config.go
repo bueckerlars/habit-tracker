@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/netip"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +22,7 @@ type config struct {
 	databasePath string
 	logLevel     slog.Level
 	logFormat    string
+	updateCheck  bool
 	http         httpapi.Config
 }
 
@@ -42,6 +44,12 @@ func loadConfig(getenv func(string) string) (c config, err error) {
 	if c.logFormat != "text" && c.logFormat != "json" {
 		invalid("LOG_FORMAT", "text or json")
 	}
+
+	updateCheck, parseErr := strconv.ParseBool(get("UPDATE_CHECK", "true"))
+	if parseErr != nil {
+		invalid("UPDATE_CHECK", "true or false")
+	}
+	c.updateCheck = updateCheck
 
 	lifetime, parseErr := time.ParseDuration(get("SESSION_LIFETIME", "720h"))
 	if parseErr != nil || lifetime < time.Minute {

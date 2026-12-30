@@ -176,3 +176,63 @@ test('no page is wider than the screen', async ({ page }) => {
     expect(overflow, path).toBe(0)
   }
 })
+
+test('the user menu opens the settings and logs out', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have the settings in the bottom bar')
+  await register(page, 'lars')
+  await page.getByRole('button', { name: 'lars: User menu' }).click()
+  await page.getByRole('menuitem', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await page.getByRole('button', { name: 'lars: User menu' }).click()
+  await page.getByRole('menuitem', { name: 'Log out' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+})
+
+test('a profile has a name, a picture and a description', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await navigate(page, 'Settings')
+  await page.getByLabel('Username').fill('lars.b')
+  await page.getByLabel('Description').fill('Runs before breakfast')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved')).toBeVisible()
+
+  const picture = page.locator('main img')
+  const choose = async (name: string, buffer: Buffer) => {
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Choose picture' }).click()
+    await (await chooser).setFiles({ name, mimeType: 'image/png', buffer })
+  }
+  await choose('broken.png', Buffer.from('no picture'))
+  await expect(page.getByText('This picture cannot be used.')).toBeVisible()
+  await expect(picture).toHaveCount(0)
+  await choose('large.png', await page.screenshot()) // not square and much larger than allowed
+  await expect(picture).toBeVisible()
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256]) // prettier-ignore
+
+  // others see it in a common group
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+  const { id } = await api(page, 'POST', '/groups', { name: 'Crew' })
+  const { join_token } = await api(page, 'GET', `/groups/${id}`)
+  const anna = await secondPage(browser, baseURL)
+  await register(anna, 'anna')
+  await api(anna, 'POST', `/join/${join_token}`)
+  await anna.goto(`/groups/${id}`)
+  await expect(anna.getByText('lars.b')).toBeVisible()
+  await expect(anna.getByText('Runs before breakfast')).toBeVisible()
+  await expect.poll(() => anna.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256)
+
+  await page.getByRole('button', { name: 'Remove picture' }).click()
+  await expect(picture).toHaveCount(0)
+})
+
+test('the version is shown with a hint about updates', async ({ page }) => {
+  await register(page, 'lars')
+  await navigate(page, 'Settings')
+  await expect(page.getByText('dev', { exact: true }).filter({ visible: true })).toBeVisible()
+  const update = page.getByRole('link', { name: 'v9.0.0 available' }).filter({ visible: true })
+  await expect(update).toHaveCount(0)
+  // The real check would need a release that is newer than this code.
+  await page.route('**/api/version', (route) => route.fulfill({ json: { version: 'v1.0.0', update: 'v9.0.0' } }))
+  await page.reload()
+  await expect(update).toHaveAttribute('href', /releases\/latest$/)
+})

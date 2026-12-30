@@ -23,6 +23,8 @@ func (g *Group) Rename(name string) error {
 }
 
 type Member struct {
-	ID       int64
-	Username string
+	ID          int64
+	Username    string
+	Description string // only filled for the members of a group
+	Avatar      string // see User
 }

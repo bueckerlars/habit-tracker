@@ -6,10 +6,10 @@ import (
 	"habit-tracker/internal/domain"
 )
 
-const selectUser = `SELECT u.id, u.username, u.is_admin, u.password_hash, u.token_version FROM users u `
+const selectUser = `SELECT u.id, u.username, u.description, u.avatar, u.is_admin, u.password_hash, u.token_version FROM users u `
 
 func userFields(u *domain.User) []any {
-	return []any{&u.ID, &u.Username, &u.IsAdmin, &u.PasswordHash, &u.TokenVersion}
+	return []any{&u.ID, &u.Username, &u.Description, &u.Avatar, &u.IsAdmin, &u.PasswordHash, &u.TokenVersion}
 }
 
 func (t tx) User(id int64) (domain.User, error) {
@@ -30,11 +30,23 @@ func (t tx) AddUser(u domain.User) (int64, error) {
 }
 
 func (t tx) UpdateUser(u domain.User) error {
-	return t.exec(`UPDATE users SET username = ?, password_hash = ?, is_admin = ?, token_version = ? WHERE id = ?`,
-		u.Username, u.PasswordHash, u.IsAdmin, u.TokenVersion, u.ID)
+	return t.exec(`UPDATE users SET username = ?, description = ?, avatar = ?, password_hash = ?, is_admin = ?, token_version = ? WHERE id = ?`,
+		u.Username, u.Description, u.Avatar, u.PasswordHash, u.IsAdmin, u.TokenVersion, u.ID)
 }
 
 func (t tx) DeleteUser(id int64) error { return t.exec(`DELETE FROM users WHERE id = ?`, id) }
+
+func (t tx) Avatar(userID int64) ([]byte, error) {
+	return get(t, column[[]byte], `SELECT image FROM avatars WHERE user_id = ?`, userID)
+}
+
+func (t tx) SaveAvatar(userID int64, image []byte) error {
+	return t.exec(`INSERT OR REPLACE INTO avatars VALUES (?, ?)`, userID, image)
+}
+
+func (t tx) DeleteAvatar(userID int64) error {
+	return t.exec(`DELETE FROM avatars WHERE user_id = ?`, userID)
+}
 
 func (t tx) SaveReset(userID int64, tokenHash string, expiresAt time.Time) error {
 	return t.exec(`INSERT OR REPLACE INTO password_resets VALUES (?, ?, ?)`, tokenHash, userID, expiresAt.Unix())

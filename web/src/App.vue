@@ -3,6 +3,8 @@ import { Archive, CalendarCheck, Settings, ShieldCheck, Users } from '@lucide/vu
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { Toaster } from '@/components/ui/sonner'
+import UserMenu from '@/features/account/UserMenu.vue'
+import VersionInfo from '@/features/account/VersionInfo.vue'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
@@ -14,10 +16,14 @@ const links = computed(() => [
   { to: '/', icon: CalendarCheck, label: t('today'), active: route.path === '/' || route.path.startsWith('/habits') },
   { to: '/groups', icon: Users, label: t('groups'), active: route.path.startsWith('/groups') },
   { to: '/archive', icon: Archive, label: t('archive'), active: route.path === '/archive' },
-  { to: '/settings', icon: Settings, label: t('settings'), active: route.path === '/settings' },
   ...(session.user?.is_admin
     ? [{ to: '/admin', icon: ShieldCheck, label: t('admin'), active: route.path === '/admin' }]
     : []),
+])
+// On desktop the settings are in the user menu.
+const mobileLinks = computed(() => [
+  ...links.value,
+  { to: '/settings', icon: Settings, label: t('settings'), active: route.path === '/settings' },
 ])
 
 // Session ended elsewhere, for example by a password change.
@@ -47,7 +53,10 @@ watch(
           <component :is="link.icon" class="size-4" /> {{ link.label }}
         </RouterLink>
       </nav>
-      <p class="mt-auto truncate px-2.5 text-sm text-muted-foreground">{{ session.user.username }}</p>
+      <div class="mt-auto grid gap-2">
+        <UserMenu :user="session.user" />
+        <VersionInfo class="px-2" />
+      </div>
     </aside>
 
     <main
@@ -60,7 +69,7 @@ watch(
       class="fixed inset-x-0 bottom-0 z-40 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <RouterLink
-        v-for="link in links"
+        v-for="link in mobileLinks"
         :key="link.to"
         :to="link.to"
         class="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[11px]"

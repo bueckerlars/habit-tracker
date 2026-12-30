@@ -37,6 +37,10 @@ type Users interface {
 	UpdateUser(u domain.User) error
 	DeleteUser(id int64) error
 
+	Avatar(userID int64) ([]byte, error)
+	SaveAvatar(userID int64, image []byte) error
+	DeleteAvatar(userID int64) error
+
 	// SaveReset replaces any earlier reset token of the user.
 	SaveReset(userID int64, tokenHash string, expiresAt time.Time) error
 	UserByReset(tokenHash string, now time.Time) (domain.User, error)
@@ -117,6 +121,7 @@ type Groups interface {
 
 	Members(groupID int64) ([]domain.Member, error) // longest-standing first
 	IsMember(groupID, userID int64) (bool, error)
+	ShareGroup(userID, otherID int64) (bool, error)
 	AddMember(groupID, userID int64) error // does nothing for members
 	RemoveMember(groupID, userID int64) error
 }
@@ -125,6 +130,11 @@ type Groups interface {
 type Hasher interface {
 	Hash(password string) (string, error)
 	Matches(hash, password string) bool
+}
+
+// Releases knows the published versions of the app.
+type Releases interface {
+	Latest(ctx context.Context) (version string, err error) // such as v1.2.3
 }
 
 // PasskeyVerifier runs the passkey protocol for the website at an origin. Both

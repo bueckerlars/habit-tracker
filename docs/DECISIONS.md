@@ -12,6 +12,7 @@ Agreed on 2026-12-30, before the first line of code.
 - **Configuration** through environment variables with the prefix `HABIT_TRACKER_`, checked at startup. What an admin changes while running, such as the registration mode, lives in the database.
 - **HTTPS** is handled by a reverse proxy.
 - **Tests** use a real SQLite database and a real browser instead of mocks. Linting enforces the architecture.
+- **Update check:** the server, not the browser, asks GitHub for the latest release twice a day. It can be turned off.
 - **Releases** are triggered by a version tag, which publishes the image to the GitHub registry.
 
 ## Habits
@@ -73,6 +74,8 @@ Current streak, longest streak, total completed days, completion rate over the l
   - They belong to the domain in the browser's address bar, taken from the `Origin` header, so there is nothing to configure.
   - Changing the password keeps them. A password reset link removes them, because it is also the way out when someone else took over the account.
   - The limit on login attempts does not apply to them.
+- **Profile:** the username is required and can be changed. A picture and a description of up to 200 characters are optional. Members of a common group and admins can see them.
+  - The browser crops pictures to 256 × 256 pixels and removes metadata such as the location. They are stored in SQLite.
 - The first user becomes admin. After that registration is **Closed** by default. Modes: **Open**, **Closed**, **With invite**.
 - Invite links are created by admins, work once, expire after 7 days and can be revoked. They do not work while registration is closed.
 - Admins can list users, create one-time password reset links, promote or demote admins and delete accounts. The last admin cannot be removed. The app never shows admins other users' habits.
@@ -83,7 +86,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 - English and German, defaulting to the browser language.
 - Light, dark and system theme. Language and theme are remembered per device.
 - **Mobile:** bottom navigation, large check buttons, grids scroll sideways starting at today.
-- **Desktop:** sidebar, habit cards with the full year visible.
+- **Desktop:** sidebar with a menu for the account and the running version, habit cards with the full year visible.
 - Installable to the home screen. No reminders or push notifications.
 
 ## Social features

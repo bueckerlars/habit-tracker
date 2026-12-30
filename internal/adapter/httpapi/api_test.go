@@ -38,7 +38,7 @@ func newServerWith(t *testing.T, config Config) *client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &client{t: t, h: New(core, []byte("test secret"), config, http.NotFoundHandler())}
+	return &client{t: t, h: New(core, app.NewUpdates("v1.2.3"), []byte("test secret"), config, http.NotFoundHandler())}
 }
 
 type obj = map[string]any

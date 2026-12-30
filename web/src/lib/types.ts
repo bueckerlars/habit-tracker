@@ -3,6 +3,9 @@
 export interface User {
   id: number
   username: string
+  description: string
+  /** Address of the picture or empty. */
+  avatar: string
   is_admin: boolean
 }
 export interface Passkey {
@@ -50,6 +53,8 @@ export interface Progress extends Habit {
 export interface Member {
   id: number
   username: string
+  description?: string
+  avatar?: string
 }
 export interface Reaction {
   user: Member

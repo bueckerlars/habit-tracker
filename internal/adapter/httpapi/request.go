@@ -57,6 +57,12 @@ func (s *Server) serve(h handler) http.HandlerFunc {
 			status = http.StatusInternalServerError
 			writeJSON(w, r, status, map[string]string{"error": "server_error"})
 		default:
+			if image, ok := result.(jpegImage); ok {
+				w.Header().Set("Content-Type", "image/jpeg")
+				w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+				_, _ = w.Write(image) // the client is gone, nobody to tell
+				break
+			}
 			writeJSON(w, r, status, result)
 		}
 		// The route instead of the path, which can contain a join token.

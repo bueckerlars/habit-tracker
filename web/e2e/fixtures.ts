@@ -76,8 +76,14 @@ export function day(ago = 0) {
   return d.toLocaleDateString('sv')
 }
 
-/** Uses the sidebar or the bottom bar, whichever is visible. */
+/** Uses the sidebar or the bottom bar, whichever is visible. The settings are in the user menu of the sidebar. */
 export async function navigate(page: Page, name: string) {
+  const userMenu = page.getByRole('button', { name: /: User menu$/ })
+  if (name === 'Settings' && (await userMenu.isVisible())) {
+    await userMenu.click()
+    await page.getByRole('menuitem', { name }).click()
+    return
+  }
   await page.getByRole('navigation').getByRole('link', { name, exact: true }).filter({ visible: true }).click()
 }
 

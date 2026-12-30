@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -116,6 +117,7 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
       >
       <CardContent class="grid gap-1">
         <div v-for="u in data.users" :key="u.id" class="flex min-h-9 items-center gap-2">
+          <UserAvatar :user="u" />
           <span class="min-w-0 flex-1 truncate"
             >{{ u.username }}
             <span v-if="u.id === session.user?.id" class="text-muted-foreground">({{ t('you') }})</span></span

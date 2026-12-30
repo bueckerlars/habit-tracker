@@ -9,14 +9,15 @@ import (
 )
 
 type Server struct {
-	app    *app.App
-	secret []byte // signs session tokens
-	config Config
+	app     *app.App
+	updates *app.Updates
+	secret  []byte // signs session tokens
+	config  Config
 }
 
 // New returns the complete web app. Everything outside /api/ goes to frontend.
-func New(a *app.App, secret []byte, config Config, frontend http.Handler) http.Handler {
-	s := &Server{a, secret, config}
+func New(a *app.App, updates *app.Updates, secret []byte, config Config, frontend http.Handler) http.Handler {
+	s := &Server{a, updates, secret, config}
 	mux := http.NewServeMux()
 	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(h)) }
 	authed := func(pattern string, h handler) { public(pattern, requireUser(h)) }
@@ -28,6 +29,11 @@ func New(a *app.App, secret []byte, config Config, frontend http.Handler) http.H
 	public("POST /api/login/passkey/{request}", finishPasskeyLogin)
 	public("POST /api/logout", logout)
 	public("POST /api/reset", resetPassword)
+	authed("GET /api/version", getVersion)
+	authed("GET /api/users/{id}/avatar", getAvatar)
+	authed("PUT /api/me/profile", updateProfile)
+	authed("PUT /api/me/avatar", setAvatar)
+	authed("DELETE /api/me/avatar", removeAvatar)
 	authed("PUT /api/me/password", changePassword)
 	authed("DELETE /api/me", deleteMe)
 	authed("GET /api/me/passkeys", listPasskeys)

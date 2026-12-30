@@ -2,6 +2,7 @@
 import { Check, Flame } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import ReactionBar from '@/features/habits/ReactionBar.vue'
 import YearGrid from '@/features/habits/YearGrid.vue'
@@ -23,6 +24,7 @@ const desktop = useMediaQuery('(min-width: 768px)')
       class="-mx-2 grid grid-cols-[minmax(0,1fr)] gap-3 rounded-lg p-2 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <UserAvatar :user="entry.user" class="size-6 text-[10px]" />
         <span class="min-w-0 flex-1 truncate font-medium">
           {{ entry.user.username }}
           <span v-if="entry.user.id === session.user?.id" class="font-normal text-muted-foreground"

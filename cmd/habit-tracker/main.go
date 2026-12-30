@@ -13,12 +13,16 @@ import (
 	"time"
 
 	"habit-tracker/internal/adapter/bcrypt"
+	"habit-tracker/internal/adapter/github"
 	"habit-tracker/internal/adapter/httpapi"
 	"habit-tracker/internal/adapter/sqlite"
 	"habit-tracker/internal/adapter/webauthn"
 	"habit-tracker/internal/app"
 	"habit-tracker/web"
 )
+
+// version is set to the release tag at build time.
+var version = "dev"
 
 func main() {
 	c, err := loadConfig(os.Getenv)
@@ -51,16 +55,20 @@ func run(ctx context.Context, c config) (err error) {
 	if err != nil {
 		return err
 	}
+	updates := app.NewUpdates(version)
+	if c.updateCheck {
+		go updates.Watch(ctx, github.Releases{URL: github.LatestRelease})
+	}
 	server := &http.Server{
 		Addr:              c.listenAddr,
-		Handler:           httpapi.New(core, secret, c.http, http.HandlerFunc(web.Serve)),
+		Handler:           httpapi.New(core, updates, secret, c.http, http.HandlerFunc(web.Serve)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second, // enough for slow phones, but nobody can hold connections forever
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
-	slog.Info("server starting", "address", c.listenAddr, "database", c.databasePath)
+	slog.Info("server starting", "version", version, "address", c.listenAddr, "database", c.databasePath)
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()
 	select {

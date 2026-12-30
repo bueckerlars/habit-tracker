@@ -288,7 +288,7 @@ func (a *App) MemberHabit(ctx context.Context, actor Actor, groupID, habitID, us
 		if err != nil {
 			return
 		}
-		return loadMemberProgress(tx, actor, v, domain.Member{ID: u.ID, Username: u.Username}, true)
+		return loadMemberProgress(tx, actor, v, domain.Member{ID: u.ID, Username: u.Username, Avatar: u.Avatar}, true)
 	})
 }
 

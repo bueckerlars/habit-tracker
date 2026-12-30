@@ -23,3 +23,8 @@ export async function api<T = null>(method: string, path: string, body?: unknown
 export async function loadSession() {
   Object.assign(session, await api<typeof session>('GET', '/status'))
 }
+
+export async function logout() {
+  await api('POST', '/logout')
+  await loadSession() // without a user, App.vue opens the login page
+}

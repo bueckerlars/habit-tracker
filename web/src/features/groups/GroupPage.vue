@@ -6,6 +6,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
 import NameDialog from '@/components/NameDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -153,12 +154,16 @@ async function join(id: number) {
           <CardHeader
             ><CardTitle>{{ t('members') }}</CardTitle></CardHeader
           >
-          <CardContent class="grid gap-1">
+          <CardContent class="grid gap-2">
             <div v-for="m in group.members" :key="m.id" class="flex min-h-9 items-center gap-2">
-              <span class="min-w-0 flex-1 truncate"
-                >{{ m.username }}
-                <span v-if="m.id === session.user?.id" class="text-muted-foreground">({{ t('you') }})</span></span
-              >
+              <UserAvatar :user="m" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate">
+                  {{ m.username }}
+                  <span v-if="m.id === session.user?.id" class="text-muted-foreground">({{ t('you') }})</span>
+                </p>
+                <p v-if="m.description" class="text-xs wrap-anywhere text-muted-foreground">{{ m.description }}</p>
+              </div>
               <Badge v-if="m.id === group.owner_id" variant="secondary">{{ t('owner') }}</Badge>
               <DropdownMenu v-else-if="isOwner">
                 <DropdownMenuTrigger as-child>
