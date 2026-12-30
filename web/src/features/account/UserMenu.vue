@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { logout } from '@/lib/api'
+import { logout } from '@/lib/changes'
 import { t } from '@/lib/i18n'
 import { setDark, theme } from '@/lib/theme'
 import type { User } from '@/lib/types'

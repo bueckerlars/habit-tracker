@@ -22,6 +22,11 @@ export const en = {
   // accounts
   login: 'Log in',
   logout: 'Log out',
+  logoutUnsent: 'Log out anyway?',
+  logoutUnsentText: (n: number) =>
+    n === 1
+      ? '1 change could not be sent yet and will be lost.'
+      : `${n} changes could not be sent yet and will be lost.`,
   register: 'Create account',
   username: 'Username',
   password: 'Password',
@@ -127,6 +132,11 @@ export const en = {
     'Members of the selected groups can see this habit and its full history, including all photos and comments.',
   noGroupsToShare: 'You are not in a group yet.',
   toGroups: 'Go to groups',
+  notSent: 'Not sent yet',
+  offlineSince: (time: string) => `No connection. Last updated: ${time}.`,
+  waitingChanges: (n: number) => (n === 1 ? '1 change will be sent later.' : `${n} changes will be sent later.`),
+  changeRefused: (name: string, day: string, reason: string) => `“${name}” on ${day} was not saved. ${reason}`,
+  habitGone: 'The habit is archived or no longer available.',
   markDone: 'Mark as done',
   markUndone: 'Mark as not done',
   increase: 'Add one',
@@ -387,6 +397,7 @@ export const en = {
   too_many_attempts: 'Too many attempts. Try again in 15 minutes.',
   archive_first: 'Archive the habit first.',
   before_joining: 'You can only log days since you joined.',
+  change_too_old: 'The change is more than 30 days old.',
   entry_in_use: 'This entry has a photo, reactions or comments.',
   owner_cannot_leave: 'Make someone else the owner first.',
   cannot_nudge: 'You cannot nudge this person right now.',

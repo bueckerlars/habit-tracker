@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api } from '@/lib/api'
+import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
+import { updateCopy } from '@/lib/copies'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { MemberProgress, Progress } from '@/lib/types'
@@ -28,16 +30,29 @@ const day = ref<string>()
 const period = ref('rolling')
 const editable = computed(() => !params.user && !habit.value?.archived)
 
-async function load() {
+async function load(): Promise<void> {
+  const before = sent.value
   if (params.user) {
     const result = await api<MemberProgress>('GET', `/groups/${params.group}/habits/${params.id}/${params.user}`)
     username.value = result.user.username
     habit.value = result.habit
   } else {
-    habit.value = await api<Progress>('GET', `/habits/${params.id}`)
+    const loaded = await api<Progress>('GET', `/habits/${params.id}`)
+    if (sent.value !== before) return load() // the answer can be from before that change
+    habit.value = loaded
   }
 }
-watch(today, load)
+watch([today, outdated], load)
+watch(
+  sent,
+  (h) => {
+    if (h && h.id === habit.value?.id && !params.user) habit.value = h
+  },
+  { flush: 'sync' }, // before the change is forgotten, or the old count would show for a moment
+)
+watch(habit, (h) => {
+  if (h && !params.user) void updateCopy(h)
+})
 onMounted(async () => {
   await load()
   await nextTick() // the dialog must exist before its day changes

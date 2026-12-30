@@ -44,12 +44,15 @@ test('fast taps are all counted, even on a slow connection', async ({ page }) =>
   await expect(add).toHaveText('4/8')
 })
 
+// Without any answer the taps would be kept instead, see offline.spec.ts.
+const failure = { status: 500, json: { error: 'server_error' } }
+
 test('a failed save is undone and reported', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Run'))
   await page.reload()
-  await page.route('**/days/*', (route) => route.abort())
+  await page.route('**/days/*', (route) => route.fulfill(failure))
   await page.getByRole('button', { name: 'Run: Mark as done' }).click()
-  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Run: Mark as done' })).toBeVisible()
 })
 
@@ -58,13 +61,13 @@ test('a failure after successful taps falls back to what was saved', async ({ pa
   await page.reload()
   let requests = 0
   await page.route('**/days/*', async (route) => {
-    if (++requests === 3) return route.abort()
+    if (++requests === 3) return route.fulfill(failure)
     await new Promise((resolve) => setTimeout(resolve, 200)) // all taps happen before the first answer
     await route.continue()
   })
   const add = page.getByRole('button', { name: /Water: Add one/ })
   for (let i = 0; i < 3; i++) await add.click()
-  await expect(page.getByText('The server cannot be reached.')).toBeVisible()
+  await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible()
   await expect(add).toHaveText('2/8')
   await page.reload()
   await expect(add).toHaveText('2/8')
@@ -88,6 +91,7 @@ test('the day dialog accepts no input before it knows the count', async ({ page 
 })
 
 test('an unreachable server is not mistaken for being signed out', async ({ page }) => {
+  await page.evaluate(() => caches.delete('copies')) // with them the app would open
   await page.route('**/api/status', (route) => route.abort())
   await page.goto('/settings')
   await expect(page.getByText('The server cannot be reached.')).toBeVisible()

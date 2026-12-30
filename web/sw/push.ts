@@ -23,9 +23,6 @@ function words({ kind, names, more, locale }: Message) {
   return { title: t.pushReminder, body: more ? t.pushMore(list.join(', '), more) : format.format(list) }
 }
 
-// A tap can only lead an open window somewhere else if this worker controls it.
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
-
 self.addEventListener('push', (event) => {
   let title = 'Habit Tracker' // browsers take the permission away if a push shows nothing
   let body = ''

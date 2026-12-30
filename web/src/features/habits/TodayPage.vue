@@ -5,10 +5,12 @@ import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { api, loadOrCopy, offline } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
-import { today } from '@/lib/clock'
-import { formatDay, t } from '@/lib/i18n'
+import { outdated, sent, waiting } from '@/lib/changes'
+import { localDay, today } from '@/lib/clock'
+import { updateCopy } from '@/lib/copies'
+import { formatDay, locale, t } from '@/lib/i18n'
 import type { Break, Progress } from '@/lib/types'
 import BreakDialog from './BreakDialog.vue'
 import HabitCard from './HabitCard.vue'
@@ -16,14 +18,23 @@ import HabitDialog from './HabitDialog.vue'
 import { isRunning } from './format'
 
 const habits = ref<Progress[]>()
+const loadedAt = ref(new Date())
 const creating = ref(false)
 const pausing = ref(false)
 const allPaused = computed(() => !!habits.value?.length && habits.value.every((h) => h.paused))
 
-async function load() {
-  habits.value = await api<Progress[]>('GET', '/habits')
+async function load(): Promise<void> {
+  const before = sent.value
+  const { data, at } = await loadOrCopy<Progress[]>('/habits')
+  if (sent.value !== before) return load() // the answer can be from before that change
+  habits.value = data
+  loadedAt.value = new Date(at)
 }
-watch(today, load, { immediate: true })
+watch([today, outdated], load, { immediate: true })
+const loadedText = computed(() => {
+  const old = localDay(loadedAt.value) !== today.value
+  return loadedAt.value.toLocaleString(locale.value, { dateStyle: old ? 'medium' : undefined, timeStyle: 'short' })
+})
 
 const sections = computed(() => [
   { title: '', habits: habits.value?.filter((h) => h.due) ?? [] },
@@ -32,7 +43,10 @@ const sections = computed(() => [
 
 function update(habit: Progress) {
   habits.value = habits.value?.map((h) => (h.id === habit.id ? habit : h))
+  void updateCopy(habit)
 }
+// Before the change is forgotten, or the old count would show for a moment.
+watch(sent, (h) => h && update(h), { flush: 'sync' })
 
 /** Ends the break for all habits, or without one those of the single habits. */
 const [ending, endBreak] = useBusy(async () => {
@@ -73,6 +87,10 @@ async function move(section: Progress[], index: number, offset: number) {
       }}</span></Button
     >
   </PageHeader>
+  <p v-if="habits && (offline || waiting.length)" class="mb-6 text-sm text-muted-foreground" role="status">
+    <span v-if="offline" class="block">{{ t('offlineSince', loadedText) }}</span>
+    <span v-if="waiting.length" class="block">{{ t('waitingChanges', waiting.length) }}</span>
+  </p>
   <div v-if="allPaused" class="mb-6 flex items-center justify-between gap-3 rounded-xl border p-4">
     <p>{{ t('allPaused') }}</p>
     <Button variant="outline" :disabled="ending" @click="endBreak">{{ t('endBreak') }}</Button>

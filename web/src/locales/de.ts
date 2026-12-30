@@ -22,6 +22,11 @@ export const de: Messages = {
   name: 'Name',
   login: 'Anmelden',
   logout: 'Abmelden',
+  logoutUnsent: 'Trotzdem abmelden?',
+  logoutUnsentText: (n: number) =>
+    n === 1
+      ? '1 Änderung konnte noch nicht gesendet werden und geht verloren.'
+      : `${n} Änderungen konnten noch nicht gesendet werden und gehen verloren.`,
   register: 'Konto erstellen',
   username: 'Benutzername',
   password: 'Passwort',
@@ -127,6 +132,13 @@ export const de: Messages = {
     'Mitglieder der gewählten Gruppen sehen diese Gewohnheit und ihren gesamten Verlauf, auch alle Fotos und Kommentare.',
   noGroupsToShare: 'Du bist noch in keiner Gruppe.',
   toGroups: 'Zu den Gruppen',
+  notSent: 'Nicht gesendet',
+  offlineSince: (time: string) => `Keine Verbindung. Letzter Stand: ${time}.`,
+  waitingChanges: (n: number) =>
+    n === 1 ? '1 Änderung wird später gesendet.' : `${n} Änderungen werden später gesendet.`,
+  changeRefused: (name: string, day: string, reason: string) =>
+    `„${name}“ am ${day} wurde nicht gespeichert. ${reason}`,
+  habitGone: 'Die Gewohnheit ist archiviert oder nicht mehr verfügbar.',
   markDone: 'Als erledigt markieren',
   markUndone: 'Als nicht erledigt markieren',
   increase: 'Eins hinzufügen',
@@ -387,6 +399,7 @@ export const de: Messages = {
   too_many_attempts: 'Zu viele Versuche. Versuche es in 15 Minuten wieder.',
   archive_first: 'Archiviere die Gewohnheit zuerst.',
   before_joining: 'Du kannst nur Tage seit deinem Beitritt eintragen.',
+  change_too_old: 'Die Änderung ist mehr als 30 Tage alt.',
   entry_in_use: 'Zu diesem Eintrag gibt es ein Foto, Reaktionen oder Kommentare.',
   owner_cannot_leave: 'Übertrage zuerst die Leitung.',
   cannot_nudge: 'Du kannst diese Person gerade nicht anstupsen.',
