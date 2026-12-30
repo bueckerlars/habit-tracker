@@ -9,9 +9,11 @@ import (
 // The JSON format of the API; mirrored in web/src/lib/types.ts.
 
 type userJSON struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
-	IsAdmin  bool   `json:"is_admin"`
+	ID          int64  `json:"id"`
+	Username    string `json:"username"`
+	Description string `json:"description"`
+	Avatar      string `json:"avatar"` // address of the picture or empty
+	IsAdmin     bool   `json:"is_admin"`
 }
 
 type inviteJSON struct {
@@ -77,8 +79,10 @@ type groupJSON struct {
 }
 
 type memberJSON struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
+	ID          int64  `json:"id"`
+	Username    string `json:"username"`
+	Description string `json:"description,omitempty"`
+	Avatar      string `json:"avatar,omitempty"`
 }
 
 type reactionJSON struct {
@@ -121,7 +125,9 @@ func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
 	return out
 }
 
-func toUser(u domain.User) userJSON { return userJSON{u.ID, u.Username, u.IsAdmin} }
+func toUser(u domain.User) userJSON {
+	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin}
+}
 
 func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }
 
@@ -164,7 +170,9 @@ func toProgress(p app.Progress) progressJSON {
 
 func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerID, g.MemberCount} }
 
-func toMember(m domain.Member) memberJSON { return memberJSON(m) }
+func toMember(m domain.Member) memberJSON {
+	return memberJSON{m.ID, m.Username, m.Description, avatarURL(m.ID, m.Avatar)}
+}
 
 func toReaction(r domain.Reaction) reactionJSON { return reactionJSON{toMember(r.User), r.Emoji} }
 

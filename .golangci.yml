@@ -64,6 +64,12 @@ linters:
             - habit-tracker/internal/app
             - habit-tracker/internal/domain
             - github.com/go-webauthn/webauthn
+        github:
+          list-mode: strict
+          files: ["**/internal/adapter/github/**"]
+          allow:
+            - $gostd
+            - habit-tracker/internal/app
         web:
           list-mode: strict
           files: ["**/web/*.go"]
@@ -76,9 +82,9 @@ linters:
             - { pkg: database/sql, desc: "The core must not know the database, use a port." }
             - { pkg: os, desc: "The core gets its configuration from cmd." }
         http-only-in-httpapi:
-          files: ["**/internal/adapter/**", "!**/internal/adapter/httpapi/**"]
+          files: ["**/internal/adapter/**", "!**/internal/adapter/httpapi/**", "!**/internal/adapter/github/**"]
           deny:
-            - { pkg: net/http, desc: "Only the httpapi adapter knows HTTP." }
+            - { pkg: net/http, desc: "Only the httpapi and github adapters know HTTP." }
         sql-only-in-sqlite:
           files: ["**/internal/adapter/**", "!**/internal/adapter/sqlite/**"]
           deny:
@@ -94,6 +100,7 @@ linters:
             - "!**/internal/adapter/sqlite/**"
             - "!**/internal/adapter/bcrypt/**"
             - "!**/internal/adapter/webauthn/**"
+            - "!**/internal/adapter/github/**"
           allow: [$gostd]
 
 formatters:

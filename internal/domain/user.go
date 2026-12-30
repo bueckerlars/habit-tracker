@@ -8,6 +8,8 @@ import (
 type User struct {
 	ID           int64
 	Username     string
+	Description  string
+	Avatar       string // identifies the picture, empty without one
 	IsAdmin      bool
 	PasswordHash string
 	TokenVersion int // rises with every new password, which ends all sessions

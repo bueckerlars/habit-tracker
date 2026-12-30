@@ -19,7 +19,7 @@ func load(env map[string]string) (config, error) {
 
 func TestConfigDefaults(t *testing.T) {
 	want := config{
-		listenAddr: ":8080", databasePath: "habits.db", logLevel: slog.LevelInfo, logFormat: "text",
+		listenAddr: ":8080", databasePath: "habits.db", logLevel: slog.LevelInfo, logFormat: "text", updateCheck: true,
 		http: httpapi.Config{SessionLifetime: 30 * 24 * time.Hour, SecureCookie: httpapi.SecureAuto},
 	}
 	if c, err := load(nil); err != nil || !reflect.DeepEqual(c, want) {
@@ -37,6 +37,7 @@ func TestConfigFromEnvironment(t *testing.T) {
 		"HABIT_TRACKER_DATABASE_PATH":         "/tmp/x.db",
 		"HABIT_TRACKER_LOG_LEVEL":             "debug",
 		"HABIT_TRACKER_LOG_FORMAT":            "json",
+		"HABIT_TRACKER_UPDATE_CHECK":          "false",
 		"HABIT_TRACKER_TRUSTED_PROXIES":       "172.16.0.0/12, 10.0.0.1,::1",
 		"HABIT_TRACKER_SESSION_LIFETIME":      "24h",
 		"HABIT_TRACKER_SESSION_COOKIE_SECURE": "always",
@@ -56,6 +57,7 @@ func TestConfigReportsEveryInvalidValue(t *testing.T) {
 	env := map[string]string{
 		"HABIT_TRACKER_LOG_LEVEL":             "loud",
 		"HABIT_TRACKER_LOG_FORMAT":            "xml",
+		"HABIT_TRACKER_UPDATE_CHECK":          "sometimes",
 		"HABIT_TRACKER_TRUSTED_PROXIES":       "proxy.local",
 		"HABIT_TRACKER_SESSION_LIFETIME":      "30", // the unit is missing
 		"HABIT_TRACKER_SESSION_COOKIE_SECURE": "yes",

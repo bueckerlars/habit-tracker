@@ -38,6 +38,7 @@ var (
 	ErrRegistrationClosed = Error{KindForbidden, "registration_closed"}
 	ErrInvalidUsername    = Error{KindInvalid, "invalid_username"}
 	ErrUsernameTaken      = Error{KindConflict, "username_taken"}
+	ErrInvalidImage       = Error{KindInvalid, "invalid_image"}
 	ErrPasswordLength     = Error{KindInvalid, "password_length"}
 	ErrLastAdmin          = Error{KindConflict, "last_admin"}
 	ErrPasskey            = Error{KindInvalid, "passkey_failed"}

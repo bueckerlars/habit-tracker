@@ -29,6 +29,7 @@ Self-hosted, for you and the people who keep you going.
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 👏 **Reactions** to the entries of others in your groups
+- 🙂 **Profiles** with a picture and a few words about you, visible to your groups
 - 📱 **Mobile and desktop** layouts, installable to the home screen
 - 🌍 **English and German**, light and dark
 - 🔑 **Registration under your control**: closed, open, or by one-time invite link
@@ -69,6 +70,7 @@ Everything works without configuration. To change something, set environment var
 | `HABIT_TRACKER_LISTEN_ADDR` | `:8080` | Address to listen on, as `host:port` |
 | `HABIT_TRACKER_DATABASE_PATH` | `habits.db`, in Docker `/data/habits.db` | SQLite database file |
 | `HABIT_TRACKER_TRUSTED_PROXIES` | none | IP addresses or networks of your reverse proxies, such as `172.16.0.0/12` |
+| `HABIT_TRACKER_UPDATE_CHECK` | `true` | Ask GitHub twice a day for a newer version and show it in the app |
 | `HABIT_TRACKER_SESSION_LIFETIME` | `720h` | How long a login stays valid |
 | `HABIT_TRACKER_SESSION_COOKIE_SECURE` | `auto` | Send the session cookie over HTTPS only: `auto`, `always` or `never` |
 | `HABIT_TRACKER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. `debug` also logs every API request. |
@@ -96,6 +98,7 @@ flowchart LR
     sqlite[sqlite<br/>driven]
     bcrypt[bcrypt<br/>driven]
     webauthn[webauthn<br/>driven]
+    github[github<br/>driven]
   end
   subgraph core [Core]
     app[internal/app<br/>use cases and ports] --> domain[internal/domain<br/>entities and rules]
@@ -104,6 +107,7 @@ flowchart LR
   sqlite -. implements Store .-> app
   bcrypt -. implements Hasher .-> app
   webauthn -. implements PasskeyVerifier .-> app
+  github -. implements Releases .-> app
 ```
 
 - `internal/domain/`: entities, validation and error codes. `streak/` computes streaks and statistics as a pure function. Uses only the standard library.
@@ -112,6 +116,7 @@ flowchart LR
 - `internal/adapter/sqlite/`: SQL, and `migrations/`, run by [goose](https://github.com/pressly/goose) at startup. For a schema change add `0000N_name.sql` with `-- +goose Up` and `-- +goose Down` sections; never edit a released file.
 - `internal/adapter/bcrypt/`: password hashing
 - `internal/adapter/webauthn/`: checks passkeys, using [go-webauthn](https://github.com/go-webauthn/webauthn)
+- `internal/adapter/github/`: asks for the latest release
 - `cmd/habit-tracker/`: reads the configuration and connects the core with its adapters
 
 Adapters never import each other. To add an endpoint, write the use case in `internal/app/`, extend the ports only if it needs new storage, then add a handler and a route in `httpapi`. A new error code also needs a text in both `web/src/locales/` files.

@@ -15,11 +15,15 @@ COPY cmd ./cmd
 COPY internal ./internal
 COPY web/embed.go ./web/
 COPY --from=web /web/dist ./web/dist
+# The release tag, such as v1.2.3
+ARG VERSION=dev
 ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /habit-tracker ./cmd/habit-tracker && mkdir /data
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /habit-tracker ./cmd/habit-tracker && mkdir /data
 
 FROM scratch
 COPY --from=server /habit-tracker /habit-tracker
+# To look for updates over HTTPS
+COPY --from=server /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=server --chown=1000:1000 /data /data
 USER 1000:1000
 LABEL org.opencontainers.image.description="Self-hosted habit tracker with GitHub-style year grids"

@@ -35,12 +35,17 @@ func (t tx) UpdateGroup(g domain.Group) error {
 func (t tx) DeleteGroup(id int64) error { return t.exec(`DELETE FROM groups WHERE id = ?`, id) }
 
 func (t tx) Members(groupID int64) ([]domain.Member, error) {
-	return list(t, func(m *domain.Member) []any { return []any{&m.ID, &m.Username} },
-		`SELECT u.id, u.username FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? ORDER BY m.id`, groupID)
+	return list(t, func(m *domain.Member) []any { return []any{&m.ID, &m.Username, &m.Description, &m.Avatar} },
+		`SELECT u.id, u.username, u.description, u.avatar FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? ORDER BY m.id`, groupID)
 }
 
 func (t tx) IsMember(groupID, userID int64) (bool, error) {
 	return get(t, column[bool], `SELECT EXISTS (SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?)`, groupID, userID)
+}
+
+func (t tx) ShareGroup(userID, otherID int64) (bool, error) {
+	return get(t, column[bool], `SELECT EXISTS (SELECT 1 FROM group_members a JOIN group_members b ON b.group_id = a.group_id
+		WHERE a.user_id = ? AND b.user_id = ?)`, userID, otherID)
 }
 
 func (t tx) AddMember(groupID, userID int64) error {
