@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import { toast } from 'vue-sonner'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -29,6 +30,7 @@ const [uploading, upload] = useBusy(async () => {
   picker.value!.value = '' // so that the same file can be chosen again
   session.user = await api<User>('PUT', '/me/avatar', { image: await toAvatar(file) })
 })
+const confirming = ref(false)
 const [removing, removePicture] = useBusy(async () => {
   session.user = await api<User>('DELETE', '/me/avatar')
 })
@@ -45,10 +47,17 @@ const [removing, removePicture] = useBusy(async () => {
         <UserAvatar :user="user" class="size-16 text-lg" />
         <input ref="picker" type="file" accept="image/*" hidden :aria-label="t('picture')" @change="upload" />
         <Button variant="outline" :disabled="uploading" @click="picker?.click()">{{ t('choosePicture') }}</Button>
-        <Button v-if="user.avatar" variant="ghost" :disabled="removing" @click="removePicture">{{
+        <Button v-if="user.avatar" variant="ghost" :disabled="removing" @click="confirming = true">{{
           t('removePicture')
         }}</Button>
       </div>
+      <ConfirmDialog
+        v-model:open="confirming"
+        :title="t('removePictureTitle')"
+        :text="t('removePictureText')"
+        :action="t('remove')"
+        @confirm="removePicture"
+      />
       <form class="grid gap-4" @submit.prevent="save">
         <div class="grid gap-2">
           <Label for="profile-username">{{ t('username') }}</Label>

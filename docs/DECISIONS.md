@@ -34,7 +34,7 @@ Agreed on 2026-12-30, before the first line of code.
 
 - A day is completed when its count reaches the target.
 - Every day: consecutive completed days.
-- Weekdays: consecutive completed *scheduled* days. Unscheduled days neither break nor extend the streak.
+- Weekdays: consecutive completed _scheduled_ days. Unscheduled days neither break nor extend the streak.
 - X per week: consecutive weeks in which the goal was met.
 - Today and the current week never break a streak while still running.
 - Schedule and target changes apply **from the day of the change**. History keeps its old rules.
@@ -87,6 +87,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 - Light, dark and system theme. Language and theme are remembered per device.
 - **Mobile:** bottom navigation, large check buttons, grids scroll sideways starting at today.
 - **Desktop:** sidebar with a menu for the account and the running version, habit cards with the full year visible.
+- Destructive actions always ask for confirmation, even small ones such as taking back a reaction.
 - Installable to the home screen. No reminders or push notifications.
 
 ## Social features

@@ -82,16 +82,22 @@ test('react to an entry and keep it from being undone by accident', async ({ pag
 
   // Today's entry right on the group page, an older one through the grid.
   await page.goto(`/groups/${group.id}`)
-  await page.getByRole('button', { name: '🔥' }).click()
+  await page.getByRole('button', { name: 'React' }).click()
+  await page.getByRole('menuitem', { name: '🔥' }).click()
   await expect(page.getByRole('button', { name: '🔥 lars', pressed: true })).toBeVisible()
   await page.getByRole('link', { name: /anna/ }).click()
   await page.locator(`[data-day="${day(2)}"]`).click() // nothing logged
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.locator(`[data-day="${day(3)}"]`).click()
-  await page.getByRole('dialog').getByRole('button', { name: '👏' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'React' }).click()
+  await page.getByRole('menuitem', { name: '👏' }).click()
   await expect(page.getByRole('dialog').getByText('👏 lars')).toBeVisible()
   await page.getByRole('button', { name: '👏 lars' }).click()
-  await expect(page.getByRole('button', { name: '👏', exact: true, pressed: false })).toBeVisible()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: '👏 lars' })).toBeVisible()
+  await page.getByRole('button', { name: '👏 lars' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByRole('button', { name: /👏/ })).toHaveCount(0)
 
   await anna.goto('/')
   await anna.getByRole('button', { name: 'Guitar: Mark as not done' }).click()

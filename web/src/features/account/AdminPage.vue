@@ -21,8 +21,14 @@ import type { Registration, User } from '@/lib/types'
 const router = useRouter()
 const data = ref<{ registration: Registration; users: User[]; invites: { id: number; expires_at: number }[] }>()
 const link = ref({ open: false, title: '', text: '', url: '' })
-const target = ref<User>()
-const deleting = ref(false)
+
+// One confirmation dialog for all destructive actions on this page.
+const confirming = ref(false)
+const question = ref({ title: '', text: '', action: '', run: async () => {} })
+function ask(title: string, text: string, action: string, run: () => Promise<void>) {
+  question.value = { title, text, action, run }
+  confirming.value = true
+}
 
 async function load() {
   data.value = await api('GET', '/admin')
@@ -54,10 +60,6 @@ async function reset(user: User) {
     text: t('resetLinkText'),
     url: `${location.origin}/reset#token=${token}`,
   }
-}
-function askToDelete(user: User) {
-  target.value = user
-  deleting.value = true
 }
 // Changing my own account can end the session or my admin rights.
 async function changeUser(user: User, method: string, path: string, body?: unknown) {
@@ -107,7 +109,13 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
         <p v-if="!data.invites.length" class="text-muted-foreground">{{ t('noInvites') }}</p>
         <div v-for="i in data.invites" :key="i.id" class="flex items-center justify-between gap-2">
           <span>#{{ i.id }} · {{ t('expires', new Date(i.expires_at * 1000).toLocaleDateString(locale)) }}</span>
-          <Button variant="ghost" @click="change('DELETE', `/invites/${i.id}`)">{{ t('revoke') }}</Button>
+          <Button
+            variant="ghost"
+            @click="
+              ask(t('revokeInvite'), t('revokeInviteText'), t('revoke'), () => change('DELETE', `/invites/${i.id}`))
+            "
+            >{{ t('revoke') }}</Button
+          >
         </div>
       </CardContent>
     </Card>
@@ -129,11 +137,25 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-60">
               <DropdownMenuItem @select="reset(u)"><KeyRound /> {{ t('resetLink') }}</DropdownMenuItem>
-              <DropdownMenuItem @select="changeUser(u, 'PUT', '/admin', { admin: !u.is_admin })">
-                <component :is="u.is_admin ? ShieldOff : ShieldCheck" />
-                {{ u.is_admin ? t('removeAdmin') : t('makeAdmin') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" @select="askToDelete(u)"
+              <DropdownMenuItem
+                v-if="u.is_admin"
+                @select="
+                  ask(`${t('removeAdmin')}: ${u.username}`, t('removeAdminText'), t('remove'), () =>
+                    changeUser(u, 'PUT', '/admin', { admin: false }),
+                  )
+                "
+                ><ShieldOff /> {{ t('removeAdmin') }}</DropdownMenuItem
+              >
+              <DropdownMenuItem v-else @select="changeUser(u, 'PUT', '/admin', { admin: true })"
+                ><ShieldCheck /> {{ t('makeAdmin') }}</DropdownMenuItem
+              >
+              <DropdownMenuItem
+                variant="destructive"
+                @select="
+                  ask(`${t('deleteUser')}: ${u.username}`, t('deleteUserText'), t('delete'), () =>
+                    changeUser(u, 'DELETE', ''),
+                  )
+                "
                 ><Trash2 /> {{ t('deleteUser') }}</DropdownMenuItem
               >
             </DropdownMenuContent>
@@ -152,10 +174,10 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
     </DialogContent>
   </Dialog>
   <ConfirmDialog
-    v-model:open="deleting"
-    :title="`${t('deleteUser')}: ${target?.username}`"
-    :text="t('deleteUserText')"
-    :action="t('delete')"
-    @confirm="changeUser(target!, 'DELETE', '')"
+    v-model:open="confirming"
+    :title="question.title"
+    :text="question.text"
+    :action="question.action"
+    @confirm="question.run()"
   />
 </template>
