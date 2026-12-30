@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Heart, MessageCircle } from '@lucide/vue'
-import { ref, useTemplateRef } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -12,10 +12,18 @@ import { relativeDay, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Entry, FeedItem } from '@/lib/types'
 
+/** `wanted` is the post a notification leads to. */
+defineProps<{ wanted?: boolean }>()
 const item = defineModel<FeedItem>('item', { required: true })
 const path = `/habits/${item.value.habit.id}/entries/${item.value.user.id}/${item.value.day}`
 const reactions = useTemplateRef('reactions')
 const comments = useTemplateRef('comments')
+const writing = ref(false)
+async function toggleWriting() {
+  writing.value = !writing.value
+  await nextTick()
+  if (writing.value) comments.value?.focus()
+}
 
 async function reload() {
   item.value = { ...item.value, ...(await api<Entry>('GET', path)) }
@@ -34,7 +42,11 @@ function tap(event: MouseEvent) {
 </script>
 
 <template>
-  <Card class="gap-0 py-0" :class="`habit-${item.habit.color}`">
+  <Card
+    class="scroll-mt-4 gap-0 py-0"
+    :class="[`habit-${item.habit.color}`, wanted && 'ring-2 ring-(--habit)']"
+    :data-wanted="wanted || undefined"
+  >
     <div class="flex items-center gap-3 px-4 py-3">
       <UserAvatar :user="item.user" class="size-9" />
       <div class="min-w-0 flex-1">
@@ -84,13 +96,15 @@ function tap(event: MouseEvent) {
           size="lg"
           class="rounded-full"
           :aria-label="`${item.user.username}: ${t('comments')} (${item.comments.length})`"
-          @click="comments?.focus()"
+          :aria-expanded="writing"
+          @click="toggleWriting"
           ><MessageCircle class="size-5" /> {{ item.comments.length || '' }}</Button
         >
       </div>
       <CommentList
         ref="comments"
-        preview
+        :preview="!wanted"
+        :readonly="!writing"
         :path="path"
         :comments="item.comments"
         :owner-id="item.user.id"

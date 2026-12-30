@@ -102,7 +102,7 @@ Agreed on 2026-12-30, built one after the other: reactions, comments, photos, fe
 - **Comments:** plain text up to 500 characters, no editing. The author and the owner of the entry can delete them.
 - **Photos:** one per entry, always optional, also on private habits. The browser shrinks them and removes metadata such as the location. They are stored in SQLite, so a backup stays a single file.
 - **Feed:** entries with a photo from all your groups, newest upload first. It replaces following people: groups already are the circle of friends. Reactions and comments work right there: a double tap on the photo adds ❤️.
-- **News:** a list of new reactions and comments on your entries on the notifications page, where the entry opens in place, and a dot in the navigation. Still no push notifications.
+- **News:** a list of new reactions and comments on your entries on the notifications page, and a dot in the navigation. Each leads to the post in the feed. An entry that is not in the feed, for example without a photo, is shown above it. Still no push notifications.
 - Setting an entry back to 0 deletes what is attached to it, after a confirmation.
 - When someone leaves a group, everything attached moves with their entries. What they left on entries of others stays until they delete their account.
 - Archived habits accept nothing new, but things can be removed.

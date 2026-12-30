@@ -20,13 +20,15 @@ const props = defineProps<{
   archived: boolean
   /** Shows only the latest ones until asked for all. */
   preview?: boolean
+  /** Leaves out the field to write one. */
+  readonly?: boolean
   /** A prop, because an emit is lost if the dialog closes while the request runs. Works with @changed. */
   onChanged: () => unknown
 }>()
 
 const PREVIEW = 2
-const all = ref(!props.preview)
-const shown = computed(() => (all.value ? props.comments : props.comments.slice(-PREVIEW)))
+const all = ref(false)
+const shown = computed(() => (all.value || !props.preview ? props.comments : props.comments.slice(-PREVIEW)))
 
 const form = useTemplateRef('form')
 defineExpose({ focus: () => form.value?.querySelector('input')?.focus() })
@@ -56,7 +58,7 @@ const time = (c: Comment) =>
 </script>
 
 <template>
-  <section :aria-label="t('comments')" class="grid grid-cols-[minmax(0,1fr)] gap-3">
+  <section :aria-label="t('comments')" class="grid grid-cols-[minmax(0,1fr)] gap-3 empty:hidden">
     <button
       v-if="shown.length < comments.length"
       type="button"
@@ -85,7 +87,7 @@ const time = (c: Comment) =>
         /></Button>
       </li>
     </ul>
-    <form v-if="!archived" ref="form" class="flex gap-2" @submit.prevent="send">
+    <form v-if="!archived && !readonly" ref="form" class="flex gap-2" @submit.prevent="send">
       <Input
         v-model="text"
         required

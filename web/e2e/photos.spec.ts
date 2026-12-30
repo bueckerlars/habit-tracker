@@ -51,7 +51,9 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await anna.getByRole('button', { name: 'React' }).click()
   await anna.getByRole('menuitem', { name: '💪' }).click()
   await expect(anna.getByRole('button', { name: '💪 anna' })).toBeVisible()
+  await expect(anna.getByLabel('Write a comment')).toHaveCount(0)
   await anna.getByRole('button', { name: 'lars: Comments (0)' }).click()
+  await expect(anna.getByLabel('Write a comment')).toBeFocused()
   await anna.getByLabel('Write a comment').fill('Fast!')
   await anna.getByRole('button', { name: 'Send' }).click()
   await expect(anna.getByRole('button', { name: 'lars: Comments (1)' })).toBeVisible()
@@ -69,15 +71,10 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await expect(news.getByRole('listitem')).toHaveText([/anna\s+commented: Fast!/, /anna\s+reacted with 💪/])
   await expect(news.getByRole('img', { name: 'New' })).toHaveCount(2)
   await expect(hint).toHaveCount(0)
-  // it opens in place and can be answered there
-  await news.getByRole('button', { name: /Fast!/ }).click()
-  await expect(news.getByRole('heading', { name: 'Run' })).toBeVisible()
-  await news.getByLabel('Write a comment').fill('Thanks')
-  await news.getByRole('button', { name: 'Send' }).click()
-  await expect(news.getByRole('button', { name: 'lars: Comments (2)' })).toBeVisible()
-  await expect(page).toHaveURL(/\/notifications$/)
-  await news.getByRole('button', { name: /Fast!/ }).click()
-  await expect(news.getByRole('heading', { name: 'Run' })).toHaveCount(0)
+  // it leads to the post in the feed
+  await news.getByRole('link', { name: /Fast!/ }).click()
+  await expect(page.getByRole('img', { name: 'lars, Run: Photo' })).toBeInViewport()
+  await expect(page.getByText('Fast!')).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Run: Photo' })).toBeVisible()
   await expect(hint).toHaveCount(0)
@@ -94,6 +91,42 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Add photo' })).toBeVisible()
   expect((await api(page, 'GET', `/habits/${id}/entries/1/${day(0)}`)).count).toBe(1)
+})
+
+test('a notification leads to its post, however far down or outside of the feed', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await register(page, 'lars')
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+  const group = await api(page, 'POST', '/groups', { name: 'Runners' })
+  const { join_token } = await api(page, 'GET', `/groups/${group.id}`)
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await api(page, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+  const image = (await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 200, height: 200 } })).toString(
+    'base64',
+  )
+  // the newest upload comes first, so the post of day 1 ends up on the second page
+  for (let ago = 1; ago <= 22; ago++) {
+    await api(page, 'PUT', `/habits/${id}/days/${day(ago)}`, { count: 1 })
+    await api(page, 'PUT', `/habits/${id}/entries/1/${day(ago)}/photo`, { image })
+  }
+  await api(page, 'PUT', `/habits/${id}/days/${day(0)}`, { count: 1 })
+  const anna = await secondPage(browser, baseURL)
+  await register(anna, 'anna')
+  await api(anna, 'POST', `/join/${join_token}`)
+  await api(anna, 'POST', `/habits/${id}/entries/1/${day(1)}/comments`, { text: 'Far down' })
+  await api(anna, 'POST', `/habits/${id}/entries/1/${day(0)}/comments`, { text: 'No photo' })
+
+  for (const text of ['Far down', 'No photo']) {
+    await navigate(page, 'Notifications')
+    await page.getByRole('link', { name: text }).click()
+    await expect(page).toHaveURL(/\/feed\?post=/)
+    const post = page.locator('[data-wanted]')
+    await expect(post.getByText(text)).toBeVisible()
+    await expect(post.getByRole('heading', { name: 'Run' })).toBeInViewport()
+  }
 })
 
 test('a double tap on a photo in the feed likes it, but never takes the like back', async ({ page }) => {
