@@ -14,6 +14,7 @@ type userJSON struct {
 	Description string `json:"description"`
 	Avatar      string `json:"avatar"` // address of the picture or empty
 	IsAdmin     bool   `json:"is_admin"`
+	Welcomed    bool   `json:"welcomed"` // finished or skipped the guided start
 }
 
 type inviteJSON struct {
@@ -172,7 +173,7 @@ func mapAll[In, Out any](in []In, convert func(In) Out) []Out {
 }
 
 func toUser(u domain.User) userJSON {
-	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin}
+	return userJSON{u.ID, u.Username, u.Description, avatarURL(u.ID, u.Avatar), u.IsAdmin, u.Welcomed}
 }
 
 func toInvite(i domain.Invite) inviteJSON { return inviteJSON(i) }

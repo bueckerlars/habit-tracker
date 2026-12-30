@@ -9,6 +9,8 @@ import ArchivePage from './features/habits/ArchivePage.vue'
 import HabitPage from './features/habits/HabitPage.vue'
 import TodayPage from './features/habits/TodayPage.vue'
 import NotificationsPage from './features/groups/NotificationsPage.vue'
+import WelcomePage from './features/welcome/WelcomePage.vue'
+import { localPath } from './lib/next'
 import { session } from './lib/session'
 
 export const router = createRouter({
@@ -26,6 +28,7 @@ export const router = createRouter({
     { path: '/join/:token', component: JoinPage },
     { path: '/settings/:section?', component: SettingsPage },
     { path: '/admin', redirect: '/settings/registration' },
+    { path: '/welcome', component: WelcomePage, meta: { fullscreen: true } },
     { path: '/login', component: AuthPage, meta: { public: true } },
     { path: '/register', component: AuthPage, meta: { public: true } },
     { path: '/reset', component: AuthPage, meta: { public: true } },
@@ -34,7 +37,12 @@ export const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (session.registration === 'setup' && to.path !== '/register') return '/register'
-  if (!session.user && !to.meta.public) return { path: '/login', query: to.path === '/' ? {} : { next: to.fullPath } }
-  if (session.user && ['/login', '/register'].includes(to.path)) return '/'
+  const { user } = session
+  const query = to.meta.public || to.path === '/' ? {} : { next: to.fullPath }
+  if (session.registration === 'setup' && to.path !== '/register') return { path: '/register', query }
+  if (!user && !to.meta.public) return { path: '/login', query }
+  if (user && ['/login', '/register'].includes(to.path)) return user.welcomed ? '/' : localPath(to.query.next)
+  if (user?.welcomed && to.path === '/welcome') return '/'
+  // Not from /reset: its token must stay out of the query, which is sent to the server.
+  if (user && !user.welcomed && !to.meta.public && to.path !== '/welcome') return { path: '/welcome', query }
 })

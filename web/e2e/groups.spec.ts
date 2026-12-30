@@ -22,6 +22,7 @@ test('track together, share a habit and leave with the history', async ({ page, 
   await anna.getByLabel('Username').fill('anna')
   await anna.getByLabel('Password').fill(password)
   await anna.getByRole('button', { name: 'Create account' }).click()
+  await anna.getByRole('button', { name: 'Skip setup' }).click()
   await expect(anna.getByRole('heading', { name: 'Join “Morning crew”?' })).toBeVisible()
   await anna.getByRole('button', { name: 'Join' }).click()
   await expect(anna.getByRole('heading', { name: 'Morning crew' })).toBeVisible()

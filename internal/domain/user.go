@@ -11,6 +11,7 @@ type User struct {
 	Description  string
 	Avatar       string // identifies the picture, empty without one
 	IsAdmin      bool
+	Welcomed     bool // finished or skipped the guided start
 	PasswordHash string
 	TokenVersion int // rises with every new password, which ends all sessions
 }

@@ -34,19 +34,24 @@ export default ts.config(
   },
 
   // The architecture: features → components → lib → locales, and
-  // among the features only groups may build on habits.
+  // among the features only groups may build on habits, and welcome on all.
   layer(['src/locales/**'], ['@/*'], 'Locales are plain texts and import nothing.'),
   layer(['src/lib/**'], ['@/features/*', '@/components/*'], 'lib must not know the user interface.'),
   layer(['src/components/**'], ['@/features/*', '@/lib/api'], 'Shared components know neither features nor the API.'),
   layer(
     ['src/features/habits/**'],
-    ['@/features/groups/*', '@/features/account/*'],
+    ['@/features/groups/*', '@/features/account/*', '@/features/welcome/*'],
     'habits must not depend on other features.',
   ),
-  layer(['src/features/groups/**'], ['@/features/account/*'], 'groups may only depend on habits.'),
+  layer(
+    ['src/features/groups/**'],
+    ['@/features/account/*', '@/features/welcome/*'],
+    'groups may only depend on habits.',
+  ),
   layer(
     ['src/features/account/**'],
-    ['@/features/habits/*', '@/features/groups/*'],
+    ['@/features/habits/*', '@/features/groups/*', '@/features/welcome/*'],
     'account must not depend on other features.',
   ),
+  layer(['src/features/welcome/**'], [], 'welcome may depend on all other features, but not on the app around them.'),
 )

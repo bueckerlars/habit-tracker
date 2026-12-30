@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t } from '@/lib/i18n'
+import { localPath } from '@/lib/next'
 import { loginWithPasskey, passkeysSupported } from '@/lib/passkeys'
 import { session } from '@/lib/session'
 import type { User } from '@/lib/types'
@@ -47,8 +48,7 @@ const [passkeyBusy, passkeyLogin] = useBusy(async () => {
   session.user = user
   await enter()
 })
-const enter = () =>
-  router.replace(mode.value !== 'reset' && typeof route.query.next === 'string' ? route.query.next : '/')
+const enter = () => router.replace(mode.value === 'reset' ? '/' : localPath(route.query.next))
 </script>
 
 <template>

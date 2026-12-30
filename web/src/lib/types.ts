@@ -7,6 +7,8 @@ export interface User {
   /** Address of the picture or empty. */
   avatar: string
   is_admin: boolean
+  /** Finished or skipped the guided start. */
+  welcomed: boolean
 }
 export interface Passkey {
   id: number
