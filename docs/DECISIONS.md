@@ -81,10 +81,16 @@ Current streak, longest streak, total completed days, completion rate over the l
 - **Desktop:** sidebar, habit cards with the full year visible.
 - Installable to the home screen. No reminders or push notifications.
 
-## Planned for version 2
+## Social features
 
-- Reactions and comments
-- Photo per habit entry as proof
-- Following users and a feed of friends' photos
+Agreed on 2026-12-30, built one after the other: reactions, comments, photos, feed, hints about news.
 
-Entries are stored one row per user, habit and day so photos and reactions can attach to them.
+- Everything attaches to an **entry** (user, habit, day). Whoever may see an entry sees everything attached to it and may react and comment, also across groups. There are no new permissions, and none for admins or group owners.
+- **Reactions:** 👏 🔥 💪 ❤️ 😂, each at most once per person and entry. Reacting to your own entries is allowed.
+- **Comments:** plain text up to 500 characters, no editing. The author and the owner of the entry can delete them.
+- **Photos:** one per entry, always optional, also on private habits. The browser shrinks them and removes metadata such as the location. They are stored in SQLite, so a backup stays a single file.
+- **Feed:** entries with a photo from all your groups, newest upload first. It replaces following people: groups already are the circle of friends.
+- **News:** a list of new reactions and comments on your entries and a dot in the navigation. Still no push notifications.
+- Setting an entry back to 0 deletes what is attached to it, after a confirmation.
+- When someone leaves a group, everything attached moves with their entries. What they left on entries of others stays until they delete their account.
+- Archived habits accept nothing new, but things can be removed.

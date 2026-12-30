@@ -47,6 +47,8 @@ func New(a *app.App, secret []byte, session SessionConfig, frontend http.Handler
 	authed("POST /api/habits/{id}/archive", archiveHabit)
 	authed("POST /api/habits/{id}/restore", restoreHabit)
 	authed("PUT /api/habits/{id}/days/{day}", setDay)
+	authed("GET /api/habits/{id}/entries/{user}/{day}", getEntry)
+	authed("PUT /api/habits/{id}/entries/{user}/{day}/reactions", setReaction)
 	authed("PUT /api/habits/{id}/shares", setShares)
 	authed("POST /api/habits/{id}/membership", joinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)

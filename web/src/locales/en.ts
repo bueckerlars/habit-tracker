@@ -73,6 +73,10 @@ export const en = {
   increase: 'Add one',
   decrease: 'Remove one',
   editDay: 'Edit a day',
+  viewDay: 'View a day',
+  reactions: 'Reactions',
+  deleteEntry: 'Delete this entry?',
+  deleteEntryText: 'The reactions to it will be deleted too. This cannot be undone.',
   date: 'Date',
   count: 'Count',
   currentStreak: 'Current streak',
@@ -181,6 +185,7 @@ export const en = {
   too_many_attempts: 'Too many attempts. Try again in 15 minutes.',
   archive_first: 'Archive the habit first.',
   before_joining: 'You can only log days since you joined.',
+  entry_in_use: 'Someone reacted to this entry.',
   owner_cannot_leave: 'Make someone else the owner first.',
 }
 

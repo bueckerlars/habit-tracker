@@ -1,4 +1,4 @@
-import { api, expect, habit, menu, navigate, password, register, secondPage, test } from './fixtures'
+import { api, day, expect, habit, menu, navigate, password, register, secondPage, test } from './fixtures'
 
 test('track together, share a habit and leave with the history', async ({ page, browser, baseURL }) => {
   await register(page, 'lars')
@@ -65,4 +65,43 @@ test('a renewed join link replaces the old one', async ({ page }) => {
   await expect(link).not.toHaveValue(old)
   await page.goto(old)
   await expect(page.getByText('This link is invalid or has expired.')).toBeVisible()
+})
+
+test('react to an entry and keep it from being undone by accident', async ({ page, browser, baseURL }) => {
+  await register(page, 'lars')
+  await api(page, 'PUT', '/admin/mode', { mode: 'open' })
+  const group = await api(page, 'POST', '/groups', { name: 'Runners' })
+  const { join_token } = await api(page, 'GET', `/groups/${group.id}`)
+  const anna = await secondPage(browser, baseURL)
+  await register(anna, 'anna')
+  await api(anna, 'POST', `/join/${join_token}`)
+  const { id } = await api(anna, 'POST', '/habits', habit('Guitar'))
+  await api(anna, 'PUT', `/habits/${id}/shares`, { group_ids: [group.id] })
+  await api(anna, 'PUT', `/habits/${id}/days/${day(0)}`, { count: 1 })
+  await api(anna, 'PUT', `/habits/${id}/days/${day(3)}`, { count: 1 })
+
+  // Today's entry right on the group page, an older one through the grid.
+  await page.goto(`/groups/${group.id}`)
+  await page.getByRole('button', { name: '🔥' }).click()
+  await expect(page.getByRole('button', { name: '🔥 lars', pressed: true })).toBeVisible()
+  await page.getByRole('link', { name: /anna/ }).click()
+  await page.locator(`[data-day="${day(2)}"]`).click() // nothing logged
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator(`[data-day="${day(3)}"]`).click()
+  await page.getByRole('dialog').getByRole('button', { name: '👏' }).click()
+  await expect(page.getByRole('dialog').getByText('👏 lars')).toBeVisible()
+  await page.getByRole('button', { name: '👏 lars' }).click()
+  await expect(page.getByRole('button', { name: '👏', exact: true, pressed: false })).toBeVisible()
+
+  await anna.goto('/')
+  await anna.getByRole('button', { name: 'Guitar: Mark as not done' }).click()
+  await anna.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(anna.getByRole('button', { name: 'Guitar: Mark as not done' })).toBeVisible()
+  await anna.locator(`[data-day="${day(0)}"]`).click()
+  await expect(anna.getByRole('dialog').getByText('🔥 lars')).toBeVisible()
+  await anna.getByLabel('Count').fill('0')
+  await anna.getByRole('button', { name: 'Save' }).click()
+  await anna.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(anna.getByRole('dialog')).toHaveCount(0)
+  await expect(anna.getByRole('button', { name: 'Guitar: Mark as done' })).toBeVisible()
 })

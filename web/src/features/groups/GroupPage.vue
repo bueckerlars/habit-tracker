@@ -115,7 +115,7 @@ async function join(id: number) {
               <HabitMenu :habit="h" @changed="load" @removed="load" />
             </div>
             <p v-if="h.description" class="whitespace-pre-line">{{ h.description }}</p>
-            <MemberRow v-for="p in h.participants" :key="p.user.id" :entry="p" :group-id="group.id" />
+            <MemberRow v-for="p in h.participants" :key="p.user.id" :entry="p" :group-id="group.id" @changed="load" />
           </CardContent>
         </Card>
       </section>
@@ -143,7 +143,7 @@ async function join(id: number) {
                 <p class="text-xs text-muted-foreground">{{ scheduleText(s.habit.rule) }}</p>
               </div>
             </div>
-            <MemberRow :entry="s" :group-id="group.id" />
+            <MemberRow :entry="s" :group-id="group.id" @changed="load" />
           </CardContent>
         </Card>
       </section>

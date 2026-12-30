@@ -60,7 +60,12 @@ const day = ref<string>()
           @move="$emit('move', $event)"
         />
       </div>
-      <YearGrid :days="habit.days" :color="habit.color" :interactive="!habit.archived" @select="day = $event" />
+      <YearGrid
+        :days="habit.days"
+        :color="habit.color"
+        :interactive="habit.archived ? undefined : 'all'"
+        @select="day = $event"
+      />
       <DayDialog v-model:day="day" :habit="habit" @updated="$emit('updated', $event)" />
     </CardContent>
   </Card>

@@ -11,9 +11,12 @@ const props = defineProps<{
   year?: number
   /** Length of the rolling view; short grids keep their natural size. */
   weeks?: number
-  interactive?: boolean
+  /** Which days can be selected. */
+  interactive?: 'all' | 'entries'
 }>()
 const emit = defineEmits<{ select: [day: string] }>()
+const selectable = (day: string) =>
+  props.interactive === 'all' || (props.interactive === 'entries' && !!props.days[day])
 
 const CELL = 12
 const STEP = 15
@@ -75,7 +78,7 @@ function onMove(event: PointerEvent) {
 }
 function onClick(event: MouseEvent) {
   const day = (event.target as Element).getAttribute('data-day')
-  if (props.interactive && day) emit('select', day)
+  if (day && selectable(day)) emit('select', day)
 }
 </script>
 
@@ -122,7 +125,7 @@ function onClick(event: MouseEvent) {
           fill="var(--habit)"
           :fill-opacity="opacity[c.level]"
           class="transition-[fill-opacity] hover:stroke-foreground/60"
-          :class="interactive && 'cursor-pointer'"
+          :class="selectable(c.day) && 'cursor-pointer'"
         />
       </g>
     </svg>

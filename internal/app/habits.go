@@ -243,8 +243,9 @@ func (a *App) RestoreHabit(ctx context.Context, actor Actor, id int64) error {
 	})
 }
 
-// SetDay logs a count for a day; 0 removes the entry.
-func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, count int) (Progress, error) {
+// SetDay logs a count for a day; 0 removes the entry. If something is attached to
+// the entry, that needs discard.
+func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, count int, discard bool) (Progress, error) {
 	return query(ctx, a, func(tx Tx) (p Progress, err error) {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -258,6 +259,11 @@ func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, cou
 		}
 		if err = v.CheckEntry(participant, day, actor.Today, count); err != nil {
 			return
+		}
+		if count == 0 && !discard {
+			if err = requireUnused(tx, domain.EntryID{HabitID: v.ID, UserID: actor.UserID, Day: day}); err != nil {
+				return
+			}
 		}
 		if err = tx.SetEntry(v.ID, actor.UserID, day, count); err != nil {
 			return

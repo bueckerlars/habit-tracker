@@ -46,9 +46,19 @@ export interface Member {
   id: number
   username: string
 }
+export interface Reaction {
+  user: Member
+  emoji: string
+}
+export interface Entry {
+  count: number
+  reactions: Reaction[]
+}
 export interface MemberProgress {
   user: Member
   habit: Progress
+  /** To today's entry. */
+  reactions: Reaction[]
 }
 export interface Group {
   id: number

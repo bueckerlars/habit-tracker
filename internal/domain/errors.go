@@ -41,5 +41,6 @@ var (
 
 	ErrArchiveFirst     = Error{KindConflict, "archive_first"}
 	ErrBeforeJoining    = Error{KindInvalid, "before_joining"}
+	ErrEntryInUse       = Error{KindConflict, "entry_in_use"}
 	ErrOwnerCannotLeave = Error{KindConflict, "owner_cannot_leave"}
 )

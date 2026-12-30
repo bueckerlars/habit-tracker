@@ -9,8 +9,18 @@ import (
 )
 
 type MemberProgress struct {
-	User  domain.Member
-	Habit Progress
+	User      domain.Member
+	Habit     Progress
+	Reactions []domain.Reaction // to today's entry
+}
+
+func loadMemberProgress(tx Tx, actor Actor, v HabitView, m domain.Member, full bool) (mp MemberProgress, err error) {
+	mp.User = m
+	if mp.Habit, err = loadProgress(tx, actor, v, m.ID, full); err != nil {
+		return
+	}
+	mp.Reactions, err = tx.Reactions(domain.EntryID{HabitID: v.ID, UserID: m.ID, Day: actor.Today})
+	return
 }
 
 // GroupHabit is a group habit with everyone who takes part in it.
@@ -220,11 +230,11 @@ func (a *App) Group(ctx context.Context, actor Actor, id int64) (GroupDetail, er
 				return d, err
 			}
 			for _, h := range shared {
-				p, err := loadProgress(tx, actor, HabitView{Habit: h}, m.ID, false)
+				p, err := loadMemberProgress(tx, actor, HabitView{Habit: h}, m, false)
 				if err != nil {
 					return d, err
 				}
-				d.Shared = append(d.Shared, MemberProgress{m, p})
+				d.Shared = append(d.Shared, p)
 			}
 		}
 		return
@@ -238,13 +248,13 @@ func loadGroupHabit(tx Tx, actor Actor, h domain.Habit, members []domain.Member)
 	}
 	gh := GroupHabit{HabitView: v}
 	for _, m := range members {
-		p, err := loadProgress(tx, actor, v, m.ID, false)
+		p, err := loadMemberProgress(tx, actor, v, m, false)
 		if errors.Is(err, domain.ErrNotFound) {
 			continue // has not joined this habit
 		} else if err != nil {
 			return gh, err
 		}
-		gh.Participants = append(gh.Participants, MemberProgress{m, p})
+		gh.Participants = append(gh.Participants, p)
 	}
 	return gh, nil
 }
@@ -272,9 +282,7 @@ func (a *App) MemberHabit(ctx context.Context, actor Actor, groupID, habitID, us
 		if err != nil {
 			return
 		}
-		mp.User = domain.Member{ID: u.ID, Username: u.Username}
-		mp.Habit, err = loadProgress(tx, actor, v, userID, true)
-		return
+		return loadMemberProgress(tx, actor, v, domain.Member{ID: u.ID, Username: u.Username}, true)
 	})
 }
 

@@ -75,9 +75,20 @@ type memberJSON struct {
 	Username string `json:"username"`
 }
 
+type reactionJSON struct {
+	User  memberJSON `json:"user"`
+	Emoji string     `json:"emoji"`
+}
+
+type entryJSON struct {
+	Count     int            `json:"count"`
+	Reactions []reactionJSON `json:"reactions"`
+}
+
 type memberProgressJSON struct {
-	User  memberJSON   `json:"user"`
-	Habit progressJSON `json:"habit"`
+	User      memberJSON     `json:"user"`
+	Habit     progressJSON   `json:"habit"`
+	Reactions []reactionJSON `json:"reactions"` // to today's entry
 }
 
 type groupHabitJSON struct {
@@ -147,8 +158,12 @@ func toGroup(g domain.Group) groupJSON { return groupJSON{g.ID, g.Name, g.OwnerI
 
 func toMember(m domain.Member) memberJSON { return memberJSON(m) }
 
+func toReaction(r domain.Reaction) reactionJSON { return reactionJSON{toMember(r.User), r.Emoji} }
+
+func toEntry(e app.Entry) entryJSON { return entryJSON{e.Count, mapAll(e.Reactions, toReaction)} }
+
 func toMemberProgress(mp app.MemberProgress) memberProgressJSON {
-	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit)}
+	return memberProgressJSON{toMember(mp.User), toProgress(mp.Habit), mapAll(mp.Reactions, toReaction)}
 }
 
 func toGroupHabit(h app.GroupHabit) groupHabitJSON {

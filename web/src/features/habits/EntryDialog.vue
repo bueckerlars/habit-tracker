@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { today } from '@/lib/clock'
+import { t } from '@/lib/i18n'
+import type { Progress } from '@/lib/types'
+import EntryDetails from './EntryDetails.vue'
+
+// Shows a day that cannot be edited: of someone else, or in the archive.
+defineProps<{ habit: Progress; userId: number; username: string }>()
+/** The selected day; the dialog is open while it is set. */
+const day = defineModel<string>('day')
+</script>
+
+<template>
+  <Dialog :open="!!day" @update:open="day = undefined">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
+        <DialogDescription>{{ username }}</DialogDescription>
+      </DialogHeader>
+      <div class="grid gap-2">
+        <Label for="day">{{ t('date') }}</Label>
+        <Input
+          id="day"
+          :model-value="day"
+          type="date"
+          min="2000-01-01"
+          :max="today"
+          @change="day = ($event.target as HTMLInputElement).value || day"
+        />
+      </div>
+      <p>{{ habit.days[day ?? ''] ? `${t('count')}: ${habit.days[day!]!.count}` : t('nothing') }}</p>
+      <EntryDetails
+        v-if="day && habit.days[day]"
+        :habit-id="habit.id"
+        :user-id="userId"
+        :day="day"
+        :archived="habit.archived"
+      />
+    </DialogContent>
+  </Dialog>
+</template>

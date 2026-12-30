@@ -23,7 +23,7 @@ func log(t *testing.T, core *app.App, actor app.Actor, id int64, days ...string)
 	var p app.Progress
 	for _, d := range days {
 		var err error
-		p, err = core.SetDay(t.Context(), actor, id, d, 1)
+		p, err = core.SetDay(t.Context(), actor, id, d, 1, false)
 		expect(t, err, nil)
 	}
 	return p
@@ -84,12 +84,12 @@ func TestZeroRemovesTheEntry(t *testing.T) {
 	actor := register(t, core, "admin")
 	id := create(t, core, actor, "Run").ID
 	log(t, core, actor, id, "2026-12-30")
-	p, err := core.SetDay(t.Context(), actor, id, "2026-12-30", 0)
+	p, err := core.SetDay(t.Context(), actor, id, "2026-12-30", 0, false)
 	expect(t, err, nil)
 	if len(p.Days) != 0 || p.Total != 0 {
 		t.Errorf("days %v", p.Days)
 	}
-	_, err = core.SetDay(t.Context(), actor, id, "2026-12-30", 0) // clearing an empty day is fine
+	_, err = core.SetDay(t.Context(), actor, id, "2026-12-30", 0, false) // clearing an empty day is fine
 	expect(t, err, nil)
 }
 
