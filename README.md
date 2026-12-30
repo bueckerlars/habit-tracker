@@ -13,7 +13,7 @@ Self-hosted, for you and the people who keep you going.
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 
-[Quick start](#quick-start) · [Configuration](#configuration) · [Architecture](#architecture) · [Development](#development)
+[Quick start](#quick-start) · [Configuration](#configuration) · [Running it](#running-it) · [Architecture](#architecture) · [Development](#development)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
@@ -24,28 +24,29 @@ Self-hosted, for you and the people who keep you going.
 
 ## Features
 
+**Habits**
+
 - 🟩 **Year grids** like GitHub's activity graph, one per habit, with shades for partial progress
-- 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past, and archiving pauses a streak.
-- 🏖️ **Breaks** for holidays and sick days, for one habit or all of them, also afterwards
-- 📝 **Private notes** for a day that only you can see
+- 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past.
 - 🔢 **Counts and targets**, such as 8 glasses of water, or a simple checkmark
-- 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
-- 📷 **Photos** as proof for an entry, shrunk in the browser and without their location
-- 🖼️ **Feed** with the latest photos from your groups, to react and comment right there
-- 👏 **Reactions and comments** on the entries in your groups, with replies and likes
+- 🏖️ **Breaks** for holidays and sick days that never break a streak
+- 📝 **Private notes** for a day that only you can see
 - ⏰ **Reminders** as push notifications, one time per habit and only while it is still open
 - 📴 **Works offline**: check off without a connection, it is sent later
+
+**Together**
+
+- 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
+- 📷 **Photos** as proof for an entry, collected in a feed for your groups
+- 👏 **Reactions and comments**, with replies, likes and a notifications page
 - 👉 **Nudges** for group members who still have something open today
-- 🔔 **Notifications** page with what others left for you, each leading to the entry
-- 🙂 **Profiles** with a picture and a few words about you, visible to your groups
-- 📱 **Mobile and desktop** layouts, installable to the home screen
-- 🌍 **English and German**, light and dark
-- 🔑 **Registration under your control**: closed, open, or by one-time invite link
-- 🗝️ **Passkeys**: log in with fingerprint, face or device PIN, next to the password
-- 📤 **Your data is yours**: export everything as JSON, CSV and photos, and import it on another server
-- 🖥️ **List of your devices**, each of which you can log out from afar
-- 💾 **Daily backups** of the database, if you name a folder
+
+**Self-hosted**
+
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
+- 🔑 **Accounts under your control**: registration closed, open or by one-time invite link, login with password or passkey, and a list of your devices
+- 📤 **Your data is yours**: export and import, and daily backups if you name a folder
+- 📱 **Mobile and desktop** layouts in English and German, light and dark, installable to the home screen
 
 <div align="center">
   <img src="docs/images/mobile-today.png" alt="Today on a phone" width="200">
@@ -92,19 +93,40 @@ Everything works without configuration. To change something, set environment var
 
 The app refuses to start with an invalid value and names each one. Registration is not configured here but in the settings of the app.
 
-**HTTPS:** put a reverse proxy in front and let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot set the header, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`. Also list the proxy in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username. Photos need request bodies of up to 2 MB. Imports of large histories can reach 32 MB. nginx only allows 1 MB unless you set `client_max_body_size 32m`.
+## Running it
 
-**Reminders and offline use** need HTTPS too, or `localhost`, and on an iPhone the app on the home screen. Each person switches notifications on per device in the settings. The server needs no account anywhere, but must reach the push services of the browser makers over HTTPS directly, not through a proxy.
+### Updates
 
-**Passkeys** work without configuration, but browsers only allow them on a domain with HTTPS or on `localhost`, not on an IP address. They belong to the domain: after moving the app to another one, log in with your password and add them again.
+```sh
+docker compose pull && docker compose up -d
+```
 
-**Backup:** set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. The newest 7 are kept. Other files in the folder are left alone. Every installation needs a folder of its own.
+The database is migrated at startup.
 
-A backup on the same disk does not help when that disk fails. Mount a folder from another disk into the container, writable for user 1000, and use its path there, or copy the backups elsewhere regularly. They contain password hashes and the key that signs sessions, so keep them private.
+### HTTPS
+
+Put a reverse proxy in front of the app:
+
+- Let it set `X-Forwarded-Proto: https`, so the session cookie is marked secure. If it cannot, use `HABIT_TRACKER_SESSION_COOKIE_SECURE=always`.
+- List it in `HABIT_TRACKER_TRUSTED_PROXIES`. Otherwise all visitors look like the same client, and a stranger could use up the login attempts for your username.
+- Allow request bodies of up to 32 MB for imports, or 2 MB for photos alone. nginx only allows 1 MB unless you set `client_max_body_size 32m`.
+
+Passkeys need a domain with HTTPS, or `localhost`; an IP address does not work. They belong to the domain: after moving the app to another one, log in with your password and add them again.
+
+### Reminders and offline use
+
+Both need a domain with HTTPS, or `localhost`, and on an iPhone the app on the home screen. Each person switches notifications on per device in the settings. The server needs no account anywhere, but must reach the push services of the browser makers over HTTPS directly, not through a proxy.
+
+### Backups
+
+Set `HABIT_TRACKER_BACKUP_PATH=/data/backups` to get a copy of the whole database once a day, named by its time in UTC, such as `habits-2026-12-30T0300Z.db`. Other files in the folder are left alone. Every installation needs a folder of its own.
+
+> [!WARNING]
+> A backup on the same disk does not help when that disk fails. Mount a folder from another disk into the container, writable for user 1000, or copy the backups elsewhere regularly. They contain password hashes and the key that signs sessions, so keep them private.
 
 To back up by hand, stop the app and copy the database file. While it is running, use `sqlite3 habits.db ".backup copy.db"` instead; a plain copy can miss recent changes.
 
-To restore a backup, stop the app, delete `habits.db-wal` and `habits.db-shm` if they exist, replace `habits.db` with the backup, and start the app again. This discards everything since the backup, also logouts and new passwords: afterwards, use “Log out all others” in the settings if a device was lost, and repeat password changes. With Compose:
+To restore a backup, stop the app, delete `habits.db-wal` and `habits.db-shm` if they exist, replace `habits.db` with the backup, and start the app again. With Compose:
 
 ```sh
 docker compose stop
@@ -113,7 +135,7 @@ docker run --rm --volumes-from "$(docker compose ps -aq habit-tracker)" alpine s
 docker compose start
 ```
 
-**Updates:** `docker compose pull && docker compose up -d`. The database is migrated at startup.
+This discards everything since the backup, also logouts and new passwords. Afterwards, use “Log out all others” in the settings if a device was lost, and repeat password changes.
 
 ## Architecture
 
@@ -182,18 +204,11 @@ This runs all checks, publishes the image for amd64 and arm64 to the GitHub regi
 
 ## Roadmap
 
-- [x] Reactions
-- [x] Comments
-- [x] Photos as proof for an entry
-- [x] A feed with the photos from your groups
-- [x] Notifications about new reactions and comments
-- [x] Replies to comments and likes
-- [x] A guided start, templates, breaks for holidays and sick days, private notes
-- [x] Export and import, automatic backups, a list of your devices
-- [x] Reminders by push notification, checking off while offline, nudges in groups
-- [ ] 0.7: habits to quit, units and steps, times of day and categories
-- [ ] 0.8: a grid over all habits, weekday patterns, milestones, a year in review
-- [ ] 0.9: shared goals and challenges in groups, API tokens
+What is already there is listed in the [releases](https://github.com/bueckerlars/habit-tracker/releases). Planned next:
+
+- **0.7:** habits to quit, units and steps, times of day and categories
+- **0.8:** a grid over all habits, weekday patterns, milestones, a year in review
+- **0.9:** shared goals and challenges in groups, API tokens
 
 ## License
 
