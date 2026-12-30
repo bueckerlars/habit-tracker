@@ -265,7 +265,8 @@ test('language and theme are remembered', async ({ page }) => {
 })
 
 test('no page is wider than the screen', async ({ page }) => {
-  await register(page, 'lars')
+  // The longest username must stay inside the sidebar.
+  await register(page, 'abcdefghijklmnopqrstuvwxyz1234')
   const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenpflege'
   const { id } = await api(page, 'POST', '/habits', { name: long, emoji: '🧢', color: 'blue', rule: { kind: 'daily', target: 1000 } }) // prettier-ignore
   const group = await api(page, 'POST', '/groups', { name: long })
