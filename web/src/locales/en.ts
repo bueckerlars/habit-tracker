@@ -115,8 +115,6 @@ export const en = {
   replyTo: (name: string) => `Reply to ${name}`,
   cancelReply: 'Cancel reply',
   remove: 'Remove',
-  removeReaction: 'Remove your reaction?',
-  removeReactionText: (emoji: string) => `Your ${emoji} on this entry will be removed.`,
   deleteEntry: 'Delete this entry?',
   deleteEntryText: 'Its photo, reactions and comments will be deleted too. This cannot be undone.',
   date: 'Date',

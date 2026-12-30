@@ -423,7 +423,7 @@ func TestRepliesAndLikes(t *testing.T) {
 	news(owner, "comment member Third", "comment third Second", "comment member First")
 	news(third, "reply member Third")
 	expect(t, core.RemoveMember(t.Context(), owner, g.ID, member.UserID), nil)
-	news(member) // the entry is out of sight
+	news(member)                                                                         // the entry is out of sight
 	_, err = core.JoinGroup(t.Context(), member, detail(t, core, owner, g.ID).JoinToken) // removing renews it
 	expect(t, err, nil)
 	news(member, "like owner First", "reply third Second")

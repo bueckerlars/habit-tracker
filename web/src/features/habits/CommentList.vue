@@ -59,18 +59,11 @@ const [sending, send] = useBusy(async () => {
   props.onChanged()
 })
 
-const likes = (c: Comment) => c.likes.some((u) => u.id === session.user?.id)
-const [liking, setLike] = useBusy(async (comment: Comment, on: boolean) => {
+const likedByMe = (c: Comment) => c.likes.some((u) => u.id === session.user?.id)
+const [liking, like] = useBusy(async (comment: Comment, on: boolean) => {
   await api('PUT', `${props.path}/comments/${comment.id}/like`, { on })
   props.onChanged()
 })
-const unliking = ref(false)
-function like(comment: Comment) {
-  if (!likes(comment)) return setLike(comment, true)
-  target.value = comment
-  unliking.value = true
-}
-
 const target = ref<Comment>()
 const deleting = ref(false)
 function askToDelete(comment: Comment) {
@@ -117,12 +110,12 @@ const time = (c: Comment) =>
               variant="ghost"
               size="sm"
               class="px-2 tabular-nums pointer-coarse:h-9"
-              :disabled="liking || (archived && !likes(c))"
-              :aria-pressed="likes(c)"
+              :disabled="liking || (archived && !likedByMe(c))"
+              :aria-pressed="likedByMe(c)"
               :aria-label="`${c.user.username}: ${t('likeComment')} (${c.likes.length})`"
               :title="c.likes.map((u) => u.username).join(', ')"
-              @click="like(c)"
-              ><Heart :class="likes(c) && 'fill-red-500 text-red-500'" /> {{ c.likes.length || '' }}</Button
+              @click="like(c, !likedByMe(c))"
+              ><Heart :class="likedByMe(c) && 'fill-red-500 text-red-500'" /> {{ c.likes.length || '' }}</Button
             >
             <Button
               v-if="!archived"
@@ -172,13 +165,6 @@ const time = (c: Comment) =>
       :text="target && repliesTo(target).length ? t('deleteReplies') : (target?.text ?? '')"
       :action="t('delete')"
       @confirm="remove"
-    />
-    <ConfirmDialog
-      v-model:open="unliking"
-      :title="t('removeReaction')"
-      :text="t('removeReactionText', '❤️')"
-      :action="t('remove')"
-      @confirm="setLike(target!, false)"
     />
   </section>
 </template>

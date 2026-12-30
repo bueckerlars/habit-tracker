@@ -168,7 +168,6 @@ test('reply to a comment and like it', async ({ page, browser, baseURL }) => {
   await expect(anna.locator('[data-wanted]').getByText('@anna Thanks')).toBeVisible()
 
   await page.getByRole('button', { name: 'anna: Like (1)' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: 'anna: Like (0)' })).toBeVisible()
   await page.getByRole('button', { name: 'anna: Delete comment' }).click()
   await expect(page.getByText('Its replies will be deleted too.')).toBeVisible()
@@ -194,9 +193,8 @@ test('a double tap on a photo in the feed likes it, but never takes the like bac
   await photo.dblclick()
   await expect(like).toHaveAttribute('aria-pressed', 'true')
   await photo.dblclick()
-  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(like).toHaveAttribute('aria-pressed', 'true')
   await like.click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await expect(like).toHaveCount(0)
 })
 

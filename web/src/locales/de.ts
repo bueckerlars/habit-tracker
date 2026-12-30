@@ -114,8 +114,6 @@ export const de: Messages = {
   replyTo: (name: string) => `Antwort an ${name}`,
   cancelReply: 'Antwort abbrechen',
   remove: 'Entfernen',
-  removeReaction: 'Reaktion entfernen?',
-  removeReactionText: (emoji) => `Dein ${emoji} zu diesem Eintrag wird entfernt.`,
   deleteEntry: 'Eintrag löschen?',
   deleteEntryText: 'Foto, Reaktionen und Kommentare dazu werden mitgelöscht. Das lässt sich nicht rückgängig machen.',
   date: 'Datum',

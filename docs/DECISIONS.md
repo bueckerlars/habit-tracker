@@ -90,7 +90,7 @@ Current streak, longest streak, total completed days, completion rate over the l
 - **Settings** are a list of sections with the open one next to it, or on its own on small screens. Registration and users are a group there that only admins see.
 - **Desktop:** sidebar with the running version, habit cards with the full year visible.
 - Archiving happens at once and can be undone from the message that follows.
-- Destructive actions always ask for confirmation, even small ones such as taking back a reaction.
+- Destructive actions always ask for confirmation. Taking back a reaction or a like does not: another tap restores it.
 - Installable to the home screen. No reminders or push notifications.
 
 ## Social features
