@@ -151,6 +151,7 @@ test('reply to a comment and like it', async ({ page, browser, baseURL }) => {
   await expect(page.getByRole('button', { name: 'anna: Like (1)', pressed: true })).toBeVisible()
   await page.getByRole('button', { name: 'anna: Reply' }).click()
   await expect(page.getByLabel('Write a comment')).toBeFocused()
+  await page.getByLabel('Write a comment').click({ trial: true, timeout: 2000 }) // not behind the bottom bar
   await page.getByRole('button', { name: 'Cancel reply' }).click()
   await expect(page.getByLabel('Write a comment')).toHaveCount(0)
   await page.getByRole('button', { name: 'anna: Reply' }).click()

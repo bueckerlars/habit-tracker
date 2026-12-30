@@ -157,7 +157,7 @@ const time = (c: Comment) =>
         v-model="text"
         required
         maxlength="500"
-        class="flex-1"
+        class="flex-1 scroll-mb-24"
         autocomplete="off"
         :aria-label="t('comment')"
         :placeholder="t('comment')"
