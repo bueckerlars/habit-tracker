@@ -28,7 +28,7 @@ const day = ref<string>()
 <template>
   <Card>
     <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <RouterLink
           :to="`/habits/${habit.id}`"
           class="flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -74,6 +74,7 @@ const day = ref<string>()
         :days="habit.days"
         :breaks="habit.breaks"
         :color="habit.color"
+        :unit="habit.unit"
         :interactive="habit.archived ? undefined : 'all'"
         @select="day = $event"
       />

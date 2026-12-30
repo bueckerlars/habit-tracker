@@ -77,6 +77,7 @@ const desktop = useMediaQuery('(min-width: 768px)')
         :days="entry.habit.days"
         :breaks="entry.habit.breaks"
         :color="entry.habit.color"
+        :unit="entry.habit.unit"
         :weeks="desktop ? undefined : 18"
       />
     </RouterLink>

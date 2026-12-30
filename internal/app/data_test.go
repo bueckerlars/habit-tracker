@@ -30,7 +30,9 @@ func TestImportRestoresAnExport(t *testing.T) {
 	expect(t, core.AddBreak(t.Context(), member, 0, "2027-02-01", ""), nil)
 	expect(t, core.ArchiveHabit(t.Context(), on(member, "2026-12-25"), water), nil)
 	expect(t, core.RestoreHabit(t.Context(), on(member, "2026-12-27"), water), nil)
-	expect(t, core.UpdateHabit(t.Context(), member, water, daily(3)), nil)
+	drink := daily(2000)
+	drink.Unit, drink.Step = "ml", 250
+	expect(t, core.UpdateHabit(t.Context(), member, water, drink), nil)
 	expect(t, core.SetReminder(t.Context(), member, water, "20:00"), nil)
 	old := create(t, core, early, "Old").ID
 	log(t, core, early, old, "2026-12-01")

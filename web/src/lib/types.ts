@@ -41,6 +41,10 @@ export interface Habit {
   description: string
   emoji: string
   color: string
+  /** Of the counts, such as ml, or empty. */
+  unit: string
+  /** How much one tap adds. */
+  step: number
   archived: boolean
   rule: Rule
   can_edit: boolean
@@ -156,7 +160,7 @@ export interface PreviousHabit {
   name: string
   emoji: string
   days: number
-  /** The group habit had another schedule or target on some of these days. */
+  /** The unit is another one, or the group habit had another schedule or target on some of these days. */
   differs: boolean
 }
 export interface GroupDetail extends Omit<Group, 'member_count'> {

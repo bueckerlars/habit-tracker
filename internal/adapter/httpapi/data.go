@@ -42,6 +42,8 @@ type fileHabit struct {
 	Description string            `json:"description"`
 	Emoji       string            `json:"emoji"`
 	Color       string            `json:"color"`
+	Unit        string            `json:"unit,omitempty"`
+	Step        int               `json:"step,omitempty"`
 	Archived    bool              `json:"archived"`
 	Group       string            `json:"group"` // only for information, empty for a personal habit
 	JoinedOn    string            `json:"joined_on"`
@@ -132,7 +134,7 @@ func (r fileRange) pause() streak.Pause {
 
 func toFileHabit(d app.HabitData) fileHabit {
 	out := fileHabit{
-		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Archived: d.Archived, JoinedOn: d.JoinedOn,
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step, Archived: d.Archived, JoinedOn: d.JoinedOn,
 		Rules: mapAll(d.Rules, toFileRule), Pauses: mapAll(d.Pauses, toFileRange), Breaks: mapAll(d.Breaks, toFileRange),
 		Entries: d.Entries, Notes: d.Notes, Reminder: d.Reminder,
 	}
@@ -144,7 +146,7 @@ func toFileHabit(d app.HabitData) fileHabit {
 
 func (h fileHabit) data() app.HabitData {
 	return app.HabitData{
-		Habit:    domain.Habit{Details: domain.Details{Name: h.Name, Description: h.Description, Emoji: h.Emoji, Color: h.Color}, Archived: h.Archived},
+		Habit:    domain.Habit{Details: domain.Details{Name: h.Name, Description: h.Description, Emoji: h.Emoji, Color: h.Color, Unit: h.Unit, Step: h.Step}, Archived: h.Archived},
 		JoinedOn: h.JoinedOn,
 		Rules:    mapAll(h.Rules, fileRule.rule),
 		Pauses:   mapAll(h.Pauses, fileRange.pause),
@@ -211,7 +213,7 @@ func writeCSV(w io.Writer, habits []app.HabitData) error {
 		return err
 	}
 	out := csv.NewWriter(w)
-	_ = out.Write([]string{"day", "habit", "count", "target", "completed", "note"}) // Error reports a failure
+	_ = out.Write([]string{"day", "habit", "count", "target", "completed", "note", "unit"}) // Error reports a failure
 	for _, h := range habits {
 		days := slices.AppendSeq(slices.Collect(maps.Keys(h.Entries)), maps.Keys(h.Notes))
 		slices.Sort(days)
@@ -220,7 +222,7 @@ func writeCSV(w io.Writer, habits []app.HabitData) error {
 			if count >= target {
 				completed = "yes"
 			}
-			_ = out.Write([]string{day, plainCell(h.Name), strconv.Itoa(count), strconv.Itoa(target), completed, plainCell(h.Notes[day])})
+			_ = out.Write([]string{day, plainCell(h.Name), strconv.Itoa(count), strconv.Itoa(target), completed, plainCell(h.Notes[day]), plainCell(h.Unit)})
 		}
 	}
 	out.Flush()

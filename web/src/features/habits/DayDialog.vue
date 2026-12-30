@@ -14,6 +14,7 @@ import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Habit, Progress } from '@/lib/types'
 import EntryDetails from './EntryDetails.vue'
+import { MAX_COUNT, stepLabel, stepped } from './format'
 
 const props = defineProps<{ habit: Habit }>()
 /** The selected day; the dialog is open while it is set. */
@@ -93,15 +94,18 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
           />
         </div>
         <div class="grid gap-2">
-          <Label for="count">{{ t('count') }}</Label>
+          <Label for="count"
+            >{{ t('count') }}
+            <span v-if="habit.unit" class="font-normal text-muted-foreground">({{ habit.unit }})</span></Label
+          >
           <div class="flex gap-2">
             <Button
               type="button"
               variant="outline"
               size="icon"
-              :aria-label="t('decrease')"
+              :aria-label="stepLabel(habit, -1)"
               :disabled="locked || count <= 0"
-              @click="count--"
+              @click="count = stepped(habit, Number(count), -1)"
               ><Minus
             /></Button>
             <Input
@@ -110,7 +114,7 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
               :disabled="locked"
               type="number"
               min="0"
-              max="100000"
+              :max="MAX_COUNT"
               required
               class="text-center"
             />
@@ -118,9 +122,9 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
               type="button"
               variant="outline"
               size="icon"
-              :aria-label="t('increase')"
+              :aria-label="stepLabel(habit, 1)"
               :disabled="locked"
-              @click="count++"
+              @click="count = stepped(habit, Number(count), 1)"
               ><Plus
             /></Button>
           </div>

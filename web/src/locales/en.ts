@@ -74,8 +74,12 @@ export const en = {
   weekly: 'Times per week',
   timesPerWeek: 'How many times per week?',
   target: 'Target per day',
-  targetHint: 'For example 8 for eight glasses of water. Use 1 for a simple checkmark.',
-  ruleHint: 'Schedule and target changes apply from today. Your history stays as it is.',
+  unit: 'Unit',
+  step: 'Per tap',
+  targetHint:
+    'For example 2000 with the unit ml and 250 for each tap. For a simple checkmark, use 1 and leave the unit empty.',
+  ruleHint:
+    'Schedule and target changes apply from today. Your history stays as it is, but a new unit also shows on past days.',
   reminder: 'Reminder',
   reminderHint: 'On days when the habit is due and still open.',
   reminderNotSaved: (name: string) => `“${name}” was saved, but not its reminder. Please set it again.`,
@@ -142,6 +146,8 @@ export const en = {
   markUndone: 'Mark as not done',
   increase: 'Add one',
   decrease: 'Remove one',
+  addAmount: (amount: string) => `Add ${amount}`,
+  removeAmount: (amount: string) => `Remove ${amount}`,
   editDay: 'Edit a day',
   viewDay: 'View a day',
   reactions: 'Reactions',
@@ -227,7 +233,7 @@ export const en = {
   takeHistoryText:
     'You have already tracked this habit on your own. Your entries, photos, reactions, comments and notes can move into the group habit; the time in between counts as a break. The group then sees your earlier entries, but not your notes. The personal habit is gone afterwards.',
   historyDiffers:
-    'Schedule or goal are different. Past days will be counted by those of the group, so your streak can change.',
+    'Schedule, goal or unit are different. Past days will be counted by those of the group, so your streak can change.',
   startFresh: 'Start fresh',
   joinGroup: (name: string) => `Join “${name}”?`,
   joinGroupText:

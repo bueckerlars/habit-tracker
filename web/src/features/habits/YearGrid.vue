@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { today } from '@/lib/clock'
-import { formatDay, t, weekdayName } from '@/lib/i18n'
+import { amountText, formatDay, t, weekdayName } from '@/lib/i18n'
 import type { DayRange, Days } from '@/lib/types'
 
 const props = defineProps<{
@@ -9,6 +9,8 @@ const props = defineProps<{
   /** Paused days without an entry are drawn as outlines. */
   breaks: DayRange[]
   color: string
+  /** Of the counts, without one they are shown as “3×”. */
+  unit?: string
   /** Text per day, the tooltip mentions that there is one. */
   notes?: Record<string, string>
   /** Calendar year; without it the grid ends today. */
@@ -150,10 +152,14 @@ function onClick(event: MouseEvent) {
       <div
         v-if="hover"
         class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background"
-        :style="{ left: `clamp(7.5rem, ${hover.x}px, 100vw - 7.5rem)`, top: `${hover.y}px` }"
+        :style="{ left: `clamp(9rem, ${hover.x}px, 100vw - 9rem)`, top: `${hover.y}px` }"
       >
         <b class="font-medium">{{
-          days[hover.day]?.count ? `${days[hover.day]!.count}×` : isPaused(hover.day) ? t('paused') : t('nothing')
+          days[hover.day]?.count
+            ? amountText(days[hover.day]!.count, unit) + (unit ? '' : '×')
+            : isPaused(hover.day)
+              ? t('paused')
+              : t('nothing')
         }}</b>
         · {{ formatDay(hover.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}
         <template v-if="notes?.[hover.day]"> · {{ t('note') }}</template>

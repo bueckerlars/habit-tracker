@@ -30,7 +30,7 @@ func (a *App) JoinHabit(ctx context.Context, actor Actor, id int64) error {
 type PreviousHabit struct {
 	domain.Habit
 	Days    int  // with an entry
-	Differs bool // on some of these days the group habit had another schedule or target
+	Differs bool // the unit is another one, or on some of these days the group habit had another schedule or target
 }
 
 // previousHabits finds the copies the actor kept when leaving a group habit. Those
@@ -52,7 +52,7 @@ func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out
 		if err != nil {
 			return nil, err
 		}
-		differs := false
+		differs := len(entries) > 0 && p.Unit != h.Unit
 		for day := range entries {
 			a, b := streak.RuleOn(before, day), streak.RuleOn(after, day)
 			a.From, b.From = "", ""

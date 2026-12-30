@@ -25,8 +25,13 @@ func TestDetailsLimits(t *testing.T) {
 		{"no emoji", func(d *Details) { d.Emoji = "" }, false},
 		{"unknown color", func(d *Details) { d.Color = "Green" }, false},
 		{"target 0", func(d *Details) { d.Rule.Target = 0 }, false},
-		{"target 1000", func(d *Details) { d.Rule.Target = 1000 }, true},
-		{"target 1001", func(d *Details) { d.Rule.Target = 1001 }, false},
+		{"target 100000", func(d *Details) { d.Rule.Target = 100_000 }, true},
+		{"target 100001", func(d *Details) { d.Rule.Target = 100_001 }, false},
+		{"unit of 12 characters", func(d *Details) { d.Unit = " Übungssätze! " }, true},
+		{"unit of 13 characters", func(d *Details) { d.Unit = "Übungssätze!!" }, false},
+		{"step 100000", func(d *Details) { d.Step = 100_000 }, true},
+		{"step 100001", func(d *Details) { d.Step = 100_001 }, false},
+		{"step -1", func(d *Details) { d.Step = -1 }, false},
 		{"unknown schedule", func(d *Details) { d.Rule.Kind = "monthly" }, false},
 		{"no weekday", func(d *Details) { d.Rule = streak.Rule{Kind: "weekdays", Target: 1} }, false},
 		{"all weekdays", func(d *Details) { d.Rule = streak.Rule{Kind: "weekdays", Weekdays: 127, Target: 1} }, true},
@@ -43,6 +48,13 @@ func TestDetailsLimits(t *testing.T) {
 				t.Errorf("error %v, want valid %v", err, tt.valid)
 			}
 		})
+	}
+}
+
+func TestStepOfOlderFiles(t *testing.T) {
+	d := Details{Name: "Run", Emoji: "🏃", Color: "green", Rule: streak.Rule{Kind: "daily", Target: 1}}
+	if err := d.Normalize(); err != nil || d.Step != 1 {
+		t.Errorf("step %d, %v", d.Step, err)
 	}
 }
 

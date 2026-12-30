@@ -21,7 +21,7 @@ import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
 import type { Habit, Rule } from '@/lib/types'
-import { scheduleText } from './format'
+import { MAX_COUNT, scheduleText } from './format'
 import ReminderField from './ReminderField.vue'
 import { type Template, templates } from './templates'
 
@@ -33,7 +33,7 @@ const emit = defineEmits<{ saved: [] }>()
 const colors = ['green', 'teal', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow']
 const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️', '🎸', '🧹', '🚭', '🌱']
 
-const form = ref({ name: '', description: '', emoji: '', color: '' })
+const form = ref({ name: '', description: '', emoji: '', color: '', unit: '', step: 1 })
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
 const reminder = ref('')
 
@@ -43,6 +43,8 @@ function fill(h?: Template, description = '') {
     description,
     emoji: h?.emoji ?? '💪',
     color: h?.color ?? 'green',
+    unit: h?.unit ?? '',
+    step: h?.step ?? 1,
   }
   rule.value = {
     kind: h?.rule.kind ?? 'daily',
@@ -175,8 +177,14 @@ const [busy, save] = useBusy(async () => {
           </template>
         </div>
         <div class="grid gap-2">
-          <Label for="target">{{ t('target') }}</Label>
-          <Input id="target" v-model.number="rule.target" type="number" min="1" max="1000" required />
+          <div class="grid grid-cols-[1.3fr_1fr_1fr] items-end gap-x-3 gap-y-2">
+            <Label for="target">{{ t('target') }}</Label>
+            <Label for="unit">{{ t('unit') }}</Label>
+            <Label for="step">{{ t('step') }}</Label>
+            <Input id="target" v-model.number="rule.target" type="number" min="1" :max="MAX_COUNT" required />
+            <Input id="unit" v-model="form.unit" maxlength="12" autocapitalize="none" />
+            <Input id="step" v-model.number="form.step" type="number" min="1" :max="MAX_COUNT" required />
+          </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>
         <ReminderField v-if="!habit || habit.joined" v-model="reminder" />

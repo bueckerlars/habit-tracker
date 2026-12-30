@@ -74,8 +74,12 @@ export const de: Messages = {
   weekly: 'Mehrmals pro Woche',
   timesPerWeek: 'Wie oft pro Woche?',
   target: 'Tagesziel',
-  targetHint: 'Zum Beispiel 8 für acht Gläser Wasser. 1 für einfaches Abhaken.',
-  ruleHint: 'Änderungen an Zeitplan und Ziel gelten ab heute. Dein Verlauf bleibt, wie er ist.',
+  unit: 'Einheit',
+  step: 'Pro Tippen',
+  targetHint:
+    'Zum Beispiel 2000 mit der Einheit ml und 250 pro Tippen. Zum einfachen Abhaken nimm 1 und lass die Einheit leer.',
+  ruleHint:
+    'Änderungen an Zeitplan und Ziel gelten ab heute. Dein Verlauf bleibt, wie er ist, nur eine neue Einheit steht auch an früheren Tagen.',
   reminder: 'Erinnerung',
   reminderHint: 'An Tagen, an denen die Gewohnheit fällig und noch offen ist.',
   reminderNotSaved: (name: string) =>
@@ -145,6 +149,8 @@ export const de: Messages = {
   markUndone: 'Als nicht erledigt markieren',
   increase: 'Eins hinzufügen',
   decrease: 'Eins entfernen',
+  addAmount: (amount) => `${amount} hinzufügen`,
+  removeAmount: (amount) => `${amount} entfernen`,
   editDay: 'Tag bearbeiten',
   viewDay: 'Tag ansehen',
   reactions: 'Reaktionen',
@@ -229,7 +235,7 @@ export const de: Messages = {
   takeHistoryText:
     'Du hast diese Gewohnheit schon für dich verfolgt. Deine Einträge, Fotos, Reaktionen, Kommentare und Notizen können in die Gruppengewohnheit umziehen, die Zeit dazwischen zählt als Pause. Die Gruppe sieht dann auch deine früheren Einträge, aber nicht deine Notizen. Die persönliche Gewohnheit gibt es danach nicht mehr.',
   historyDiffers:
-    'Rhythmus oder Ziel sind anders. Frühere Tage zählen dann nach denen der Gruppe, deine Serie kann sich also ändern.',
+    'Rhythmus, Ziel oder Einheit sind anders. Frühere Tage zählen dann nach denen der Gruppe, deine Serie kann sich also ändern.',
   startFresh: 'Neu anfangen',
   joinGroup: (name) => `„${name}“ beitreten?`,
   joinGroupText:

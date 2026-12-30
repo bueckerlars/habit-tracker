@@ -81,7 +81,7 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 
 func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "=1+1;=2", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 2}})))
+	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "=1+1;=2", "unit": "=ml", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 2}})))
 	u.call(200, "PUT", path+"/days/"+day0(-1), obj{"count": 2})
 	u.call(200, "PUT", path+"/days/"+day0(0), obj{"count": 1})
 	u.call(200, "PUT", path+"/days/"+day0(0)+"/note", obj{"text": "@SUM(A1), \"ü\"\nsecond line"})
@@ -97,10 +97,10 @@ func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := [][]string{
-		{"day", "habit", "count", "target", "completed", "note"},
-		{day0(-2), "'=1+1;'=2", "0", "2", "no", "'-1"},
-		{day0(-1), "'=1+1;'=2", "2", "2", "yes", ""},
-		{day0(0), "'=1+1;'=2", "1", "2", "no", "'@SUM(A1), \"ü\"\nsecond line"},
+		{"day", "habit", "count", "target", "completed", "note", "unit"},
+		{day0(-2), "'=1+1;'=2", "0", "2", "no", "'-1", "'=ml"},
+		{day0(-1), "'=1+1;'=2", "2", "2", "yes", "", "'=ml"},
+		{day0(0), "'=1+1;'=2", "1", "2", "no", "'@SUM(A1), \"ü\"\nsecond line", "'=ml"},
 	}
 	if !slices.EqualFunc(rows, want, slices.Equal[[]string]) {
 		t.Errorf("rows %q", rows)

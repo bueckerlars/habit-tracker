@@ -126,6 +126,7 @@ const backButton = useTemplateRef('backButton')
           :notes="habit.notes"
           :breaks="habit.breaks"
           :color="habit.color"
+          :unit="habit.unit"
           :year="period === 'rolling' ? undefined : Number(period)"
           :interactive="editable ? 'all' : 'entries'"
           @select="day = $event"

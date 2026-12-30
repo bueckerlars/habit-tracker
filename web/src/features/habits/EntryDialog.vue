@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { today } from '@/lib/clock'
-import { t } from '@/lib/i18n'
+import { amountText, t } from '@/lib/i18n'
 import type { Progress } from '@/lib/types'
 import EntryDetails from './EntryDetails.vue'
 
@@ -32,7 +32,9 @@ defineEmits<{ changed: [] }>()
           @change="day = ($event.target as HTMLInputElement).value || day"
         />
       </div>
-      <p>{{ habit.days[day ?? ''] ? `${t('count')}: ${habit.days[day!]!.count}` : t('nothing') }}</p>
+      <p>
+        {{ habit.days[day ?? ''] ? `${t('count')}: ${amountText(habit.days[day!]!.count, habit.unit)}` : t('nothing') }}
+      </p>
       <div v-if="habit.notes?.[day ?? '']" class="grid gap-1">
         <h3 class="text-sm font-medium">
           {{ t('note') }} <span class="font-normal text-muted-foreground">({{ t('noteHint') }})</span>
