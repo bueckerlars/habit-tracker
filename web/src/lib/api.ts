@@ -7,7 +7,11 @@ export class ApiError extends Error {}
 async function send(method: string, path: string, body?: unknown) {
   const response = await fetch(`/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Today': localDay(new Date()) },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Today': localDay(new Date()),
+      'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone, // for reminders
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => {
     throw new ApiError('offline')

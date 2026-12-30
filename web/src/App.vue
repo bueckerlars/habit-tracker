@@ -6,8 +6,9 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { Toaster } from '@/components/ui/sonner'
 import UserMenu from '@/features/account/UserMenu.vue'
 import VersionInfo from '@/features/account/VersionInfo.vue'
-import { t } from '@/lib/i18n'
+import { locale, t } from '@/lib/i18n'
 import { checkNews, hasNews } from '@/lib/news'
+import { pushOn, syncPush } from '@/lib/push'
 import { session } from '@/lib/session'
 import { theme } from '@/lib/theme'
 
@@ -27,6 +28,8 @@ function lookForNews() {
 }
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
 useEventListener(document, 'visibilitychange', lookForNews)
+
+watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
 
 // Session ended elsewhere, for example by a password change.
 watch(

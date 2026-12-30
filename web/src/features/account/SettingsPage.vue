@@ -27,6 +27,7 @@ import AdminSettings from './AdminSettings.vue'
 import DevicesCard from './DevicesCard.vue'
 import DataSettings from './DataSettings.vue'
 import NudgesCard from './NudgesCard.vue'
+import NotificationsCard from './NotificationsCard.vue'
 import PasskeysCard from './PasskeysCard.vue'
 import PasswordCard from './PasswordCard.vue'
 import ProfileCard from './ProfileCard.vue'
@@ -173,6 +174,7 @@ const [busy, deleteAccount] = useBusy(async () => {
           </CardContent>
         </Card>
         <template v-else-if="section === 'notifications'">
+          <NotificationsCard />
           <NudgesCard :user="session.user" />
         </template>
         <template v-else-if="section === 'security'">

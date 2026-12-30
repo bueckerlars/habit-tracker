@@ -45,6 +45,8 @@ export interface Habit {
   rule: Rule
   can_edit: boolean
   joined: boolean
+  /** My own, HH:MM or empty. */
+  reminder: string
 }
 
 /** Both days are included. */

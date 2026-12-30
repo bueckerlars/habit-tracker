@@ -86,7 +86,7 @@ func (a *App) SendReminders(ctx context.Context) error {
 			}
 			for _, r := range due {
 				p, err := ownProgress(tx, Actor{UserID: r.UserID, Today: today}, r.HabitID, false)
-				if err != nil {
+				if err != nil && !errors.Is(err, domain.ErrNotFound) { // one without its habit must not hold up all others
 					return err
 				}
 				if p.Due && !p.DoneToday {

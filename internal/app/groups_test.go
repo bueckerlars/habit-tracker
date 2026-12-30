@@ -114,6 +114,7 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	_, err = core.SetNote(t.Context(), early, h.ID, "2026-12-20", "Rain")
 	expect(t, err, nil)
 	photo := domain.EntryID{HabitID: h.ID, UserID: member.UserID, Day: "2026-12-20"}
+	expect(t, core.SetReminder(t.Context(), early, h.ID, "20:00"), nil)
 	expect(t, core.Comment(t.Context(), owner, photo, "Nice", 0), nil)
 	expect(t, core.LeaveHabit(t.Context(), on(member, "2026-12-21"), h.ID), nil)
 	personal := archived(t, core, member)[0].ID
@@ -142,6 +143,9 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	expect(t, err, nil)
 	if len(item.Comments) != 1 {
 		t.Errorf("comments %v", item.Comments)
+	}
+	if p.Reminder != "20:00" {
+		t.Errorf("reminder %q", p.Reminder)
 	}
 	if len(detail(t, core, member, id).Habits[0].Previous) != 0 {
 		t.Error("still offered after joining")

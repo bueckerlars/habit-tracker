@@ -106,6 +106,9 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 	if err := tx.MoveBreaks(fromID, toID, actor.UserID); err != nil {
 		return err
 	}
+	if err := tx.MoveReminder(fromID, toID, actor.UserID); err != nil {
+		return err
+	}
 	return tx.DeleteHabit(fromID)
 }
 
