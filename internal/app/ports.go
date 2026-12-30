@@ -66,6 +66,13 @@ type Users interface {
 	UpdatePasskey(p domain.Passkey) error
 	DeletePasskey(id int64) error
 	DeletePasskeysOf(userID int64) error
+
+	APITokensOf(userID int64) ([]domain.APIToken, error) // oldest first
+	APITokenByHash(hash string) (domain.APIToken, error)
+	AddAPIToken(t domain.APIToken, hash string) error
+	SetAPITokenUsed(id int64, at time.Time) error
+	DeleteAPIToken(id int64) error
+	DeleteAPITokensOf(userID int64) error
 }
 
 type Registration interface {

@@ -43,6 +43,9 @@ var (
 	ErrLastAdmin          = Error{KindConflict, "last_admin"}
 	ErrPasskey            = Error{KindInvalid, "passkey_failed"}
 	ErrTooManyPasskeys    = Error{KindConflict, "too_many_passkeys"}
+	ErrTooManyAPITokens   = Error{KindConflict, "too_many_tokens"}
+	ErrInvalidToken       = Error{KindUnauthenticated, "invalid_token"}
+	ErrReadOnlyToken      = Error{KindForbidden, "read_only_token"}
 
 	ErrPush = Error{KindUnavailable, "push_failed"}
 

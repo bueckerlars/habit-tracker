@@ -1,4 +1,4 @@
-import { api, expect, navigate, openSettings, password, register, secondPage, test, userMenu } from './fixtures'
+import { api, expect, habit, navigate, openSettings, password, register, secondPage, test, userMenu } from './fixtures'
 
 test('the first account becomes admin and closes registration', async ({ page, browser, baseURL }) => {
   await page.goto('/groups')
@@ -184,6 +184,41 @@ test('passkeys are not offered where browsers refuse them', async ({ page }) => 
   await userMenu(page, 'Log out')
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Log in with a passkey' })).toBeHidden()
+})
+
+test('an API token logs until it is revoked', async ({ page, playwright, baseURL }) => {
+  await register(page, 'lars')
+  const { id } = await api(page, 'POST', '/habits', habit('Run'))
+  await openSettings(page, 'Login and security')
+  await page.getByRole('button', { name: 'Create token' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Create token' })
+  await dialog.getByLabel('Name').fill('Home Assistant')
+  await dialog.getByLabel('Permission').click()
+  await page.getByRole('option', { name: 'Read and log' }).click()
+  await dialog.getByLabel('Current password').fill('wrong')
+  await dialog.getByRole('button', { name: 'Create token' }).click()
+  await expect(page.getByText('Wrong password.')).toBeVisible()
+  await dialog.getByLabel('Current password').fill(password)
+  await dialog.getByRole('button', { name: 'Create token' }).click()
+  const created = page.getByRole('dialog', { name: 'Token created' })
+  const token = await created.getByRole('textbox').inputValue()
+  await created.getByRole('button', { name: 'Close' }).click()
+
+  // another program, without the cookie of the browser
+  const program = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${token}` } }) // prettier-ignore
+  const logged = await program.post(`/api/v1/habits/${id}/log`)
+  expect(await logged.json()).toMatchObject({ name: 'Run', count_today: 1 })
+  expect((await program.get('/api/habits')).status()).toBe(401)
+
+  await page.reload()
+  const entry = page.getByRole('listitem').filter({ hasText: 'Home Assistant' })
+  await expect(entry).toContainText('Read and log')
+  await expect(entry).toContainText('Last used')
+  await page.getByRole('button', { name: 'Home Assistant: Revoke' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click()
+  await expect(entry).toHaveCount(0)
+  expect((await program.get('/api/v1/habits')).status()).toBe(401)
+  await program.dispose()
 })
 
 test('an admin deletes a user', async ({ page, browser, baseURL }) => {

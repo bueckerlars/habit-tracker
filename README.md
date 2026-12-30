@@ -49,6 +49,7 @@ Self-hosted, for you and the people who keep you going.
 - 📦 **One small image**, about 18 MB, with SQLite inside and no other services
 - 🔑 **Accounts under your control**: registration closed, open or by one-time invite link, login with password or passkey, and a list of your devices
 - 📤 **Your data is yours**: export and import, and daily backups if you name a folder
+- 🔌 **[API](docs/API.md)** with tokens for Home Assistant, Apple Shortcuts and your own scripts
 - 📱 **Mobile and desktop** layouts in English and German, light and dark, installable to the home screen
 
 <div align="center">

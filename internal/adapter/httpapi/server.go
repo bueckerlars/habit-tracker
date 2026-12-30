@@ -19,7 +19,7 @@ type Server struct {
 func New(a *app.App, updates *app.Updates, secret []byte, config Config, frontend http.Handler) http.Handler {
 	s := &Server{a, updates, secret, config}
 	mux := http.NewServeMux()
-	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(h, maxBody)) }
+	public := func(pattern string, h handler) { mux.HandleFunc(pattern, s.serve(withSession(h), maxBody)) }
 	authed := func(pattern string, h handler) { public(pattern, requireUser(h)) }
 
 	public("GET /api/status", getStatus)
@@ -42,6 +42,9 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/me/passkeys", startPasskeyRegistration)
 	authed("POST /api/me/passkeys/{request}", finishPasskeyRegistration)
 	authed("DELETE /api/me/passkeys/{id}", deletePasskey)
+	authed("GET /api/me/tokens", listAPITokens)
+	authed("POST /api/me/tokens", createAPIToken)
+	authed("DELETE /api/me/tokens/{id}", revokeAPIToken)
 	authed("GET /api/me/sessions", listDevices)
 	authed("DELETE /api/me/sessions", logoutOthers)
 	authed("DELETE /api/me/sessions/{id}", logoutDevice)
@@ -54,7 +57,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("GET /api/me/export/json", exportJSON)
 	authed("GET /api/me/export/csv", exportCSV)
 	authed("GET /api/me/export/photos", exportPhotos)
-	mux.HandleFunc("POST /api/me/import", s.serve(requireUser(importFile), maxImportBody))
+	mux.HandleFunc("POST /api/me/import", s.serve(withSession(requireUser(importFile)), maxImportBody))
 
 	// The core checks that the user is an admin.
 	authed("GET /api/admin", getAdmin)
@@ -81,7 +84,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/comments/{comment}", deleteComment)
 	authed("PUT /api/habits/{id}/entries/{user}/{day}/comments/{comment}/like", likeComment)
 	authed("GET /api/habits/{id}/entries/{user}/{day}/photo", getPhoto)
-	mux.HandleFunc("PUT /api/habits/{id}/entries/{user}/{day}/photo", s.serve(requireUser(setPhoto), maxPhotoBody))
+	mux.HandleFunc("PUT /api/habits/{id}/entries/{user}/{day}/photo", s.serve(withSession(requireUser(setPhoto)), maxPhotoBody))
 	authed("DELETE /api/habits/{id}/entries/{user}/{day}/photo", removePhoto)
 	authed("PUT /api/habits/{id}/shares", setShares)
 	authed("PUT /api/habits/{id}/reminder", setReminder)
@@ -114,6 +117,12 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("POST /api/groups/{id}/members/{user}/nudge", nudge)
 	authed("GET /api/join/{token}", previewJoin)
 	authed("POST /api/join/{token}", joinGroup)
+
+	// For other programs: an API token opens these and nothing else, a session opens everything but these.
+	mux.HandleFunc("GET /api/v1/habits", s.serve(withToken(false, listHabitsV1), maxBody))
+	mux.HandleFunc("GET /api/v1/habits/{id}", s.serve(withToken(false, getHabitV1), maxBody))
+	mux.HandleFunc("POST /api/v1/habits/{id}/log", s.serve(withToken(true, logHabitV1), maxBody))
+	mux.HandleFunc("PUT /api/v1/habits/{id}/days/{day}", s.serve(withToken(true, setDayV1), maxBody))
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, r, http.StatusNotFound, map[string]string{"error": "not_found"})

@@ -28,6 +28,15 @@ export function formatDay(day: string, options: Intl.DateTimeFormatOptions) {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString(locale.value, { ...options, timeZone: 'UTC' })
 }
 
+/** Without minutes, because the server only knows the last use of a device or token to the hour. */
+export const hourText = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+  })
+
 /** 0 = Monday; 2024-01-01 was one. */
 export const weekdayName = (i: number) => formatDay(`2024-01-0${i + 1}`, { weekday: 'short' })
 

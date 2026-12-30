@@ -17,6 +17,15 @@ export interface Passkey {
   name: string
   created_at: number
 }
+export interface ApiToken {
+  id: number
+  name: string
+  /** Otherwise it only reads. */
+  can_log: boolean
+  created_at: number
+  /** 0 = never. */
+  last_used: number
+}
 export interface Device {
   id: number
   /** Empty if unknown, like the system. */

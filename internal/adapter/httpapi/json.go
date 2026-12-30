@@ -29,6 +29,14 @@ type passkeyJSON struct {
 	CreatedAt int64  `json:"created_at"`
 }
 
+type apiTokenJSON struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	CanLog    bool   `json:"can_log"` // otherwise it only reads
+	CreatedAt int64  `json:"created_at"`
+	LastUsed  int64  `json:"last_used"` // 0 = never
+}
+
 type ruleJSON struct {
 	Kind     string `json:"kind"`
 	Weekdays int    `json:"weekdays"`
