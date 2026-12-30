@@ -29,7 +29,19 @@ const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [] }>()
 
 const colors = ['green', 'teal', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow']
-const emojis = ['💪', '🏃', '💧', '📚', '🧘', '😴', '🥗', '✍️', '🎸', '🧹', '🚭', '🌱']
+// By theme: sport, health, food, learning and work, creative, home, nature, people and mood
+const emojis = `
+  💪 🏃 🚶 🚴 🏊 🧗 🤸 🏋️ ⚽ 🏀 🎾 🏓 🥊 ⛷️ 🥾 👟
+  🧘 😴 🛏️ ⏰ 💊 🩺 🦷 🪥 🚿 🧴 🧠 🚭 📵
+  💧 🥗 🍎 🥦 🥕 🍌 🥚 🍳 🥣 🍲 🍵 ☕ 🍬 🍔 🍺 🍷
+  📚 📖 ✍️ 📝 🎓 🌍 💬 💻 📧 📅 ✅ 🎯 💼 💰 📈
+  🎸 🎹 🎤 🎧 🎨 📷 🎮 🧩 ♟️ 🧶 🎬
+  🧹 🧺 🧽 🍽️ 🗑️ ♻️ 🔧 🏠 🚗 🚌
+  🌱 🪴 🌳 🌻 ☀️ 🌙 🐕 🐈 🐟
+  ❤️ 👪 👶 🤝 📞 🙏 😊 🎉 ⭐ 🔥
+`
+  .trim()
+  .split(/\s+/)
 
 const form = ref({ name: '', description: '', emoji: '', color: '' })
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
@@ -92,20 +104,18 @@ const [busy, save] = useBusy(async () => {
             <Label for="emoji">{{ t('emoji') }}</Label>
             <Input id="emoji" v-model="form.emoji" required maxlength="16" class="text-center" />
           </div>
-          <div class="col-span-2 flex flex-wrap gap-1">
-            <Button
-              v-for="e in emojis"
-              :key="e"
-              type="button"
-              variant="ghost"
-              size="icon"
-              class="text-base"
-              :class="form.emoji === e && 'bg-muted'"
-              :aria-pressed="form.emoji === e"
-              :aria-label="`${t('emoji')} ${e}`"
-              @click="form.emoji = e"
-              >{{ e }}</Button
-            >
+          <div
+            role="radiogroup"
+            :aria-label="t('emoji')"
+            class="col-span-2 grid max-h-36 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1 overflow-y-auto rounded-lg border p-1"
+          >
+            <label v-for="e in emojis" :key="e" class="relative cursor-pointer">
+              <input v-model="form.emoji" type="radio" name="emoji" :value="e" :aria-label="e" class="peer sr-only" />
+              <span
+                class="grid h-9 place-items-center rounded-md text-lg peer-checked:bg-muted peer-focus-visible:ring-3 peer-focus-visible:ring-ring hover:bg-muted"
+                >{{ e }}</span
+              >
+            </label>
           </div>
         </div>
         <div class="grid gap-2">
