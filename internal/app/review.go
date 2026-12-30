@@ -81,7 +81,7 @@ func reviewYear(habits []tracked, from, until, today string) Review {
 				continue
 			}
 			shares.add(o)
-			if o.Counts && streak.RuleOn(h.rules, o.Day).Kind != "weekly" {
+			if o.Counts && o.Scheduled {
 				expected++
 				if o.Done {
 					kept++
@@ -105,7 +105,7 @@ func reviewYear(habits []tracked, from, until, today string) Review {
 			share := float64(kept) / float64(expected)
 			if share > bestShare || share == bestShare && expected > bestExpected {
 				bestShare, bestExpected = share, expected
-				r.Regular = &ReviewRate{h.Habit, int(100 * share)} // rounded down, so that 100 means always
+				r.Regular = &ReviewRate{h.Habit, 100 * kept / expected} // rounded down, so that 100 means always
 			}
 		}
 		if done > 0 {

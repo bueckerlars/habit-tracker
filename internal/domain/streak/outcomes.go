@@ -13,6 +13,8 @@ type Outcome struct {
 	Counts bool
 	Done   bool // for a habit to quit: a finished day without a relapse
 	Open   bool // due today and not done yet
+	// Scheduled reports whether the schedule names this day, done or not. A weekly habit names none.
+	Scheduled bool
 }
 
 // Outcomes goes through the days from one to another, both included, but not beyond the
@@ -33,6 +35,7 @@ func Outcomes(rules []Rule, pauses []Pause, entries map[string]int, start, from,
 			r, count, isPaused := rules[i], entries[o.Day], paused(pauses, o.Day)
 			open := isPaused || o.Day == today
 			weekday := (int(d.Weekday()) + 6) % 7
+			o.Scheduled = r.Kind == "daily" || r.Kind == "weekdays" && r.Weekdays>>weekday&1 == 1
 			switch {
 			case r.Quit():
 				o.Done = count == 0 && !open
@@ -40,7 +43,7 @@ func Outcomes(rules []Rule, pauses []Pause, entries map[string]int, start, from,
 			case count >= r.Target:
 				o.Done, o.Counts = true, true
 			default:
-				due := !isPaused && (r.Kind == "daily" || r.Kind == "weekdays" && r.Weekdays>>weekday&1 == 1)
+				due := o.Scheduled && !isPaused
 				o.Counts, o.Open = due && !open, due && open
 			}
 			if !yield(o) {

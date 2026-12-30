@@ -93,6 +93,28 @@ func TestReviewOfWeeklyHabits(t *testing.T) {
 	}
 }
 
+func TestRegularHabitsKeepTheirSchedule(t *testing.T) {
+	core, _ := newApp(t)
+	actor := register(t, core, "admin")
+	started := on(actor, "2026-01-05") // a Monday
+	mondays := daily(1)
+	mondays.Rule = streak.Rule{Kind: "weekdays", Weekdays: 1, Target: 1}
+	p, err := core.CreateHabit(t.Context(), started, mondays)
+	expect(t, err, nil)
+	for i := range 45 {
+		log(t, core, actor, p.ID, daysFrom(streak.AddDays("2026-01-06", 7*i), 6)...) // every day but Monday
+	}
+	if r := review(t, core, actor, 2026); r.Regular != nil {
+		t.Errorf("%d %% regular without a single Monday", r.Regular.Rate)
+	}
+
+	run := create(t, core, on(actor, "2026-09-21"), "Run").ID // 100 days before today
+	log(t, core, actor, run, daysFrom("2026-09-21", 57)...)
+	if r := review(t, core, actor, 2026); r.Regular == nil || r.Regular.Rate != 57 {
+		t.Errorf("regular %+v, want 57 %%", r.Regular)
+	}
+}
+
 func TestReviewWithLittleInIt(t *testing.T) {
 	core, _ := newApp(t)
 	actor := register(t, core, "admin")

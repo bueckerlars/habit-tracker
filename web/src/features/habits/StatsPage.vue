@@ -42,7 +42,7 @@ const years = computed(() => {
 
 <template>
   <PageHeader :title="t('stats')" :subtitle="t('statsText')">
-    <Button v-if="rolling?.first_day" variant="outline" size="lg" as-child
+    <Button v-if="rolling" variant="outline" size="lg" as-child
       ><RouterLink :to="`/review/${today.slice(0, 4)}`"><CalendarDays /> {{ t('review') }}</RouterLink></Button
     >
   </PageHeader>
