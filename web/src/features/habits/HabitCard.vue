@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Camera, ChevronRight, Flame, Share2, Users } from '@lucide/vue'
+import { Camera, Flame, Share2, Users } from '@lucide/vue'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Card, CardContent } from '@/components/ui/card'
@@ -61,7 +61,6 @@ const day = ref<string>()
               />
             </span>
           </span>
-          <ChevronRight class="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </RouterLink>
         <CheckControl v-if="!habit.archived" :habit="habit" @updated="onUpdated?.($event)" />
         <HabitMenu
