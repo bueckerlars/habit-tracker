@@ -47,11 +47,38 @@ func restoreHabit(c *request) (any, error) {
 }
 
 func joinHabit(c *request) (any, error) {
-	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.habitID("id"))
+	in, err := decodeJoin(c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.habitID("id"), in.Target, in.Unit)
 }
 
 func rejoinHabit(c *request) (any, error) {
-	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.habitID("id"), c.habitID("previous"))
+	in, err := decodeJoin(c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.habitID("id"), c.habitID("previous"), in.Target, in.Unit)
+}
+
+type joinJSON struct {
+	Target int    // my own, or 0
+	Unit   string // of the target
+}
+
+// decodeJoin allows a request without a body, which joins with the target of the group.
+func decodeJoin(c *request) (joinJSON, error) { return decodeV1[joinJSON](c) }
+
+func setOwn(c *request) (any, error) {
+	in, err := decode[struct {
+		valuesJSON
+		Unit string `json:"unit"`
+	}](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.SetOwn(c.r.Context(), c.actor, c.habitID("id"), in.Target, in.Step, in.Amounts, in.Unit)
 }
 
 func leaveHabit(c *request) (any, error) {

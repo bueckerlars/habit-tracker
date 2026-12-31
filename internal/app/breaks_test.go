@@ -109,7 +109,7 @@ func TestBreaksInGroups(t *testing.T) {
 	expect(t, core.AddBreak(t.Context(), member, h.ID, "2026-12-29", ""), domain.ErrForbidden)
 	expect(t, core.AddBreak(t.Context(), outsider, h.ID, "2026-12-29", ""), domain.ErrNotFound)
 
-	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-28"), h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-28"), h.ID, 0, ""), nil)
 	log(t, core, member, h.ID, "2026-12-28")
 	expect(t, core.AddBreak(t.Context(), member, h.ID, "2026-12-29", "2027-02-01"), nil)
 	expect(t, core.AddBreak(t.Context(), member, "", "2026-12-01", "2026-12-28"), nil)
@@ -136,7 +136,7 @@ func TestBreaksInGroups(t *testing.T) {
 	}
 
 	// Without entries there is no copy, and nothing may wait for the next time.
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	expect(t, core.AddBreak(t.Context(), member, h.ID, "2026-12-30", ""), nil)
 	expect(t, core.RemoveMember(t.Context(), owner, id, member.UserID), nil)
 	if b := breaksOf(t, core, member); len(b) != 3 {

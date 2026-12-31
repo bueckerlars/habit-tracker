@@ -62,8 +62,9 @@ func (c *request) toHabitV1(p app.Progress) habitV1 {
 	if p.Rule.Kind == "weekly" {
 		unit = "weeks"
 	}
+	d := p.Personal()
 	return habitV1{
-		ID: p.ID, Name: p.Name, Emoji: p.Emoji, Unit: p.Unit, Target: p.Rule.Target, Step: p.Step, Schedule: p.Rule.Kind,
+		ID: p.ID, Name: p.Name, Emoji: p.Emoji, Unit: p.Unit, Target: d.Rule.Target, Step: d.Step, Schedule: p.Rule.Kind,
 		CountToday: p.Days[c.actor.Today].Count, DoneToday: p.DoneToday, DueToday: p.Due, Paused: p.Paused,
 		Streak: p.Current, StreakUnit: unit, WeekDone: p.WeekDone,
 	}

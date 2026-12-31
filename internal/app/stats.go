@@ -37,7 +37,7 @@ func trackedHabits(tx Tx, actor Actor, from, until string) ([]tracked, error) {
 		if err != nil {
 			return nil, err
 		}
-		rules, err := tx.Rules(h.ID)
+		rules, err := rulesOf(tx, h.ID, p)
 		if err != nil {
 			return nil, err
 		}

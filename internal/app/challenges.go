@@ -144,7 +144,7 @@ func challengeCounts(tx Tx, actor Actor, c domain.Challenge, participants map[in
 		return cleanDays(tx, actor, c, rules, participants)
 	}
 	out := map[int64]int{}
-	// One after the other, because each has its own target.
+	// One after the other, because each has its own target. Whoever set one for themselves is counted again below.
 	// shortcut: a query per rule, half a second for 20 challenges of a habit changed daily for a year; join habit_rules if that happens
 	for i, r := range rules {
 		from, until := c.From, min(c.Until, actor.Today)
@@ -166,6 +166,25 @@ func challengeCounts(tx Tx, actor Actor, c domain.Challenge, participants map[in
 				out[s.UserID] += s.Count
 			} else {
 				out[s.UserID] += s.Done
+			}
+		}
+	}
+	if c.Kind == domain.ChallengeTogether {
+		return out, nil
+	}
+	for id, p := range participants {
+		if len(p.Own.Targets) == 0 {
+			continue
+		}
+		entries, err := tx.EntriesBetween(c.HabitID, id, c.From, min(c.Until, actor.Today))
+		if err != nil {
+			return nil, err
+		}
+		own := streak.WithTargets(rules, p.Own.Targets)
+		out[id] = 0
+		for day, count := range entries {
+			if count >= streak.RuleOn(own, day).Target {
+				out[id]++
 			}
 		}
 	}

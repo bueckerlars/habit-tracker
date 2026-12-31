@@ -103,6 +103,16 @@ export const de: Messages = {
     'Zum Beispiel 2000 mit der Einheit ml und den Mengen 250 und 500. Zum einfachen Abhaken nimm 1 und lass die Einheit leer.',
   ruleHint:
     'Änderungen an Zeitplan und Ziel gelten ab heute. Dein Verlauf bleibt, wie er ist, nur eine neue Einheit steht auch an früheren Tagen.',
+  ownTarget: 'Mein Ziel',
+  ownText: 'Nur für dich. Ein neues Ziel gilt ab heute. Was du leer lässt, bleibt wie in der Gruppe.',
+  ofGroup: (values) => `In der Gruppe: ${values}`,
+  useGroupTarget: 'Gruppenziel verwenden',
+  useGroupAmounts: 'Mengen der Gruppe verwenden',
+  useGroupStep: 'Schritt der Gruppe verwenden',
+  joinTargetText: 'Möchtest du ein anderes Ziel als die Gruppe? Du kannst es jederzeit ändern.',
+  someOwn: 'Wer ein eigenes Ziel oder eigene Mengen eingestellt hat, behält sie.',
+  someOwnUnit:
+    'Einige haben ein eigenes Ziel oder eigene Mengen. Mit einer neuen Einheit gelten für alle wieder die der Gruppe.',
   reminder: 'Erinnerung',
   reminderHint: 'An Tagen, an denen die Gewohnheit fällig und noch offen ist.',
   reminderNotSaved: (name: string) =>
@@ -310,7 +320,7 @@ export const de: Messages = {
   together: 'Gemeinsam',
   togetherHint: 'Alles, was ihr eintragt, wird zusammengezählt.',
   everyone: 'Jede Person',
-  everyoneHint: 'Alle erreichen für sich an einer Anzahl von Tagen das Tagesziel der Gewohnheit.',
+  everyoneHint: 'Alle erreichen für sich an einer Anzahl von Tagen ihr Tagesziel.',
   everyoneQuitHint: 'Alle schaffen für sich eine Anzahl von Tagen ohne Rückfall.',
   sharedGoal: 'Gemeinsames Ziel',
   challenge: 'Challenge',
@@ -349,7 +359,7 @@ export const de: Messages = {
   takeHistoryText:
     'Du hast diese Gewohnheit schon für dich verfolgt. Deine Einträge, Fotos, Reaktionen, Kommentare und Notizen können in die Gruppengewohnheit umziehen, die Zeit dazwischen zählt als Pause. Die Gruppe sieht dann auch deine früheren Einträge, aber nicht deine Notizen. Die persönliche Gewohnheit gibt es danach nicht mehr.',
   historyDiffers:
-    'Rhythmus, Ziel oder Einheit sind anders. Frühere Tage zählen dann nach denen der Gruppe, deine Serie kann sich also ändern.',
+    'Rhythmus oder Einheit sind anders. Frühere Tage zählen dann nach dem Rhythmus der Gruppe, bei anderer Einheit auch nach ihrem Ziel. Deine Serie kann sich also ändern.',
   startFresh: 'Neu anfangen',
   joinGroup: (name) => `„${name}“ beitreten?`,
   joinGroupText:
@@ -543,6 +553,7 @@ export const de: Messages = {
   too_many_comments: 'Dieser Eintrag hat das Limit von 500 Kommentaren erreicht.',
   too_many_photos: 'Du hast das Limit von 5000 Fotos erreicht. Entferne zuerst alte.',
   too_many_attempts: 'Zu viele Versuche. Versuche es in 15 Minuten wieder.',
+  unit_changed: 'Die Einheit dieser Gewohnheit hat sich geändert. Lade die Seite neu und versuche es noch einmal.',
   archive_first: 'Archiviere die Gewohnheit zuerst.',
   before_joining: 'Du kannst nur Tage seit deinem Beitritt eintragen.',
   change_too_old: 'Die Änderung ist mehr als 30 Tage alt.',

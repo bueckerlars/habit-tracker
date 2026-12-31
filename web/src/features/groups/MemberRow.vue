@@ -14,7 +14,7 @@ import { streakText } from '@/features/habits/format'
 import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { today } from '@/lib/clock'
-import { t } from '@/lib/i18n'
+import { amountText, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { MemberProgress, Progress } from '@/lib/types'
 
@@ -25,6 +25,11 @@ const props = defineProps<{
   onChanged: () => unknown
 }>()
 const quit = computed(() => props.entry.habit.rule.kind === 'quit')
+/** Only if it is not that of the group. */
+const ownTarget = computed(() => {
+  const { rule, own, unit } = props.entry.habit
+  return own?.target && own.target !== rule.target ? amountText(own.target, unit) : ''
+})
 const day = ref<string>()
 const full = ref<Progress>() // the group only knows the last year, but any day can be picked in the dialog
 watch(day, async (value, old) => {
@@ -58,6 +63,9 @@ const desktop = useMediaQuery('(min-width: 768px)')
             >({{ t('you') }})</span
           >
         </span>
+        <span v-if="ownTarget" class="text-xs text-muted-foreground max-sm:order-last max-sm:w-full"
+          >{{ t('goalTarget') }}: {{ ownTarget }}</span
+        >
         <span v-if="!quit || !entry.habit.days[today]" class="flex items-center gap-1 text-xs"
           ><Flame class="size-3.5" />
           {{ quit ? t('cleanDays', entry.habit.current) : streakText(entry.habit.rule, entry.habit.current) }}</span

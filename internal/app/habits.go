@@ -11,14 +11,19 @@ import (
 	"habit-tracker/internal/domain/streak"
 )
 
-// HabitView is a habit as the actor sees it.
+// HabitView is a habit as the actor sees it. The habit has the values for everyone; Personal applies the own ones.
 type HabitView struct {
 	domain.Habit
 	CanEdit  bool
 	Joined   bool         // the actor participates
 	Reminder string       // time of day for the actor, empty without one
 	Place    domain.Place // in the list of the actor
+	Own      domain.Own   // of the actor or, in Progress, of the participant; the amounts are only for themselves
+	SomeOwn  bool         // someone has own values; only set for who can edit a group habit
 }
+
+// Personal returns the details with the own values in Own.
+func (v HabitView) Personal() domain.Details { return v.With(v.Own) }
 
 // Progress is one participant's view of a habit.
 type Progress struct {
@@ -44,9 +49,16 @@ func viewHabit(tx Tx, actor Actor, id string) (HabitView, error) {
 
 func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
 	v := HabitView{Habit: h, CanEdit: h.Group == nil || h.Group.OwnerID == actor.UserID}
+	if h.Group != nil && v.CanEdit {
+		participants, err := tx.Participants(h.ID)
+		if err != nil {
+			return HabitView{}, err
+		}
+		v.SomeOwn = slices.ContainsFunc(participants, func(p domain.Participant) bool { return p.Own.Any() })
+	}
 	p, err := tx.Participant(h.ID, actor.UserID)
 	if err == nil {
-		v.Joined, v.Place = true, p.Place
+		v.Joined, v.Place, v.Own = true, p.Place, p.Own
 		v.Reminder, err = tx.Reminder(h.ID, actor.UserID)
 		return v, err
 	}
@@ -75,7 +87,11 @@ func loadProgress(tx Tx, actor Actor, v HabitView, userID int64, full bool) (p P
 	if v.Group != nil {
 		p.FirstDay = participant.JoinedOn
 	}
-	rules, err := tx.Rules(v.ID)
+	p.Own = participant.Own
+	if userID != actor.UserID {
+		p.Own.Step, p.Own.Amounts = 0, nil
+	}
+	rules, err := rulesOf(tx, v.ID, participant)
 	if err != nil {
 		return
 	}
@@ -206,6 +222,11 @@ func (a *App) UpdateHabit(ctx context.Context, actor Actor, id string, d domain.
 		}
 		if h.Rule.Quit() != d.Rule.Quit() {
 			return domain.ErrInvalid // the entries would change their meaning
+		}
+		if d.Unit != h.Unit { // own values would mean something else
+			if err := resetOwn(tx, actor, h.ID); err != nil {
+				return err
+			}
 		}
 		h.Details = d
 		if err := tx.UpdateHabit(h); err != nil {

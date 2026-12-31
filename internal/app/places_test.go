@@ -32,7 +32,7 @@ func TestNobodyElseSeesPlaces(t *testing.T) {
 	core, owner, member, _, group := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	shared := create(t, core, member, "Guitar").ID
 	expect(t, core.ShareHabit(t.Context(), member, shared, []int64{group}), nil)
 	places := map[app.Actor]domain.Place{member: {TimeOfDay: "evening", Category: "Duty"}, owner: {TimeOfDay: "morning", Category: "Fun"}}
@@ -67,7 +67,7 @@ func TestPlacesFollowTheirOwner(t *testing.T) {
 	core, owner, member, _, group := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	place := domain.Place{TimeOfDay: "evening", Category: "Duty"}
 	expect(t, core.SetPlace(t.Context(), member, h.ID, place), nil)
 	expect(t, core.ReorderHabits(t.Context(), member, []string{h.ID}), nil) // replaces the participant
@@ -78,12 +78,12 @@ func TestPlacesFollowTheirOwner(t *testing.T) {
 	if kept.Place != place {
 		t.Errorf("the copy has %v", kept.Place)
 	}
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	if p, err := core.Habit(t.Context(), member, h.ID); err != nil || p.Place != (domain.Place{}) {
 		t.Errorf("place %v after a fresh start, error %v", p.Place, err)
 	}
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)
-	expect(t, core.RejoinHabit(t.Context(), member, h.ID, kept.ID), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, kept.ID, 0, ""), nil)
 	if p, err := core.Habit(t.Context(), member, h.ID); err != nil || p.Place != place {
 		t.Errorf("place %v after coming back with the history, error %v", p.Place, err)
 	}

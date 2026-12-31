@@ -78,8 +78,8 @@ func (a *App) Export(ctx context.Context, actor Actor) (Data, error) {
 			if err != nil {
 				return data, err
 			}
-			d.JoinedOn, d.Place = p.JoinedOn, p.Place
-			if d.Rules, err = tx.Rules(h.ID); err != nil {
+			d.JoinedOn, d.Place, d.Details = p.JoinedOn, p.Place, h.With(p.Own)
+			if d.Rules, err = rulesOf(tx, h.ID, p); err != nil {
 				return data, err
 			}
 			if d.Pauses, err = tx.Pauses(h.ID); err != nil {

@@ -31,7 +31,7 @@ import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import { session } from '@/lib/session'
-import type { GroupDetail } from '@/lib/types'
+import type { GroupDetail, Habit } from '@/lib/types'
 import ChallengeSection from './ChallengeSection.vue'
 import JoinHabitDialog from './JoinHabitDialog.vue'
 import MemberRow from './MemberRow.vue'
@@ -81,8 +81,8 @@ const [busy, rename] = useBusy(async (name: string) => {
   await change('PUT', '', { name })
   renaming.value = false
 })
-async function join(id: string, previous?: string) {
-  await api('POST', `/habits/${id}/membership${previous ? `/${previous}` : ''}`)
+async function join({ id, unit }: Habit, target: number, previous?: string) {
+  await api('POST', `/habits/${id}/membership${previous ? `/${previous}` : ''}`, { target, unit })
   await load()
 }
 </script>
@@ -162,9 +162,8 @@ async function join(id: string, previous?: string) {
                 <JoinHabitDialog
                   v-else-if="!h.joined"
                   :name="h.name"
-                  :previous="h.previous"
-                  :quit="h.rule.kind === 'quit'"
-                  :join="(previous) => join(h.id, previous)"
+                  :habit="h"
+                  :join="(target, previous) => join(h, target, previous)"
                 />
                 <HabitMenu :habit="h" @changed="load" @removed="load" />
               </div>

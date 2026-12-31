@@ -104,7 +104,8 @@ func (a *App) AddToDay(ctx context.Context, actor Actor, id string, day string, 
 			return
 		}
 		if amount == nil {
-			amount = &h.Step
+			step := h.Personal().Step
+			amount = &step
 		}
 		if *amount < -domain.MaxCount || *amount > domain.MaxCount { // also keeps the sum from overflowing
 			return p, domain.ErrInvalid

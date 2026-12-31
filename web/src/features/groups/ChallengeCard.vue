@@ -22,7 +22,7 @@ const props = defineProps<{
   challenge: Challenge
   habit: GroupHabit
   canEdit: boolean
-  join: (previous?: string) => Promise<void>
+  join: (target: number, previous?: string) => Promise<void>
 }>()
 defineEmits<{ edit: []; remove: [] }>()
 
@@ -159,7 +159,7 @@ const bar = computed(() => {
 
       <div v-if="!habit.joined && !habit.archived && !ended" class="flex items-center gap-3">
         <p class="min-w-0 flex-1 text-sm text-muted-foreground">{{ t('joinChallenge') }}</p>
-        <JoinHabitDialog :name="title" :previous="habit.previous" :quit="habit.rule.kind === 'quit'" :join="join" />
+        <JoinHabitDialog :name="title" :habit="habit" :join="join" />
       </div>
     </CardContent>
   </Card>

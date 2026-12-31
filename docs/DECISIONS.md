@@ -101,8 +101,14 @@ Everything is computed from the entries, so it covers the time before 0.8 too. O
 - A group link never bypasses the registration mode.
 - **Shared habits:** a user shares a personal habit with chosen groups, read-only, including its full history. Archiving hides it.
 - **Group habits:** defined by the owner for everyone. Members opt in; only entries from their join day onward count. They appear on the member's normal dashboard.
-- Leaving, being removed, or deletion of the group or group habit: members keep their entries as a personal, archived habit.
-- **Coming back:** whoever joins a group habit and still has that copy, or a personal habit of the same name, can take its history along. Everything moves into the group habit, the time in which the copy was archived becomes a break, and the copy is gone. The group then sees the earlier entries, and they count by the schedule and target of the group; the dialog says so if those differ.
+- **Own targets:** every participant, the owner included, can have another target per day than the group, higher or lower, and other amounts to choose from. Nobody has to allow it. Schedule and unit are the same for everyone, and a habit to quit has no target.
+  - An own target applies from the day of the change, like every target. The amounts have no history.
+  - Each of the two stays when the owner changes the one of the group. Whoever enters the value of the group follows it again.
+  - A new unit ends all own values from that day on, because nothing is converted. The dialog tells the owner before saving.
+  - The group sees a target that differs, but not the amounts.
+  - Joining asks for the target if there is something to count. For a simple checkmark it stays one click.
+- Leaving, being removed, or deletion of the group or group habit: members keep their entries as a personal, archived habit, with their own targets and amounts.
+- **Coming back:** whoever joins a group habit and still has that copy, or a personal habit of the same name, can take its history along. Everything moves into the group habit, the time in which the copy was archived becomes a break, and the copy is gone. The group then sees the earlier entries, and they count by the schedule of the group; the dialog says so if it differs. Past days keep their target unless the unit is another one, and from the day of joining the target of the group or the one chosen then applies.
 - The owner can archive and restore a group habit for everyone.
 - If an owner's account is deleted, the longest-standing member takes over; an empty group is deleted.
 
@@ -111,7 +117,7 @@ Everything is computed from the entries, so it covers the time before 0.8 too. O
 The owner of a group sets them for one of its habits and a period of at most 366 days. Whoever takes part in the habit takes part in them.
 
 - **Shared goal:** the sum of what everyone logged reaches a target, such as 100,000 steps in January. Not for habits to quit. Members see the sum, their own part and how many contributed, not the amounts of others.
-- **Challenge:** everyone completes the habit on a number of days, such as 20 of 30. For habits to quit these are the clean days. Members see the days of each person.
+- **Challenge:** everyone completes the habit on a number of days, such as 20 of 30. Each day counts by the target of the person, which can also be changed while the challenge runs. For habits to quit these are the clean days. Members see the days of each person.
 - **No rankings:** people are listed in the order of the group, never by result.
 - Those who join later count from their join day. Those who leave take their entries with them, so a sum can get smaller. Breaks do not change a target.
 - They can start up to 31 days in the past. After the start only the name, the period and the target can change, after the end nothing. A group can have 20 that have not ended, and shows the latest 10 that have.

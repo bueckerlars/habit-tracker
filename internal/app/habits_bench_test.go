@@ -130,7 +130,7 @@ func BenchmarkGroup(b *testing.B) {
 			check(err)
 		}
 		for _, h := range habits {
-			check(core.JoinHabit(b.Context(), actor, h))
+			check(core.JoinHabit(b.Context(), actor, h, 0, ""))
 			check(store.InTx(b.Context(), func(tx app.Tx) error { return tx.AddEntries(h, u.ID, entries) }))
 		}
 	}

@@ -52,6 +52,14 @@ export interface Place {
   category: string
 }
 
+/** What a member of a group can change for themselves. */
+export interface OwnValues {
+  target: number
+  step: number
+  amounts: number[]
+}
+
+/** Target, step and amounts are those of the group, see valuesOf() for those that apply. */
 export interface Habit extends Place {
   id: string
   group_id: number | null
@@ -72,6 +80,11 @@ export interface Habit extends Place {
   joined: boolean
   /** My own, HH:MM or empty. */
   reminder: string
+  /** Mine, or of the participant whose progress it is. Target or step 0 = those of the group. Amounts of
+   *  others are left out. Like the next one missing in copies from before it existed. */
+  own?: OwnValues
+  /** Someone has own ones. Only set for who can edit a group habit. */
+  some_own?: boolean
 }
 
 /** Both days are included. */
@@ -227,7 +240,7 @@ export interface PreviousHabit {
   name: string
   emoji: string
   days: number
-  /** The unit is another one, or the group habit had another schedule or target on some of these days. */
+  /** The unit is another one, or the group habit had another schedule on some of these days. */
   differs: boolean
 }
 export type GroupHabit = Habit & { participants: MemberProgress[]; previous: PreviousHabit[] }

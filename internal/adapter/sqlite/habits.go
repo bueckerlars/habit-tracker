@@ -20,18 +20,18 @@ const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.uni
 		AND r.effective_from = (SELECT max(effective_from) FROM habit_rules WHERE habit_id = h.id)
 	LEFT JOIN groups g ON g.id = h.group_id `
 
-// amounts are stored as a JSON array, which is never null.
-type amounts []int
+// jsonArray is a list in a single column. It is never null.
+type jsonArray[T any] []T
 
-func (a amounts) Value() (driver.Value, error) {
-	data, err := json.Marshal(append([]int{}, a...))
+func (a jsonArray[T]) Value() (driver.Value, error) {
+	data, err := json.Marshal(append([]T{}, a...))
 	return string(data), err
 }
 
-func (a *amounts) Scan(value any) error {
+func (a *jsonArray[T]) Scan(value any) error {
 	text, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("amounts are stored as %T", value)
+		return fmt.Errorf("a list is stored as %T", value)
 	}
 	return json.Unmarshal([]byte(text), a)
 }
@@ -43,7 +43,7 @@ type habitRow struct {
 }
 
 func (r *habitRow) fields() []any {
-	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Unit, &r.Step, (*amounts)(&r.Amounts), &r.Archived, &r.OriginID}, ruleFields(&r.Rule)...),
+	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Unit, &r.Step, (*jsonArray[int])(&r.Amounts), &r.Archived, &r.OriginID}, ruleFields(&r.Rule)...),
 		&r.groupID, &r.group.Name, &r.group.OwnerID)
 }
 
@@ -102,13 +102,13 @@ func (t tx) AddHabit(h domain.Habit) (string, error) {
 		groupID = &h.Group.ID
 	}
 	err := t.exec(`INSERT INTO habits (id, group_id, name, description, emoji, color, unit, step, amounts, archived, origin_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''))`,
-		id, groupID, h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, amounts(h.Amounts), h.Archived, h.OriginID)
+		id, groupID, h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, jsonArray[int](h.Amounts), h.Archived, h.OriginID)
 	return id, err
 }
 
 func (t tx) UpdateHabit(h domain.Habit) error {
 	return t.exec(`UPDATE habits SET name = ?, description = ?, emoji = ?, color = ?, unit = ?, step = ?, amounts = ?, archived = ? WHERE id = ?`,
-		h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, amounts(h.Amounts), h.Archived, h.ID)
+		h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, jsonArray[int](h.Amounts), h.Archived, h.ID)
 }
 
 func (t tx) DeleteHabit(id string) error { return t.exec(`DELETE FROM habits WHERE id = ?`, id) }
@@ -142,21 +142,27 @@ func (t tx) SavePause(habitID string, p streak.Pause) error {
 	return t.exec(`INSERT OR REPLACE INTO habit_pauses VALUES (?, ?, nullif(?, ''))`, habitID, p.Start, p.End)
 }
 
+const selectParticipant = `SELECT user_id, joined_on, position, time_of_day, category, targets, step, amounts FROM habit_members WHERE habit_id = ? `
+
 func participantFields(p *domain.Participant) []any {
-	return []any{&p.UserID, &p.JoinedOn, &p.Position, &p.Place.TimeOfDay, &p.Place.Category}
+	return []any{
+		&p.UserID, &p.JoinedOn, &p.Position, &p.Place.TimeOfDay, &p.Place.Category,
+		(*jsonArray[streak.Target])(&p.Own.Targets), &p.Own.Step, (*jsonArray[int])(&p.Own.Amounts),
+	}
 }
 
 func (t tx) Participant(habitID string, userID int64) (domain.Participant, error) {
-	return get(t, participantFields, `SELECT user_id, joined_on, position, time_of_day, category FROM habit_members WHERE habit_id = ? AND user_id = ?`, habitID, userID)
+	return get(t, participantFields, selectParticipant+`AND user_id = ?`, habitID, userID)
 }
 
 func (t tx) Participants(habitID string) ([]domain.Participant, error) {
-	return list(t, participantFields, `SELECT user_id, joined_on, position, time_of_day, category FROM habit_members WHERE habit_id = ?`, habitID)
+	return list(t, participantFields, selectParticipant, habitID)
 }
 
 func (t tx) SaveParticipant(habitID string, p domain.Participant) error {
-	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position, time_of_day, category) VALUES (?, ?, ?, ?, ?, ?)`,
-		habitID, p.UserID, p.JoinedOn, p.Position, p.Place.TimeOfDay, p.Place.Category)
+	return t.exec(`INSERT OR REPLACE INTO habit_members (habit_id, user_id, joined_on, position, time_of_day, category, targets, step, amounts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		habitID, p.UserID, p.JoinedOn, p.Position, p.Place.TimeOfDay, p.Place.Category,
+		jsonArray[streak.Target](p.Own.Targets), p.Own.Step, jsonArray[int](p.Own.Amounts))
 }
 
 func (t tx) RemoveParticipant(habitID string, userID int64) error {

@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button'
 import { api, ApiError } from '@/lib/api'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
-import type { Challenge, GroupDetail } from '@/lib/types'
+import type { Challenge, GroupDetail, Habit } from '@/lib/types'
 import ChallengeCard from './ChallengeCard.vue'
 import ChallengeDialog from './ChallengeDialog.vue'
 
 const props = defineProps<{
   group: GroupDetail
   isOwner: boolean
-  join: (habitId: string, previous?: string) => Promise<void>
+  join: (habit: Habit, target: number, previous?: string) => Promise<void>
   /** A prop, because an emit is lost once the section is gone. Works with @changed. */
   onChanged: () => unknown
 }>()
@@ -66,7 +66,7 @@ async function remove() {
       :key="i.challenge.id"
       v-bind="i"
       :can-edit="isOwner"
-      :join="(previous) => join(i.habit.id, previous)"
+      :join="(target, previous) => join(i.habit, target, previous)"
       @edit="edit(i.challenge)"
       @remove="askRemove(i.challenge)"
     />
@@ -82,7 +82,7 @@ async function remove() {
           :key="i.challenge.id"
           v-bind="i"
           :can-edit="isOwner"
-          :join="(previous) => join(i.habit.id, previous)"
+          :join="(target, previous) => join(i.habit, target, previous)"
           @remove="askRemove(i.challenge)"
         />
       </div>

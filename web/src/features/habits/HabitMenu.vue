@@ -11,6 +11,7 @@ import {
   Pause,
   Pencil,
   Share2,
+  Target,
   Trash2,
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
@@ -29,6 +30,7 @@ import { t } from '@/lib/i18n'
 import type { Habit, Progress } from '@/lib/types'
 import BreakDialog from './BreakDialog.vue'
 import HabitDialog from './HabitDialog.vue'
+import OwnDialog from './OwnDialog.vue'
 import PlaceDialog from './PlaceDialog.vue'
 import ReminderDialog from './ReminderDialog.vue'
 import ShareDialog from './ShareDialog.vue'
@@ -48,6 +50,7 @@ const sharing = ref(false)
 const pausing = ref(false)
 const reminding = ref(false)
 const placing = ref(false)
+const aiming = ref(false)
 const deleting = ref(false)
 const leaving = ref(false)
 
@@ -81,6 +84,9 @@ async function restore(path = `/habits/${props.habit.id}`) {
         <DropdownMenuItem v-if="!habit.group_id && 'shares' in habit" @select="sharing = true"
           ><Share2 /> {{ t('share') }}</DropdownMenuItem
         >
+        <DropdownMenuItem v-if="habit.group_id && habit.joined && !quit" @select="aiming = true"
+          ><Target /> {{ t('ownTarget') }}…</DropdownMenuItem
+        >
         <DropdownMenuItem v-if="habit.joined && !habit.can_edit && !quit" @select="reminding = true"
           ><Bell /> {{ t('reminder') }}…</DropdownMenuItem
         >
@@ -113,6 +119,7 @@ async function restore(path = `/habits/${props.habit.id}`) {
   <HabitDialog v-model:open="editing" :habit="habit" @saved="onChanged" />
   <ShareDialog v-if="'shares' in habit" v-model:open="sharing" :habit="habit" @saved="onChanged" />
   <ReminderDialog v-model:open="reminding" :habit="habit" @changed="onChanged" />
+  <OwnDialog v-model:open="aiming" :habit="habit" @changed="onChanged" />
   <PlaceDialog v-model:open="placing" :habit="habit" @changed="onChanged" />
   <BreakDialog v-model:open="pausing" :habit="habit" @changed="onChanged" />
   <ConfirmDialog

@@ -257,6 +257,9 @@ const [busy, save] = useBusy(async () => {
             </div>
           </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
+          <p v-if="habit?.some_own" class="text-xs" aria-live="polite">
+            {{ t(form.unit.trim() === habit.unit ? 'someOwn' : 'someOwnUnit') }}
+          </p>
         </div>
         <PlaceFields v-if="!habit || habit.joined" v-model="place" :quit="quit" />
         <ReminderField v-if="!quit && (!habit || habit.joined)" v-model="reminder" />

@@ -16,7 +16,7 @@ import { amountText, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Progress } from '@/lib/types'
 import AmountDialog from './AmountDialog.vue'
-import { isCounted, MAX_COUNT, stepLabel, stepped } from './format'
+import { isCounted, MAX_COUNT, stepLabel, stepped, valuesOf } from './format'
 
 const props = defineProps<{
   habit: Progress
@@ -28,7 +28,8 @@ const emit = defineEmits<{ edit: [] }>()
 const unsent = computed(() => changeOf(props.habit.id, today.value))
 const saved = computed(() => unsent.value?.count ?? props.habit.days[today.value]?.count ?? 0)
 const count = ref(saved.value)
-const target = computed(() => props.habit.rule.target)
+const values = computed(() => valuesOf(props.habit))
+const target = computed(() => values.value.target)
 const quit = computed(() => props.habit.rule.kind === 'quit')
 const done = computed(() => count.value >= target.value)
 const counted = computed(() => isCounted(props.habit))
@@ -127,7 +128,7 @@ const round = computed(() => [
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-auto">
-          <DropdownMenuItem v-for="(amount, i) in [habit.step, ...habit.amounts]" :key="i" @select="add(amount)">{{
+          <DropdownMenuItem v-for="(amount, i) in [values.step, ...values.amounts]" :key="i" @select="add(amount)">{{
             amountText(amount, habit.unit)
           }}</DropdownMenuItem>
           <DropdownMenuSeparator />

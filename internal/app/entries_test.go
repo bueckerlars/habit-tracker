@@ -60,7 +60,7 @@ func TestReactionsStayWithTheEntry(t *testing.T) {
 	core, owner, member, outsider, group := newGroup(t)
 	g, err := core.CreateGroupHabit(t.Context(), owner, group, daily(8))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, g.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, g.ID, 0, ""), nil)
 	log(t, core, member, g.ID, member.Today)
 	e := domain.EntryID{HabitID: g.ID, UserID: member.UserID, Day: member.Today}
 	expect(t, core.React(t.Context(), owner, e, "👏", true), nil)
@@ -95,7 +95,7 @@ func TestComments(t *testing.T) {
 	core, owner, member, outsider, group := newGroup(t)
 	g, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, g.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, g.ID, 0, ""), nil)
 	log(t, core, member, g.ID, member.Today)
 	log(t, core, owner, g.ID, owner.Today)
 	e := domain.EntryID{HabitID: g.ID, UserID: member.UserID, Day: member.Today}

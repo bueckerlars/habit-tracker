@@ -145,7 +145,7 @@ func TestReviewIsOnlyAboutTheActor(t *testing.T) {
 	h, err := core.CreateGroupHabit(t.Context(), on(owner, "2026-12-01"), group, daily(1))
 	expect(t, err, nil)
 	log(t, core, owner, h.ID, "2026-12-01", "2026-12-02")
-	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-10"), h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-10"), h.ID, 0, ""), nil)
 	log(t, core, member, h.ID, "2026-12-11")
 	if r := review(t, core, member, 2026); r.Done != 1 || r.Streak.Length != 1 {
 		t.Errorf("member: %+v", r)
