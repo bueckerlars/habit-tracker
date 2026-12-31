@@ -13,7 +13,7 @@ func quitting() domain.Details {
 	return domain.Details{Name: "Smoking", Emoji: "🚭", Color: "teal", Rule: streak.Rule{Kind: "quit", Weekdays: 3, Times: 2, Target: 5}}
 }
 
-func get(t *testing.T, core *app.App, actor app.Actor, id int64) app.Progress {
+func get(t *testing.T, core *app.App, actor app.Actor, id string) app.Progress {
 	t.Helper()
 	p, err := core.Habit(t.Context(), actor, id)
 	expect(t, err, nil)
@@ -42,7 +42,7 @@ func TestQuitting(t *testing.T) {
 
 	expect(t, core.SetReminder(t.Context(), actor, p.ID, "20:00"), domain.ErrForbidden)
 	expect(t, core.AddBreak(t.Context(), actor, p.ID, "2026-12-22", ""), domain.ErrForbidden)
-	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-22", ""), nil)
+	expect(t, core.AddBreak(t.Context(), actor, "", "2026-12-22", ""), nil)
 	if got := get(t, core, actor, p.ID); got.Current != 10 || got.Paused || len(got.Breaks) != 0 {
 		t.Errorf("a break for all habits must not change it: %+v", got)
 	}

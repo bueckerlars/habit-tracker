@@ -13,10 +13,10 @@ const props = defineProps<{
   quit: boolean
   /** What is joined, for screen readers where several can be. */
   name: string
-  join: (previous?: number) => Promise<void>
+  join: (previous?: string) => Promise<void>
 }>()
 const open = ref(false)
-const [busy, choose] = useBusy(async (previous?: number) => {
+const [busy, choose] = useBusy(async (previous?: string) => {
   await props.join(previous)
   open.value = false
 })

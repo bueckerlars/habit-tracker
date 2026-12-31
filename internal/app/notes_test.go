@@ -9,7 +9,7 @@ import (
 	"habit-tracker/internal/domain"
 )
 
-func notes(t *testing.T, core *app.App, actor app.Actor, habitID int64) map[string]string {
+func notes(t *testing.T, core *app.App, actor app.Actor, habitID string) map[string]string {
 	t.Helper()
 	p, err := core.Habit(t.Context(), actor, habitID)
 	expect(t, err, nil)
@@ -19,7 +19,7 @@ func notes(t *testing.T, core *app.App, actor app.Actor, habitID int64) map[stri
 func TestNotes(t *testing.T) {
 	core, owner, member, _, group := newGroup(t)
 	h := create(t, core, member, "Read").ID
-	set := func(actor app.Actor, habitID int64, day, text string) error {
+	set := func(actor app.Actor, habitID string, day, text string) error {
 		_, err := core.SetNote(t.Context(), actor, habitID, day, text)
 		return err
 	}
@@ -65,7 +65,7 @@ func TestNotesFollowTheirAuthor(t *testing.T) {
 	expect(t, err, nil)
 	removed, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
-	for _, h := range []int64{left.ID, removed.ID} {
+	for _, h := range []string{left.ID, removed.ID} {
 		expect(t, core.JoinHabit(t.Context(), member, h), nil)
 		for _, actor := range []app.Actor{owner, member} {
 			_, err = core.SetNote(t.Context(), actor, h, actor.Today, "Mine") // without any entry

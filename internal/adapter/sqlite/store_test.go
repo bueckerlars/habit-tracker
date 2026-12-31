@@ -85,7 +85,7 @@ func TestFailedWorkIsRolledBack(t *testing.T) {
 
 func TestDatabaseRejectsBrokenReferences(t *testing.T) {
 	s := open(t, filepath.Join(t.TempDir(), "test.db"))
-	err := s.InTx(t.Context(), func(tx app.Tx) error { return tx.SetEntry(1, 1, "2026-12-30", 1) })
+	err := s.InTx(t.Context(), func(tx app.Tx) error { return tx.SetEntry("missing", 1, "2026-12-30", 1) })
 	if err == nil {
 		t.Error("foreign keys are off")
 	}
@@ -170,8 +170,8 @@ func TestQuitMigrationKeepsRules(t *testing.T) {
 	want := func(want string) {
 		t.Helper()
 		var got string
-		err := s.db.QueryRowContext(t.Context(), `SELECT group_concat(concat_ws(' ', habit_id, effective_from, kind, weekdays, times, target), ', ' ORDER BY habit_id, effective_from)
-			FROM habit_rules`).Scan(&got)
+		err := s.db.QueryRowContext(t.Context(), `SELECT group_concat(concat_ws(' ', h.name, r.effective_from, r.kind, r.weekdays, r.times, r.target), ', ' ORDER BY h.name, r.effective_from)
+			FROM habit_rules r JOIN habits h ON h.id = r.habit_id`).Scan(&got)
 		if err != nil || got != want {
 			t.Errorf("rules %q, want %q, error %v", got, want, err)
 		}
@@ -188,17 +188,17 @@ func TestQuitMigrationKeepsRules(t *testing.T) {
 	if _, err := provider.Up(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	exec(`INSERT INTO habit_rules VALUES (2, '2000-01-01', 'quit', 0, 0, 1)`)
-	run := "1 2000-01-01 weekdays 5 0 2, 1 2026-12-01 weekly 0 3 1"
-	want(run + ", 2 2000-01-01 quit 0 0 1")
+	exec(`INSERT INTO habit_rules SELECT id, '2000-01-01', 'quit', 0, 0, 1 FROM habits WHERE name = 'Smoking'`)
+	run := "Run 2000-01-01 weekdays 5 0 2, Run 2026-12-01 weekly 0 3 1"
+	want(run + ", Smoking 2000-01-01 quit 0 0 1")
 	if _, err := provider.DownTo(t.Context(), 19); err != nil {
 		t.Fatal(err)
 	}
-	want(run + ", 2 2000-01-01 daily 0 0 1")
+	want(run + ", Smoking 2000-01-01 daily 0 0 1")
 	if _, err := provider.Up(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	exec(`DELETE FROM habits WHERE id = 2`) // takes its rules along
+	exec(`DELETE FROM habits WHERE name = 'Smoking'`) // takes its rules along
 	want(run)
 }
 

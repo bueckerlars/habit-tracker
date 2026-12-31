@@ -63,7 +63,7 @@ test('a relapse can be logged and taken back, also without a connection', async 
   await expect(grid(page, 12, 1)).toBeVisible()
 
   // A break for all habits leaves it alone.
-  await api(page, 'POST', '/breaks', { habit_id: 0, from: day(3), until: '' })
+  await api(page, 'POST', '/breaks', { habit_id: '', from: day(3), until: '' })
   await page.reload()
   await expect(page.getByText('All habits are paused.')).toBeVisible()
   await expect(grid(page, 12, 1)).toBeVisible()

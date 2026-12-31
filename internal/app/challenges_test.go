@@ -10,12 +10,12 @@ import (
 	"habit-tracker/internal/domain/streak"
 )
 
-func challenge(habitID int64, kind domain.ChallengeKind, from, until string, target int) domain.Challenge {
+func challenge(habitID string, kind domain.ChallengeKind, from, until string, target int) domain.Challenge {
 	return domain.Challenge{HabitID: habitID, Kind: kind, From: from, Until: until, Target: target}
 }
 
 // groupHabit adds a habit that both take part in from the given day on.
-func groupHabit(t *testing.T, core *app.App, owner, member app.Actor, groupID int64, day string, d domain.Details) int64 {
+func groupHabit(t *testing.T, core *app.App, owner, member app.Actor, groupID int64, day string, d domain.Details) string {
 	t.Helper()
 	h, err := core.CreateGroupHabit(t.Context(), on(owner, day), groupID, d)
 	expect(t, err, nil)
@@ -23,7 +23,7 @@ func groupHabit(t *testing.T, core *app.App, owner, member app.Actor, groupID in
 	return h.ID
 }
 
-func count(t *testing.T, core *app.App, actor app.Actor, id int64, days map[string]int) {
+func count(t *testing.T, core *app.App, actor app.Actor, id string, days map[string]int) {
 	t.Helper()
 	for day, n := range days {
 		_, err := core.SetDay(t.Context(), actor, id, day, n, false)

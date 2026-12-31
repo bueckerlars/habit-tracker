@@ -43,17 +43,18 @@ func (c *client) v1(status int, method, path, body string, header ...string) obj
 }
 
 // routes returns method and path of everything registered in server.go, with values for the placeholders.
-func routes(t *testing.T) (session, tokens [][2]string) {
+func routes(t *testing.T, habitID string) (session, tokens [][2]string) {
 	source, err := os.ReadFile("server.go") // http.ServeMux cannot list its patterns
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range regexp.MustCompile(`"([A-Z]+) (/api/[^"]+)"`).FindAllStringSubmatch(string(source), -1) {
 		path := strings.ReplaceAll(m[2], "{day}", day0(0))
-		path = regexp.MustCompile(`\{\w+\}`).ReplaceAllString(path, "1")
 		if strings.HasPrefix(path, "/api/v1/") {
+			path = strings.ReplaceAll(path, "{id}", habitID)
 			tokens = append(tokens, [2]string{m[1], path})
 		} else {
+			path = regexp.MustCompile(`\{\w+\}`).ReplaceAllString(path, "1")
 			session = append(session, [2]string{m[1], path})
 		}
 	}
@@ -65,10 +66,10 @@ func routes(t *testing.T) (session, tokens [][2]string) {
 
 func TestAPITokensOpenOnlyTheirOwnRoutes(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	u.call(200, "POST", "/habits", running)
+	habitID := hid(u.call(200, "POST", "/habits", running))
 	token, header := u.newAPIToken("Test", true)
 	stranger := &client{t: t, h: u.h}
-	session, tokens := routes(t)
+	session, tokens := routes(t, habitID)
 
 	// These need no login, so a token must make no difference to them.
 	public := map[string]bool{
@@ -121,11 +122,11 @@ func TestAPITokenPermissionAndEnd(t *testing.T) {
 	admin, _ := s.signup("admin")
 	admin.call(200, "PUT", "/admin/mode", obj{"mode": "open"})
 	u, userID := s.signup("bob")
-	habit := id(u.call(200, "POST", "/habits", running))
+	habit := hid(u.call(200, "POST", "/habits", running))
 	_, reads := u.newAPIToken(" Display ", false)
 	_, logs := u.newAPIToken("Button", true)
 
-	path := fmt.Sprintf("/habits/%d", habit)
+	path := fmt.Sprintf("/habits/%s", habit)
 	for _, r := range [][2]string{{"POST", path + "/log"}, {"PUT", path + "/days/" + day0(0)}} {
 		if e := u.v1(403, r[0], r[1], `{"count": 1}`, reads...); e["error"] != "read_only_token" {
 			t.Errorf("got %v", e)
@@ -183,7 +184,7 @@ func TestCreatingAPITokens(t *testing.T) {
 func TestLoggingThroughTheAPI(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
 	water := obj{"name": "Water", "emoji": "💧", "color": "blue", "unit": "ml", "step": 250, "rule": obj{"kind": "daily", "target": 500}}
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", water)))
+	path := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", water)))
 	_, header := u.newAPIToken("Test", true)
 
 	h := u.v1(200, "POST", path+"/log", "", header...)
@@ -232,7 +233,7 @@ func TestLoggingThroughTheAPI(t *testing.T) {
 
 func TestParallelLogsAllCount(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", running)))
+	path := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", running)))
 	_, header := u.newAPIToken("Test", true)
 	var wg sync.WaitGroup
 	for range 8 {
@@ -251,7 +252,7 @@ func TestParallelLogsAllCount(t *testing.T) {
 // The date comes from the time zone of the app, and a program must not change that zone.
 func TestAPITokensUseTheZoneOfTheApp(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", running)))
+	path := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", running)))
 	_, header := u.newAPIToken("Test", true)
 	// At any moment, one of these zones has another date than UTC.
 	for _, zone := range []string{"Pacific/Kiritimati", "Etc/GMT+12"} {
@@ -279,13 +280,13 @@ func (f bodyFunc) Read(p []byte) (int, error) { return f(p) }
 
 func TestRevokingEndsARequestThatWaitsForItsBody(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	u.call(200, "POST", "/habits", running)
+	habit := hid(u.call(200, "POST", "/habits", running))
 	_, header := u.newAPIToken("First", true)
 	id := func() any { return u.call(200, "GET", "/me/tokens", nil)["list"].([]any)[0].(obj)["id"] }
 	first := id()
 
 	body := strings.NewReader(`{"amount": 1}`)
-	r := httptest.NewRequest("POST", "/api/v1/habits/1/log", bodyFunc(func(p []byte) (int, error) {
+	r := httptest.NewRequest("POST", "/api/v1/habits/"+habit+"/log", bodyFunc(func(p []byte) (int, error) {
 		if body.Len() > 0 {
 			u.call(200, "DELETE", fmt.Sprintf("/me/tokens/%v", first), nil)
 		}
@@ -306,10 +307,10 @@ func TestRevokingEndsARequestThatWaitsForItsBody(t *testing.T) {
 
 func TestTheAPIRefusesTextAfterTheBody(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	u.call(200, "POST", "/habits", running)
+	path := "/habits/" + hid(u.call(200, "POST", "/habits", running)) + "/log"
 	_, header := u.newAPIToken("Test", true)
 	for _, body := range []string{`{"amount":1}{"amount":5}`, `{"amount":1} x`, `{"amount":1}{}`} {
-		u.v1(400, "POST", "/habits/1/log", body, header...)
+		u.v1(400, "POST", path, body, header...)
 	}
-	u.v1(200, "POST", "/habits/1/log", "{\"amount\":1}\n", header...)
+	u.v1(200, "POST", path, "{\"amount\":1}\n", header...)
 }

@@ -18,6 +18,7 @@ Agreed on 2026-12-30, before the first line of code.
 ## Habits
 
 - A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered. One person can have up to 200, including archived ones.
+- A habit is identified by a UUID, in the database as well as in addresses and the API, so that nobody can guess another habit from a number.
 - Each day stores a **count** against a **target** (default 1). Counts are whole numbers up to 100,000. A habit can have a **unit**, such as ml, and a **step** that one tap adds. A new unit also shows on past days; nothing is converted.
 - Schedules: **every day**, **specific weekdays**, **X times per week**, or **quit** (see below). Not included: X per month, every N days.
 - Any past day can be edited, future days cannot. "Today" follows the device timezone.

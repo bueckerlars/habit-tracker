@@ -291,7 +291,7 @@ func loadGroupHabit(tx Tx, actor Actor, own []domain.Habit, h domain.Habit, memb
 }
 
 // MemberHabit shows another member's full history, for group habits and shared ones.
-func (a *App) MemberHabit(ctx context.Context, actor Actor, groupID, habitID, userID int64) (MemberProgress, error) {
+func (a *App) MemberHabit(ctx context.Context, actor Actor, groupID int64, habitID string, userID int64) (MemberProgress, error) {
 	return view(ctx, a, func(tx Tx) (mp MemberProgress, err error) {
 		if _, err = memberGroup(tx, actor, groupID); err != nil {
 			return
@@ -318,7 +318,7 @@ func (a *App) MemberHabit(ctx context.Context, actor Actor, groupID, habitID, us
 }
 
 // requireShared hides personal habits that the user does not share with the group.
-func requireShared(tx Tx, groupID, userID, habitID int64) error {
+func requireShared(tx Tx, groupID, userID int64, habitID string) error {
 	shared, err := tx.SharedHabits(groupID, userID)
 	if err != nil {
 		return err

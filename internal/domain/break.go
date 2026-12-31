@@ -8,12 +8,12 @@ const MaxBreaks = 200
 // Break is a time in which nothing is due for one person.
 type Break struct {
 	ID      int64
-	HabitID int64 // 0 = all habits of the person
+	HabitID string // empty = all habits of the person
 	streak.Pause
 }
 
 // NewBreak validates a break from its first to its last day. Without a last day it runs until it is ended.
-func NewBreak(habitID int64, from, until, today string) (Break, error) {
+func NewBreak(habitID string, from, until, today string) (Break, error) {
 	b := Break{HabitID: habitID, Pause: streak.Pause{Start: from}}
 	latest := streak.AddDays(today, 2*366)
 	if !streak.ValidDay(from) || from < FirstDay || from > latest {
