@@ -3,11 +3,11 @@ import { CalendarPlus, CalendarSearch, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import EmptyState from '@/components/EmptyState.vue'
 import { api, ApiError } from '@/lib/api'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
@@ -95,7 +95,7 @@ const backButton = useTemplateRef('backButton')
 
 <template>
   <BackButton ref="backButton" :to="above" />
-  <EmptyState v-if="gone" :title="t('habitMissing')" :text="t('habitGone')" />
+  <EmptyState v-if="gone" :title="t('habitMissing')" :text="t('habitMissingText')" />
   <div v-else-if="habit" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <header class="flex flex-wrap items-center gap-3">
       <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{

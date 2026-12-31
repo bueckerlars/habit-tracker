@@ -161,6 +161,7 @@ export const en = {
   changeRefused: (name: string, day: string, reason: string) => `“${name}” on ${day} was not saved. ${reason}`,
   habitGone: 'The habit is archived or no longer available.',
   habitMissing: 'Habit not found',
+  habitMissingText: 'It was deleted, or it is not shared with you any more.',
   markDone: 'Mark as done',
   markUndone: 'Mark as not done',
   relapse: 'Relapse',
