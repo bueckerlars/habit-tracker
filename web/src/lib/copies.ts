@@ -1,5 +1,5 @@
 import { useLocalStorage } from '@vueuse/core'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { session } from './session'
 import type { Progress } from './types'
 
@@ -34,17 +34,23 @@ export const loadCopy = <T>(path: string) => inOrder((cache) => read<T>(cache, p
 /** The chosen category of the Today page, see categoryKey(). Empty = all. */
 export const chosenCategory = useLocalStorage('category', '')
 
+/** The list of the Today page. It stays while other pages are open, so that it is there at once when coming back. */
+export const ownHabits = ref<Progress[]>()
+
 export function removeCopies() {
   chosenCategory.value = ''
+  ownHabits.value = undefined
   return inOrder(() => caches.delete('copies'))
 }
 
-/** Brings one habit in the copy of the list up to date. */
+/** Brings one habit in the list and its copy up to date. */
 export function updateCopy(habit: Progress) {
+  const update = (habits: Progress[]) => habits.map((h) => (h.id === habit.id ? habit : h)).filter((h) => !h.archived)
+  if (ownHabits.value) ownHabits.value = update(ownHabits.value)
   return inOrder(async (cache) => {
     const copy = await read<Progress[]>(cache, '/habits')
     if (!copy || copy.user !== session.user?.id) return
-    copy.data = copy.data.map((h) => (h.id === habit.id ? habit : h)).filter((h) => !h.archived)
+    copy.data = update(copy.data)
     await cache.put('/habits', new Response(JSON.stringify(copy)))
   })
 }
