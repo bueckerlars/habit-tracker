@@ -70,7 +70,7 @@ const [busy, rename] = useBusy(async (name: string) => {
   await change('PUT', '', { name })
   renaming.value = false
 })
-async function join(id: number, previous?: number) {
+async function join(id: string, previous?: string) {
   await api('POST', `/habits/${id}/membership${previous ? `/${previous}` : ''}`)
   await load()
 }

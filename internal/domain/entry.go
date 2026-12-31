@@ -11,8 +11,9 @@ import (
 
 // EntryID identifies what a user logged for a habit on a day.
 type EntryID struct {
-	HabitID, UserID int64
-	Day             string
+	HabitID string
+	UserID  int64
+	Day     string
 }
 
 // MaxChangeAge limits how late a change made offline can arrive.
@@ -105,7 +106,7 @@ type News struct {
 	Kind                  NewsKind
 	User                  Member
 	Owner                 Member // whose entry it is, without the picture
-	HabitID               int64
+	HabitID               string
 	HabitName, HabitEmoji string
 	HabitColor            string
 	HabitArchived         bool

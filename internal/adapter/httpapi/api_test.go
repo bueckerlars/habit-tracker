@@ -81,6 +81,8 @@ func (c *client) signup(name string) (*client, int) {
 
 func id(o obj) int { return int(o["id"].(float64)) }
 
+func hid(o obj) string { return o["id"].(string) }
+
 func length(v any) int { return len(v.([]any)) }
 
 func day0(offset int) string { return time.Now().UTC().AddDate(0, 0, offset).Format(streak.DayFormat) }
@@ -153,7 +155,7 @@ func TestHabitsArePrivate(t *testing.T) {
 	admin, _ := s.signup("admin")
 	admin.call(200, "PUT", "/admin/mode", obj{"mode": "open"})
 	bob, _ := s.signup("bob")
-	path := fmt.Sprintf("/habits/%d", id(bob.call(200, "POST", "/habits", running)))
+	path := fmt.Sprintf("/habits/%s", hid(bob.call(200, "POST", "/habits", running)))
 
 	bob.call(200, "PUT", path+"/days/"+day0(-1), obj{"count": 1})
 	bob.call(200, "PUT", path+"/days/"+day0(-400), obj{"count": 1})
@@ -200,24 +202,24 @@ func TestGroups(t *testing.T) {
 	eve.call(400, "POST", "/join/"+token, nil)
 
 	// sharing
-	private := id(bob.call(200, "POST", "/habits", running))
+	private := hid(bob.call(200, "POST", "/habits", running))
 	if g := anna.call(200, "GET", group, nil); length(g["shared"]) != 0 {
 		t.Error("unshared habit is visible")
 	}
-	view := fmt.Sprintf("%s/habits/%d/%d", group, private, bobID)
+	view := fmt.Sprintf("%s/habits/%s/%d", group, private, bobID)
 	anna.call(404, "GET", view, nil)
-	bob.call(200, "PUT", fmt.Sprintf("/habits/%d/shares", private), obj{"group_ids": []int{groupID}})
+	bob.call(200, "PUT", fmt.Sprintf("/habits/%s/shares", private), obj{"group_ids": []int{groupID}})
 	anna.call(200, "GET", view, nil)
 	eve.call(404, "GET", view, nil)
-	anna.call(404, "PUT", fmt.Sprintf("/habits/%d/days/%s", private, day0(0)), obj{"count": 1})
-	eveHabit := id(eve.call(200, "POST", "/habits", running))
-	eve.call(404, "PUT", fmt.Sprintf("/habits/%d/shares", eveHabit), obj{"group_ids": []int{groupID}})
-	bob.call(200, "POST", fmt.Sprintf("/habits/%d/archive", private), nil)
+	anna.call(404, "PUT", fmt.Sprintf("/habits/%s/days/%s", private, day0(0)), obj{"count": 1})
+	eveHabit := hid(eve.call(200, "POST", "/habits", running))
+	eve.call(404, "PUT", fmt.Sprintf("/habits/%s/shares", eveHabit), obj{"group_ids": []int{groupID}})
+	bob.call(200, "POST", fmt.Sprintf("/habits/%s/archive", private), nil)
 	anna.call(404, "GET", view, nil)
 
 	// group habits
 	bob.call(403, "POST", group+"/habits", running)
-	together := fmt.Sprintf("/habits/%d", id(anna.call(200, "POST", group+"/habits", running)))
+	together := fmt.Sprintf("/habits/%s", hid(anna.call(200, "POST", group+"/habits", running)))
 	today := together + "/days/" + day0(0)
 	bob.call(403, "PUT", today, obj{"count": 1})
 	eve.call(404, "POST", together+"/membership", nil)
