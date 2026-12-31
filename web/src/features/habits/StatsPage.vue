@@ -34,14 +34,11 @@ async function load(wanted = period.value) {
   if (!year) rolling.value = stats
   grid.value = { year, days: stats.days }
 }
-watch([today, outdated, sent], () => load(), { immediate: true })
-watch(
-  [today, outdated, sent],
-  async () => {
-    habits.value = await api<Progress[]>('GET', '/habits')
-  },
-  { immediate: true },
-)
+async function loadHabits() {
+  habits.value = await api<Progress[]>('GET', '/habits')
+}
+// Together, so that a lost connection is reported once.
+watch([today, outdated, sent], () => Promise.all([load(), loadHabits()]), { immediate: true })
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
@@ -85,7 +82,7 @@ const years = computed(() => {
     </Card>
     <WeekdayChart v-if="rolling.weekdays" :weekdays="rolling.weekdays" :color="COLOR" />
   </div>
-  <section v-if="habits?.length" class="mt-6 grid gap-3">
+  <section v-if="rolling && habits?.length" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
     <h2 class="text-sm font-medium text-muted-foreground">{{ t('habits') }}</h2>
     <RouterLink
       v-for="habit in habits"
