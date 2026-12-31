@@ -58,6 +58,9 @@ test('add, share, replace and remove a photo', async ({ page, browser, baseURL }
   await anna.getByRole('button', { name: 'Send' }).click()
   await expect(anna.getByRole('button', { name: 'lars: Comments (1)' })).toBeVisible()
   await expect(anna.getByText('Fast!')).toBeVisible()
+  await anna.getByRole('link', { name: 'Run' }).click()
+  await expect(anna).toHaveURL(`/groups/${group.id}/habits/${id}/1`)
+  await expect(anna.getByRole('heading', { name: 'Run', level: 1 })).toBeVisible()
 
   // the owner gets a hint until they looked
   await page.goto('/')

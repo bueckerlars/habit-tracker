@@ -18,9 +18,10 @@ defineProps<{ wanted?: boolean }>()
 const item = defineModel<FeedItem>('item', { required: true })
 const path = `/habits/${item.value.habit.id}/entries/${item.value.user.id}/${item.value.day}`
 const habitTo = computed(() => {
-  if (item.value.user.id === session.user?.id) return `/habits/${item.value.habit.id}`
-  if (item.value.habit.group_id) return `/groups/${item.value.habit.group_id}`
-  return undefined
+  const { habit, user } = item.value
+  return user.id === session.user?.id
+    ? `/habits/${habit.id}`
+    : `/groups/${habit.group_id}/habits/${habit.id}/${user.id}`
 })
 const reactions = useTemplateRef('reactions')
 const comments = useTemplateRef('comments')
@@ -71,14 +72,9 @@ function tap(event: MouseEvent) {
         >{{ item.habit.emoji }}</span
       >
       <div class="min-w-0">
-        <RouterLink
-          v-if="habitTo"
-          :to="habitTo"
-          class="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
+        <RouterLink :to="habitTo" class="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <h2 class="text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
         </RouterLink>
-        <h2 v-else class="text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
         <p v-if="item.relapse" class="text-sm">{{ t('relapse') }}</p>
       </div>
     </div>

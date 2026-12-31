@@ -15,7 +15,7 @@ type FeedItem struct {
 	Entry
 	User  domain.Member
 	Habit domain.Habit
-	// Group through which the viewer sees the habit. Nil if that group is not unique.
+	// A group through which the viewer sees the habit. Nil if there is none, which only happens for their own.
 	GroupID *int64
 }
 
@@ -60,11 +60,10 @@ func loadFeedItem(tx Tx, actor Actor, id domain.EntryID) (item FeedItem, err err
 	return
 }
 
-// feedGroup is the habit's group, or the one group that shares a personal habit with the viewer.
+// feedGroup is the habit's group, or the first one that shares a personal habit with the viewer.
 func feedGroup(tx Tx, actor Actor, h domain.Habit) (*int64, error) {
 	if h.Group != nil {
-		id := h.Group.ID
-		return &id, nil
+		return &h.Group.ID, nil
 	}
 	shares, err := tx.Shares(h.ID)
 	if err != nil {
@@ -74,16 +73,10 @@ func feedGroup(tx Tx, actor Actor, h domain.Habit) (*int64, error) {
 	if err != nil {
 		return nil, err
 	}
-	var found *int64
 	for _, g := range mine {
-		if !slices.Contains(shares, g.ID) {
-			continue
+		if slices.Contains(shares, g.ID) {
+			return &g.ID, nil
 		}
-		if found != nil {
-			return nil, nil
-		}
-		id := g.ID
-		found = &id
 	}
-	return found, nil
+	return nil, nil
 }
