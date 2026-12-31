@@ -31,8 +31,8 @@ const emit = defineEmits<{ select: [day: string] }>()
 const selectable = (day: string) =>
   props.interactive === 'all' || (props.interactive === 'entries' && !!props.days[day])
 
-// Fingers miss the 12px squares, so a coarse pointer gets a larger grid that still scrolls sideways.
-const touch = window.matchMedia('(pointer: coarse)').matches
+// Fingers miss the 12px squares, so where days can be tapped a coarse pointer gets a larger grid that still scrolls sideways.
+const touch = !!props.interactive && window.matchMedia('(pointer: coarse)').matches
 const CELL = touch ? 24 : 12
 const STEP = touch ? 28 : 15
 const LEFT = 30
@@ -139,7 +139,13 @@ function onClick(event: MouseEvent) {
       @click="onClick"
     >
       <text v-for="m in months" :key="m.x" :x="m.x" y="10" class="fill-muted-foreground text-[10px]">{{ m.text }}</text>
-      <text v-for="i in [0, 2, 4]" :key="i" x="0" :y="TOP + i * STEP + 10" class="fill-muted-foreground text-[10px]">
+      <text
+        v-for="i in [0, 2, 4]"
+        :key="i"
+        x="0"
+        :y="TOP + i * STEP + CELL / 2 + 4"
+        class="fill-muted-foreground text-[10px]"
+      >
         {{ weekdayName(i) }}
       </text>
       <g v-for="c in cells" :key="c.day">
