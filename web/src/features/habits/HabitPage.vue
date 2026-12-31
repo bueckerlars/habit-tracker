@@ -66,6 +66,9 @@ watch(
 watch(habit, (h) => {
   if (h && !params.user) void updateCopy(h)
 })
+watch(habit, () => {
+  if (habit.value) document.title = `${habit.value.name} · Habit Tracker`
+})
 onMounted(async () => {
   await load()
   await nextTick() // the dialog must exist before its day changes

@@ -65,6 +65,9 @@ async function load() {
   }
 }
 watch([today, outdated], load, { immediate: true })
+watch(group, () => {
+  if (group.value) document.title = `${group.value.name} · Habit Tracker`
+})
 
 async function change(method: string, action: string, body?: unknown) {
   await api(method, path + action, body)
