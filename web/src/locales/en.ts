@@ -96,8 +96,10 @@ export const en = {
   target: 'Target per day',
   unit: 'Unit',
   step: 'Per tap',
+  amounts: 'Amounts to choose from',
+  amount: (n: number) => `Amount ${n}`,
   targetHint:
-    'For example 2000 with the unit ml and 250 for each tap. For a simple checkmark, use 1 and leave the unit empty.',
+    'For example 2000 with the unit ml and the amounts 250 and 500. For a simple checkmark, use 1 and leave the unit empty.',
   ruleHint:
     'Schedule and target changes apply from today. Your history stays as it is, but a new unit also shows on past days.',
   reminder: 'Reminder',
@@ -184,6 +186,8 @@ export const en = {
   decrease: 'Remove one',
   addAmount: (amount: string) => `Add ${amount}`,
   removeAmount: (amount: string) => `Remove ${amount}`,
+  addSome: 'Add an amount',
+  otherAmount: 'Other amount…',
   editDay: 'Edit a day',
   editToday: 'Edit today',
   viewDay: 'View a day',

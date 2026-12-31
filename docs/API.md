@@ -62,7 +62,7 @@ All bodies and answers are JSON. The API covers the habits you take part in, wit
 | `id` | Id of the habit. It is also in the address of its page in the app. |
 | `unit` | Unit of the counts, empty without one |
 | `target` | Count that completes a day |
-| `step` | What one tap in the app adds |
+| `step` | What is added when no `amount` is given |
 | `schedule` | `daily`, `weekdays`, `weekly` (a number of times per week) or `quit` (a habit to quit) |
 | `count_today` | What is logged for today. For a habit to quit, more than 0 means a relapse. |
 | `done_today` | Whether today's target is reached. Always `false` for a habit to quit. |

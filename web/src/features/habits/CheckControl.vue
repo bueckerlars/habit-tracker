@@ -2,13 +2,21 @@
 import { Check, Plus, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { api, ApiError, isOffline, offline } from '@/lib/api'
 import { changeOf, drop, keep, postpone, sync } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { amountText, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Progress } from '@/lib/types'
-import { isCounted, stepLabel, stepped } from './format'
+import AmountDialog from './AmountDialog.vue'
+import { isCounted, MAX_COUNT, stepLabel, stepped } from './format'
 
 const props = defineProps<{
   habit: Progress
@@ -75,6 +83,12 @@ function set(value: number, discard = false) {
 // The day dialog loads the count from the server, so taps have to arrive first.
 const edit = () => queue.then(() => emit('edit'))
 const main = () => set(counted.value ? stepped(props.habit, count.value, 1) : done.value ? 0 : 1)
+const add = (amount: number) => set(Math.min(MAX_COUNT, count.value + amount))
+const choosing = ref(false)
+const round = computed(() => [
+  'flex size-11 items-center justify-center rounded-full border-2 transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95',
+  done.value ? 'border-(--habit) bg-(--habit) text-white' : 'hover:border-(--habit)',
+])
 </script>
 
 <template>
@@ -106,11 +120,24 @@ const main = () => set(counted.value ? stepped(props.habit, count.value, 1) : do
       >
         <X v-if="done" class="size-4" /> {{ t('relapse') }}
       </button>
+      <DropdownMenu v-else-if="habit.unit">
+        <DropdownMenuTrigger as-child>
+          <button type="button" :class="round" :aria-label="`${habit.name}: ${t('addSome')} (${status})`">
+            <Plus class="size-5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-auto">
+          <DropdownMenuItem v-for="(amount, i) in [habit.step, ...habit.amounts]" :key="i" @select="add(amount)">{{
+            amountText(amount, habit.unit)
+          }}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem @select="choosing = true">{{ t('otherAmount') }}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <button
         v-else
         type="button"
-        class="flex size-11 items-center justify-center rounded-full border-2 transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
-        :class="done ? 'border-(--habit) bg-(--habit) text-white' : 'hover:border-(--habit)'"
+        :class="round"
         :aria-label="`${habit.name}: ${counted ? `${stepLabel(habit, 1)} (${status})` : done ? t('markUndone') : t('markDone')}`"
         :aria-pressed="counted ? undefined : done"
         @click="main"
@@ -120,6 +147,7 @@ const main = () => set(counted.value ? stepped(props.habit, count.value, 1) : do
       </button>
     </div>
     <span v-if="unsent && (offline || !unsent.live)" class="text-[11px] text-muted-foreground">{{ t('notSent') }}</span>
+    <AmountDialog v-model:open="choosing" :habit="habit" @add="add" />
     <ConfirmDialog
       v-model:open="confirming"
       :title="t('deleteEntry')"

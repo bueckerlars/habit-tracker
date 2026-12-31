@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -31,7 +32,7 @@ func TestImportRestoresAnExport(t *testing.T) {
 	expect(t, core.ArchiveHabit(t.Context(), on(member, "2026-12-25"), water), nil)
 	expect(t, core.RestoreHabit(t.Context(), on(member, "2026-12-27"), water), nil)
 	drink := daily(2000)
-	drink.Unit, drink.Step = "ml", 250
+	drink.Unit, drink.Step, drink.Amounts = "ml", 250, []int{330, 500}
 	expect(t, core.UpdateHabit(t.Context(), member, water, drink), nil)
 	expect(t, core.SetReminder(t.Context(), member, water, "20:00"), nil)
 	expect(t, core.SetPlace(t.Context(), member, water, domain.Place{TimeOfDay: "midday", Category: "Health"}), nil)
@@ -64,7 +65,7 @@ func TestImportRestoresAnExport(t *testing.T) {
 			if w.Group != nil {
 				g.Breaks, w.Breaks = nil, nil // group habits hide those from before joining
 			}
-			if g.Details != w.Details || g.Group != nil || g.Archived != w.Archived || g.Reminder != w.Reminder || g.Place != w.Place ||
+			if !reflect.DeepEqual(g.Details, w.Details) || g.Group != nil || g.Archived != w.Archived || g.Reminder != w.Reminder || g.Place != w.Place ||
 				g.Current != w.Current || g.Longest != w.Longest || g.Total != w.Total || g.Rate != w.Rate ||
 				!maps.Equal(g.Days, w.Days) || !maps.Equal(g.Notes, w.Notes) || !slices.Equal(g.Breaks, w.Breaks) {
 				t.Errorf("imported %+v\nwant %+v", g, w)

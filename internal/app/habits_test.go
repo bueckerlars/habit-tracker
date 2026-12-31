@@ -235,14 +235,21 @@ func TestOlderBrowsersKeepTheUnit(t *testing.T) {
 	core, _ := newApp(t)
 	actor := register(t, core, "admin")
 	d := daily(2000)
-	d.Unit, d.Step = "ml", 250
+	d.Unit, d.Step, d.Amounts = "ml", 250, []int{330, 500}
 	h, err := core.CreateHabit(t.Context(), actor, d)
 	expect(t, err, nil)
-	d.Name, d.Unit, d.Step = "Water", "", 0
+	d.Name, d.Unit, d.Step, d.Amounts = "Water", "", 0, nil
 	expect(t, core.UpdateHabit(t.Context(), actor, h.ID, d), nil)
 	h, err = core.Habit(t.Context(), actor, h.ID)
 	expect(t, err, nil)
-	if h.Name != "Water" || h.Unit != "ml" || h.Step != 250 {
+	if h.Name != "Water" || h.Unit != "ml" || h.Step != 250 || !slices.Equal(h.Amounts, []int{330, 500}) {
 		t.Errorf("got %+v", h.Details)
+	}
+	d.Unit, d.Step, d.Amounts = "ml", 250, []int{} // unlike a missing list, an empty one removes them
+	expect(t, core.UpdateHabit(t.Context(), actor, h.ID, d), nil)
+	h, err = core.Habit(t.Context(), actor, h.ID)
+	expect(t, err, nil)
+	if len(h.Amounts) != 0 {
+		t.Errorf("amounts %v are left", h.Amounts)
 	}
 }

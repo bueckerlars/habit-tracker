@@ -44,6 +44,7 @@ type fileHabit struct {
 	Color       string            `json:"color"`
 	Unit        string            `json:"unit,omitempty"`
 	Step        int               `json:"step,omitempty"`
+	Amounts     few[int]          `json:"amounts,omitempty"`
 	Archived    bool              `json:"archived"`
 	Group       string            `json:"group"` // only for information, empty for a personal habit
 	JoinedOn    string            `json:"joined_on"`
@@ -136,7 +137,7 @@ func (r fileRange) pause() streak.Pause {
 
 func toFileHabit(d app.HabitData) fileHabit {
 	out := fileHabit{
-		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step, Archived: d.Archived, JoinedOn: d.JoinedOn,
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step, Amounts: d.Amounts, Archived: d.Archived, JoinedOn: d.JoinedOn,
 		Rules: mapAll(d.Rules, toFileRule), Pauses: mapAll(d.Pauses, toFileRange), Breaks: mapAll(d.Breaks, toFileRange),
 		Entries: d.Entries, Notes: d.Notes, Reminder: d.Reminder, TimeOfDay: d.Place.TimeOfDay, Category: d.Place.Category,
 	}
@@ -148,7 +149,7 @@ func toFileHabit(d app.HabitData) fileHabit {
 
 func (h fileHabit) data() app.HabitData {
 	return app.HabitData{
-		Habit:    domain.Habit{Details: domain.Details{Name: h.Name, Description: h.Description, Emoji: h.Emoji, Color: h.Color, Unit: h.Unit, Step: h.Step}, Archived: h.Archived},
+		Habit:    domain.Habit{Details: domain.Details{Name: h.Name, Description: h.Description, Emoji: h.Emoji, Color: h.Color, Unit: h.Unit, Step: h.Step, Amounts: h.Amounts}, Archived: h.Archived},
 		JoinedOn: h.JoinedOn,
 		Rules:    mapAll(h.Rules, fileRule.rule),
 		Pauses:   mapAll(h.Pauses, fileRange.pause),

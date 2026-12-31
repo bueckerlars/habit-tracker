@@ -2,7 +2,8 @@ import { computed } from 'vue'
 import { t } from '@/lib/i18n'
 import type { Habit, Rule } from '@/lib/types'
 
-export type Template = Pick<Habit, 'name' | 'emoji' | 'color' | 'rule'> & Partial<Pick<Habit, 'unit' | 'step'>>
+export type Template = Pick<Habit, 'name' | 'emoji' | 'color' | 'rule'> &
+  Partial<Pick<Habit, 'unit' | 'step' | 'amounts'>>
 
 const daily = (target = 1): Rule => ({ kind: 'daily', weekdays: 0, times: 0, target })
 const weekly = (times: number): Rule => ({ kind: 'weekly', weekdays: 0, times, target: 1 })

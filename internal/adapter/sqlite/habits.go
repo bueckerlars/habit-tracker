@@ -3,6 +3,7 @@ package sqlite
 import (
 	"crypto/rand"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 
@@ -11,13 +12,29 @@ import (
 )
 
 // selectHabit loads habits with their latest rule and their group, if any.
-const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.unit, h.step, h.archived, coalesce(h.origin_id, ''),
+const selectHabit = `SELECT h.id, h.name, h.description, h.emoji, h.color, h.unit, h.step, h.amounts, h.archived, coalesce(h.origin_id, ''),
 		r.effective_from, r.kind, r.weekdays, r.times, r.target,
 		g.id, coalesce(g.name, ''), coalesce(g.owner_id, 0)
 	FROM habits h
 	JOIN habit_rules r ON r.habit_id = h.id
 		AND r.effective_from = (SELECT max(effective_from) FROM habit_rules WHERE habit_id = h.id)
 	LEFT JOIN groups g ON g.id = h.group_id `
+
+// amounts are stored as a JSON array, which is never null.
+type amounts []int
+
+func (a amounts) Value() (driver.Value, error) {
+	data, err := json.Marshal(append([]int{}, a...))
+	return string(data), err
+}
+
+func (a *amounts) Scan(value any) error {
+	text, ok := value.(string)
+	if !ok {
+		return fmt.Errorf("amounts are stored as %T", value)
+	}
+	return json.Unmarshal([]byte(text), a)
+}
 
 type habitRow struct {
 	domain.Habit
@@ -26,7 +43,7 @@ type habitRow struct {
 }
 
 func (r *habitRow) fields() []any {
-	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Unit, &r.Step, &r.Archived, &r.OriginID}, ruleFields(&r.Rule)...),
+	return append(append([]any{&r.ID, &r.Name, &r.Description, &r.Emoji, &r.Color, &r.Unit, &r.Step, (*amounts)(&r.Amounts), &r.Archived, &r.OriginID}, ruleFields(&r.Rule)...),
 		&r.groupID, &r.group.Name, &r.group.OwnerID)
 }
 
@@ -84,14 +101,14 @@ func (t tx) AddHabit(h domain.Habit) (string, error) {
 	if h.Group != nil {
 		groupID = &h.Group.ID
 	}
-	err := t.exec(`INSERT INTO habits (id, group_id, name, description, emoji, color, unit, step, archived, origin_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''))`,
-		id, groupID, h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, h.Archived, h.OriginID)
+	err := t.exec(`INSERT INTO habits (id, group_id, name, description, emoji, color, unit, step, amounts, archived, origin_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''))`,
+		id, groupID, h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, amounts(h.Amounts), h.Archived, h.OriginID)
 	return id, err
 }
 
 func (t tx) UpdateHabit(h domain.Habit) error {
-	return t.exec(`UPDATE habits SET name = ?, description = ?, emoji = ?, color = ?, unit = ?, step = ?, archived = ? WHERE id = ?`,
-		h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, h.Archived, h.ID)
+	return t.exec(`UPDATE habits SET name = ?, description = ?, emoji = ?, color = ?, unit = ?, step = ?, amounts = ?, archived = ? WHERE id = ?`,
+		h.Name, h.Description, h.Emoji, h.Color, h.Unit, h.Step, amounts(h.Amounts), h.Archived, h.ID)
 }
 
 func (t tx) DeleteHabit(id string) error { return t.exec(`DELETE FROM habits WHERE id = ?`, id) }

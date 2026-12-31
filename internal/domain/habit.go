@@ -26,11 +26,15 @@ const FirstDay = "2000-01-01"
 // MaxCount is the highest count that can be logged for one day, and the highest target.
 const MaxCount = 100_000
 
+// MaxAmounts is how many amounts a habit can offer besides its step.
+const MaxAmounts = 3
+
 // Details is the part of a habit that can be edited.
 type Details struct {
 	Name, Description, Emoji, Color string
 	Unit                            string // of the counts, such as ml, or empty
-	Step                            int    // how much one tap adds
+	Step                            int    // how much one tap adds, and the first amount to choose with a unit
+	Amounts                         []int  // further ones to choose from
 	Rule                            streak.Rule
 }
 
@@ -41,7 +45,7 @@ func (d *Details) Normalize() error {
 	d.Step = cmp.Or(d.Step, 1) // missing in files from before 0.7
 	r := &d.Rule
 	if r.Quit() {
-		d.Unit, d.Step = "", 1
+		d.Unit, d.Step, d.Amounts = "", 1, nil
 	}
 	ok := d.Name != "" && utf8.RuneCountInString(d.Name) <= 60 &&
 		utf8.RuneCountInString(d.Description) <= 500 &&
@@ -49,6 +53,8 @@ func (d *Details) Normalize() error {
 		slices.Contains(colors, d.Color) &&
 		utf8.RuneCountInString(d.Unit) <= 12 &&
 		d.Step >= 1 && d.Step <= MaxCount &&
+		len(d.Amounts) <= MaxAmounts &&
+		!slices.ContainsFunc(d.Amounts, func(n int) bool { return n < 1 || n > MaxCount }) &&
 		r.Target >= 1 && r.Target <= MaxCount
 	switch r.Kind {
 	case "daily":

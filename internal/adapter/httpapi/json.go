@@ -52,6 +52,7 @@ type detailsJSON struct {
 	Color       string   `json:"color"`
 	Unit        string   `json:"unit"`
 	Step        int      `json:"step"`
+	Amounts     []int    `json:"amounts"`
 	Rule        ruleJSON `json:"rule"`
 }
 
@@ -309,7 +310,7 @@ func toPasskey(p domain.Passkey) passkeyJSON { return passkeyJSON{p.ID, p.Name, 
 
 func (d detailsJSON) details() domain.Details {
 	return domain.Details{
-		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step,
+		Name: d.Name, Description: d.Description, Emoji: d.Emoji, Color: d.Color, Unit: d.Unit, Step: d.Step, Amounts: d.Amounts,
 		Rule: streak.Rule{Kind: d.Rule.Kind, Weekdays: d.Rule.Weekdays, Times: d.Rule.Times, Target: d.Rule.Target},
 	}
 }
@@ -318,7 +319,7 @@ func toHabit(v app.HabitView) habitJSON {
 	out := habitJSON{
 		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder, placeJSON: placeJSON(v.Place),
 		detailsJSON: detailsJSON{
-			v.Name, v.Description, v.Emoji, v.Color, v.Unit, v.Step,
+			v.Name, v.Description, v.Emoji, v.Color, v.Unit, v.Step, v.Amounts,
 			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},
 		},
 	}

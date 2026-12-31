@@ -15,6 +15,9 @@ export const isRunning = (b: Break, today: string) => b.from <= today && (!b.unt
 
 export const streakText = (rule: Rule, n: number) => (rule.kind === 'weekly' ? t('weeks', n) : t('days', n))
 
+/** Like MaxAmounts on the server. */
+export const MAX_AMOUNTS = 3
+
 /** The highest count of a day, like MaxCount on the server. */
 export const MAX_COUNT = 100_000
 

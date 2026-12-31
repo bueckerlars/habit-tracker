@@ -19,7 +19,7 @@ Agreed on 2026-12-30, before the first line of code.
 
 - A habit has a name, optional description, emoji and one of 8 preset colors. Habits can be reordered. One person can have up to 200, including archived ones.
 - A habit is identified by a UUID, in the database as well as in addresses and the API, so that nobody can guess another habit from a number.
-- Each day stores a **count** against a **target** (default 1). Counts are whole numbers up to 100,000. A habit can have a **unit**, such as ml, and a **step** that one tap adds. A new unit also shows on past days; nothing is converted.
+- Each day stores a **count** against a **target** (default 1). Counts are whole numbers up to 100,000. A habit can have a **unit**, such as ml, and a **step** that one tap adds. With a unit, the step is the first of up to four amounts to choose from. A new unit also shows on past days; nothing is converted.
 - Schedules: **every day**, **specific weekdays**, **X times per week**, or **quit** (see below). Not included: X per month, every N days.
 - Any past day can be edited, future days cannot. "Today" follows the device timezone.
 - A day lasts **until 4:00**, everywhere: lists, streaks, groups, reminders and the API. What is logged after midnight belongs to the evening before. The hour cannot be changed. Entries from before this rule stay where they are.
@@ -72,7 +72,7 @@ Agreed on 2026-12-30, before the first line of code.
 ### Today list
 
 - Target 1 without a unit: tap to check, tap again to undo.
-- Otherwise the same round button shows a plus and adds one step. Count and target stand next to it; tapping them opens the day to correct it. Going beyond the target is allowed.
+- Otherwise the same round button shows a plus. Without a unit it adds one step. With one it opens a menu with the amounts of the habit and a field for any other. Count and target stand next to it; tapping them opens the day to correct it. Going beyond the target is allowed.
 - Habits not scheduled today, or whose weekly goal was already met, move to a muted "Not due today" section and can still be logged.
 
 - **Time of day** (morning, midday, evening or any time) divides the list into parts, once a due habit has one. **Categories** filter it; upper and lower case make no difference, and each device remembers the choice until logout.
