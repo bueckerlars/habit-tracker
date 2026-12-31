@@ -165,6 +165,8 @@ export const de: Messages = {
   changeRefused: (name: string, day: string, reason: string) =>
     `„${name}“ am ${day} wurde nicht gespeichert. ${reason}`,
   habitGone: 'Die Gewohnheit ist archiviert oder nicht mehr verfügbar.',
+  habitMissing: 'Gewohnheit nicht gefunden',
+  habitMissingText: 'Sie wurde gelöscht oder wird nicht mehr mit dir geteilt.',
   markDone: 'Als erledigt markieren',
   markUndone: 'Als nicht erledigt markieren',
   relapse: 'Rückfall',

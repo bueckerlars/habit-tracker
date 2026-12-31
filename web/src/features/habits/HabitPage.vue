@@ -3,12 +3,13 @@ import { CalendarPlus, CalendarSearch, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { updateCopy } from '@/lib/copies'
@@ -29,6 +30,7 @@ import { scheduleText, streakText } from './format'
 // Shows my own habit, or read-only that of a group member.
 const { params, query } = useRoute()
 const habit = ref<Progress>()
+const gone = ref(false)
 const username = ref('')
 const day = ref<string>()
 const period = ref('rolling')
@@ -36,14 +38,21 @@ const editable = computed(() => !params.user && !habit.value?.archived)
 
 async function load(): Promise<void> {
   const before = sent.value
-  if (params.user) {
-    const result = await api<MemberProgress>('GET', `/groups/${params.group}/habits/${params.id}/${params.user}`)
-    username.value = result.user.username
-    habit.value = result.habit
-  } else {
-    const loaded = await api<Progress>('GET', `/habits/${params.id}`)
-    if (sent.value !== before) return load() // the answer can be from before that change
-    habit.value = loaded
+  try {
+    if (params.user) {
+      const result = await api<MemberProgress>('GET', `/groups/${params.group}/habits/${params.id}/${params.user}`)
+      username.value = result.user.username
+      habit.value = result.habit
+    } else {
+      const loaded = await api<Progress>('GET', `/habits/${params.id}`)
+      if (sent.value !== before) return load() // the answer can be from before that change
+      habit.value = loaded
+    }
+    gone.value = false
+  } catch (error) {
+    if (!(error instanceof ApiError) || !['not_found', 'forbidden'].includes(error.message)) throw error
+    habit.value = undefined
+    gone.value = true
   }
 }
 watch([today, outdated], load)
@@ -87,7 +96,8 @@ const backButton = useTemplateRef('backButton')
 
 <template>
   <BackButton ref="backButton" :to="above" />
-  <PageSkeleton v-if="!habit" />
+  <EmptyState v-if="gone" :title="t('habitMissing')" :text="t('habitMissingText')" />
+  <PageSkeleton v-else-if="!habit" />
   <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <header class="flex flex-wrap items-center gap-3">
       <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{
