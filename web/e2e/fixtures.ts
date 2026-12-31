@@ -54,7 +54,8 @@ export async function signUp(page: Page, username: string, path = '/register') {
 export async function register(page: Page, username: string, path?: string) {
   await signUp(page, username, path)
   await page.getByRole('button', { name: 'Skip setup' }).click()
-  await expect(page.getByRole('button', { name: 'New habit' }).first()).toBeVisible()
+  // The list has loaded. Otherwise this page could still see a habit that the test adds next, and show its message.
+  await expect(page.getByRole('heading', { name: 'No habits yet' })).toBeVisible()
 }
 
 /** Opens a second person's browser. */
