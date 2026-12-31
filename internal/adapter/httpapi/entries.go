@@ -8,7 +8,7 @@ import (
 )
 
 func (c *request) entryID() domain.EntryID {
-	return domain.EntryID{HabitID: c.pathID("id"), UserID: c.pathID("user"), Day: c.r.PathValue("day")}
+	return domain.EntryID{HabitID: c.habitID("id"), UserID: c.pathID("user"), Day: c.r.PathValue("day")}
 }
 
 func getEntry(c *request) (any, error) {
@@ -54,11 +54,11 @@ func deleteComment(c *request) (any, error) {
 const maxPhotoBody = domain.MaxPhotoBytes*4/3 + 1<<10
 
 // photoURL changes with the photo, so browsers can keep each one forever.
-func photoURL(p domain.Photo) string {
+func photoURL(p domain.Photo, habitID string) string {
 	if p.Version == "" {
 		return ""
 	}
-	return fmt.Sprintf("/api/habits/%d/entries/%d/%s/photo?v=%s", p.Entry.HabitID, p.Entry.UserID, p.Entry.Day, p.Version)
+	return fmt.Sprintf("/api/habits/%s/entries/%d/%s/photo?v=%s", habitID, p.Entry.UserID, p.Entry.Day, p.Version)
 }
 
 func getPhoto(c *request) (any, error) {

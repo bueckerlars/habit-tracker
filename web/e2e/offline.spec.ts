@@ -12,7 +12,7 @@ async function ready(page: Page) {
       await new Promise((resolve) => setTimeout(resolve, 50))
   })
 }
-const count = async (page: Page, id: number, ago = 0) =>
+const count = async (page: Page, id: string, ago = 0) =>
   (await api(page, 'GET', `/habits/${id}`)).days[day(ago)]?.count ?? 0
 
 const run = (page: Page, action: string) => page.getByRole('button', { name: `Run: ${action}` })
@@ -81,7 +81,7 @@ test('a newer change from another device wins', async ({ page, context, browser,
 
 test('changes that are refused are reported and do not block others', async ({ page, context, browser, baseURL }) => {
   const names = ['Read', 'Run', 'Walk']
-  const ids: number[] = []
+  const ids: string[] = []
   for (const name of names) ids.push((await api(page, 'POST', '/habits', habit(name))).id)
   await page.reload()
   const other = await secondPage(browser, baseURL)

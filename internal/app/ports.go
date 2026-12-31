@@ -88,48 +88,48 @@ type Registration interface {
 }
 
 type Habits interface {
-	Habit(id int64) (domain.Habit, error)
+	Habit(id string) (domain.Habit, error)
 	HabitsOf(userID int64, archived bool) ([]domain.Habit, error) // in the user's own order
 	HabitsOfGroup(groupID int64) ([]domain.Habit, error)          // active ones first
-	AddHabit(h domain.Habit) (id int64, err error)
+	AddHabit(h domain.Habit) (id string, err error)
 	UpdateHabit(h domain.Habit) error // without the rule
-	DeleteHabit(id int64) error
+	DeleteHabit(id string) error
 	DeletePersonalHabits(userID int64) error
 
-	Rules(habitID int64) ([]streak.Rule, error) // oldest first
-	SetRules(habitID int64, rules []streak.Rule) error
-	Pauses(habitID int64) ([]streak.Pause, error) // oldest first
-	SavePause(habitID int64, p streak.Pause) error
+	Rules(habitID string) ([]streak.Rule, error) // oldest first
+	SetRules(habitID string, rules []streak.Rule) error
+	Pauses(habitID string) ([]streak.Pause, error) // oldest first
+	SavePause(habitID string, p streak.Pause) error
 
 	Breaks(userID int64) ([]domain.Break, error) // latest first
 	AddBreak(userID int64, b domain.Break) error
 	UpdateBreak(b domain.Break) error
 	DeleteBreak(id int64) error
-	MoveBreaks(fromHabitID, toHabitID, userID int64) error // only those for this one habit
-	RemoveBreaks(habitID, userID int64) error              // only those for this one habit
+	MoveBreaks(fromHabitID, toHabitID string, userID int64) error // only those for this one habit
+	RemoveBreaks(habitID string, userID int64) error              // only those for this one habit
 
-	Participant(habitID, userID int64) (domain.Participant, error)
-	Participants(habitID int64) ([]domain.Participant, error)
-	SaveParticipant(habitID int64, p domain.Participant) error
-	RemoveParticipant(habitID, userID int64) error
+	Participant(habitID string, userID int64) (domain.Participant, error)
+	Participants(habitID string) ([]domain.Participant, error)
+	SaveParticipant(habitID string, p domain.Participant) error
+	RemoveParticipant(habitID string, userID int64) error
 	LastPosition(userID int64) (int, error)
 	CountHabits(userID int64) (int, error) // archived ones included
 
-	Entries(habitID, userID int64) (map[string]int, error)                            // count per day
-	EntriesBetween(habitID, userID int64, from, until string) (map[string]int, error) // both days included
-	FirstEntry(habitID, userID int64) (day string, err error)                         // empty without one
-	SetEntry(habitID, userID int64, day string, count int) error                      // 0 removes it
+	Entries(habitID string, userID int64) (map[string]int, error)                            // count per day
+	EntriesBetween(habitID string, userID int64, from, until string) (map[string]int, error) // both days included
+	FirstEntry(habitID string, userID int64) (day string, err error)                         // empty without one
+	SetEntry(habitID string, userID int64, day string, count int) error                      // 0 removes it
 	// Notes returns private texts per day. Only their author may get them.
-	Notes(habitID, userID int64) (map[string]string, error)
-	SetNote(habitID, userID int64, day, text string) error // an empty text removes it
+	Notes(habitID string, userID int64) (map[string]string, error)
+	SetNote(habitID string, userID int64, day, text string) error // an empty text removes it
 	// AddEntries and AddNotes fill a new habit. They are much faster than adding single days.
-	AddEntries(habitID, userID int64, entries map[string]int) error
-	AddNotes(habitID, userID int64, notes map[string]string) error
+	AddEntries(habitID string, userID int64, entries map[string]int) error
+	AddNotes(habitID string, userID int64, notes map[string]string) error
 	// MoveEntries keeps everything attached to the entries and takes the notes and change times along.
-	MoveEntries(fromHabitID, toHabitID, userID int64) error
+	MoveEntries(fromHabitID, toHabitID string, userID int64) error
 
-	Shares(habitID int64) (groupIDs []int64, err error)
-	SetShares(habitID int64, groupIDs []int64) error
+	Shares(habitID string) (groupIDs []int64, err error)
+	SetShares(habitID string, groupIDs []int64) error
 	RemoveShares(groupID, userID int64) error
 	// SharedHabits returns the active personal habits a user shares with a group.
 	SharedHabits(groupID, userID int64) ([]domain.Habit, error)
@@ -194,7 +194,7 @@ type Challenges interface {
 	UpdateChallenge(c domain.Challenge) error
 	DeleteChallenge(id int64) error
 	// EntrySums adds up the entries of each participant between two days, both included. It leaves out those without any.
-	EntrySums(habitID int64, from, until string, target int) ([]domain.EntrySum, error)
+	EntrySums(habitID string, from, until string, target int) ([]domain.EntrySum, error)
 }
 
 // Reminders covers push notifications and what they are sent for.
@@ -206,11 +206,11 @@ type Reminders interface {
 	DeleteSubscriptionOf(sessionID string) error
 
 	SetTimeZone(userID int64, zone string) error
-	Reminder(habitID, userID int64) (at string, err error) // empty without one
+	Reminder(habitID string, userID int64) (at string, err error) // empty without one
 	SaveReminder(r domain.Reminder, at, handledOn string) error
 	MarkReminder(r domain.Reminder, day string) error // as handled on that day, unless its time was changed meanwhile
-	MoveReminder(fromHabitID, toHabitID, userID int64) error
-	RemoveReminder(habitID, userID int64) error
+	MoveReminder(fromHabitID, toHabitID string, userID int64) error
+	RemoveReminder(habitID string, userID int64) error
 	ReminderZones() ([]string, error) // time zones of everyone with a reminder
 	// DueReminders returns those between two times that were not handled on the day yet, in the order of
 	// their user. It leaves out archived habits and users without a device to send to.

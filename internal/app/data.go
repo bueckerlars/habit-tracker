@@ -59,7 +59,7 @@ func (a *App) Export(ctx context.Context, actor Actor) (Data, error) {
 		if err != nil {
 			return
 		}
-		breaksOf := func(habitID int64) (out []streak.Pause) {
+		breaksOf := func(habitID string) (out []streak.Pause) {
 			for _, b := range breaks {
 				if b.HabitID == habitID {
 					out = append(out, b.Pause)
@@ -67,7 +67,7 @@ func (a *App) Export(ctx context.Context, actor Actor) (Data, error) {
 			}
 			return
 		}
-		data.Breaks = breaksOf(0)
+		data.Breaks = breaksOf("")
 		habits, err := habitsWithArchive(tx, actor.UserID)
 		if err != nil {
 			return
@@ -108,7 +108,7 @@ func (a *App) OwnPhotos(ctx context.Context, actor Actor) ([]OwnPhoto, error) {
 		if err != nil {
 			return nil, err
 		}
-		names := make(map[int64]string, len(habits))
+		names := make(map[string]string, len(habits))
 		for _, h := range habits {
 			names[h.ID] = h.Name
 		}
@@ -148,8 +148,8 @@ func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
 		if err != nil {
 			return err
 		}
-		addBreak := func(habitID int64, p streak.Pause) error {
-			if habitID == 0 && slices.ContainsFunc(breaks, func(b domain.Break) bool { return b.HabitID == 0 && b.Start == p.Start }) {
+		addBreak := func(habitID string, p streak.Pause) error {
+			if habitID == "" && slices.ContainsFunc(breaks, func(b domain.Break) bool { return b.HabitID == "" && b.Start == p.Start }) {
 				return nil
 			}
 			until := ""
@@ -167,7 +167,7 @@ func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
 			return tx.AddBreak(actor.UserID, b)
 		}
 		for _, p := range data.Breaks {
-			if err := addBreak(0, p); err != nil {
+			if err := addBreak("", p); err != nil {
 				return err
 			}
 		}
@@ -194,7 +194,7 @@ func (a *App) Import(ctx context.Context, actor Actor, data Data) error {
 	})
 }
 
-func importHabit(tx Tx, p domain.Participant, d HabitData) (id int64, err error) {
+func importHabit(tx Tx, p domain.Participant, d HabitData) (id string, err error) {
 	if id, err = tx.AddHabit(d.Habit); err != nil {
 		return
 	}

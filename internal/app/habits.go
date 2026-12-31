@@ -34,7 +34,7 @@ type Progress struct {
 
 // viewHabit returns a habit the actor may see as participant or group member,
 // otherwise ErrNotFound. Habits that others merely shared are not included.
-func viewHabit(tx Tx, actor Actor, id int64) (HabitView, error) {
+func viewHabit(tx Tx, actor Actor, id string) (HabitView, error) {
 	h, err := tx.Habit(id)
 	if err != nil {
 		return HabitView{}, err
@@ -56,7 +56,7 @@ func newHabitView(tx Tx, actor Actor, h domain.Habit) (HabitView, error) {
 	return v, requireMember(tx, h.Group.ID, actor.UserID)
 }
 
-func editableHabit(tx Tx, actor Actor, id int64) (domain.Habit, error) {
+func editableHabit(tx Tx, actor Actor, id string) (domain.Habit, error) {
 	v, err := viewHabit(tx, actor, id)
 	if err == nil && !v.CanEdit {
 		err = domain.ErrForbidden
@@ -116,7 +116,7 @@ func (p *Progress) dropOldDays(today string) {
 	p.Breaks = slices.DeleteFunc(p.Breaks, func(b streak.Pause) bool { return b.End <= since })
 }
 
-func ownProgress(tx Tx, actor Actor, id int64, full bool) (Progress, error) {
+func ownProgress(tx Tx, actor Actor, id string, full bool) (Progress, error) {
 	v, err := viewHabit(tx, actor, id)
 	if err != nil {
 		return Progress{}, err
@@ -129,7 +129,7 @@ func ownProgress(tx Tx, actor Actor, id int64, full bool) (Progress, error) {
 }
 
 // Habit returns the actor's own progress with its full history.
-func (a *App) Habit(ctx context.Context, actor Actor, id int64) (Progress, error) {
+func (a *App) Habit(ctx context.Context, actor Actor, id string) (Progress, error) {
 	return view(ctx, a, func(tx Tx) (Progress, error) { return ownProgress(tx, actor, id, true) })
 }
 
@@ -186,7 +186,7 @@ func createHabit(tx Tx, actor Actor, group *domain.HabitGroup, d domain.Details)
 	return ownProgress(tx, actor, id, false)
 }
 
-func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.Details) error {
+func (a *App) UpdateHabit(ctx context.Context, actor Actor, id string, d domain.Details) error {
 	return a.run(ctx, func(tx Tx) error {
 		h, err := editableHabit(tx, actor, id)
 		if err != nil {
@@ -217,7 +217,7 @@ func (a *App) UpdateHabit(ctx context.Context, actor Actor, id int64, d domain.D
 }
 
 // DeleteHabit permanently deletes an archived habit.
-func (a *App) DeleteHabit(ctx context.Context, actor Actor, id int64) error {
+func (a *App) DeleteHabit(ctx context.Context, actor Actor, id string) error {
 	return a.run(ctx, func(tx Tx) error {
 		h, err := editableHabit(tx, actor, id)
 		if err != nil {
@@ -233,7 +233,7 @@ func (a *App) DeleteHabit(ctx context.Context, actor Actor, id int64) error {
 	})
 }
 
-func (a *App) ArchiveHabit(ctx context.Context, actor Actor, id int64) error {
+func (a *App) ArchiveHabit(ctx context.Context, actor Actor, id string) error {
 	return a.run(ctx, func(tx Tx) error {
 		h, err := editableHabit(tx, actor, id)
 		if err != nil || h.Archived {
@@ -251,7 +251,7 @@ func archive(tx Tx, actor Actor, h domain.Habit) error {
 	return tx.SavePause(h.ID, streak.Pause{Start: actor.Today})
 }
 
-func (a *App) RestoreHabit(ctx context.Context, actor Actor, id int64) error {
+func (a *App) RestoreHabit(ctx context.Context, actor Actor, id string) error {
 	return a.run(ctx, func(tx Tx) error {
 		h, err := editableHabit(tx, actor, id)
 		if err != nil {
@@ -279,17 +279,17 @@ func (a *App) RestoreHabit(ctx context.Context, actor Actor, id int64) error {
 
 // SetDay logs a count for a day; 0 removes the entry. If something is attached to
 // the entry, that needs discard.
-func (a *App) SetDay(ctx context.Context, actor Actor, id int64, day string, count int, discard bool) (Progress, error) {
+func (a *App) SetDay(ctx context.Context, actor Actor, id string, day string, count int, discard bool) (Progress, error) {
 	return a.SetDayLate(ctx, actor, id, day, count, discard, 0)
 }
 
 // SetDayLate is SetDay for a change that was made some seconds ago, without a
 // connection. It does nothing if the entry was changed since then.
-func (a *App) SetDayLate(ctx context.Context, actor Actor, id int64, day string, count int, discard bool, secondsAgo float64) (Progress, error) {
+func (a *App) SetDayLate(ctx context.Context, actor Actor, id string, day string, count int, discard bool, secondsAgo float64) (Progress, error) {
 	return query(ctx, a, func(tx Tx) (Progress, error) { return a.setDay(tx, actor, id, day, count, discard, secondsAgo) })
 }
 
-func (a *App) setDay(tx Tx, actor Actor, id int64, day string, count int, discard bool, secondsAgo float64) (p Progress, err error) {
+func (a *App) setDay(tx Tx, actor Actor, id string, day string, count int, discard bool, secondsAgo float64) (p Progress, err error) {
 	if secondsAgo < 0 {
 		return p, domain.ErrInvalid
 	}
@@ -337,7 +337,7 @@ func (a *App) setDay(tx Tx, actor Actor, id int64, day string, count int, discar
 
 // SetNote saves the actor's private note for a day, with or without an entry. An
 // empty text deletes it, which is allowed even on archived habits.
-func (a *App) SetNote(ctx context.Context, actor Actor, id int64, day, text string) (Progress, error) {
+func (a *App) SetNote(ctx context.Context, actor Actor, id string, day, text string) (Progress, error) {
 	return query(ctx, a, func(tx Tx) (p Progress, err error) {
 		if text, err = domain.NormalizeNote(text); err != nil {
 			return
@@ -366,7 +366,7 @@ func (a *App) SetNote(ctx context.Context, actor Actor, id int64, day, text stri
 }
 
 // ReorderHabits sets the order of the actor's own list and ignores habits they do not track.
-func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []int64) error {
+func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []string) error {
 	return a.run(ctx, func(tx Tx) error {
 		for i, id := range ids {
 			p, err := tx.Participant(id, actor.UserID)
@@ -385,7 +385,7 @@ func (a *App) ReorderHabits(ctx context.Context, actor Actor, ids []int64) error
 }
 
 // SetPlace sorts a habit into the actor's own list.
-func (a *App) SetPlace(ctx context.Context, actor Actor, id int64, place domain.Place) error {
+func (a *App) SetPlace(ctx context.Context, actor Actor, id string, place domain.Place) error {
 	if err := place.Normalize(); err != nil {
 		return err
 	}
@@ -407,7 +407,7 @@ func (a *App) SetPlace(ctx context.Context, actor Actor, id int64, place domain.
 }
 
 // ShareHabit replaces the set of groups that can see a personal habit.
-func (a *App) ShareHabit(ctx context.Context, actor Actor, id int64, groupIDs []int64) error {
+func (a *App) ShareHabit(ctx context.Context, actor Actor, id string, groupIDs []int64) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
