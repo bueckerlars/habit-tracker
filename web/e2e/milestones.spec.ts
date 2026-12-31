@@ -36,6 +36,8 @@ test('a check-off that reaches a milestone says so once', async ({ page }) => {
     day(),
   )
   await expect(page.getByText('70 days to go')).toBeVisible()
+  const upcoming = page.getByRole('listitem').filter({ hasNot: page.locator('time') })
+  await expect(upcoming).toHaveText([/^\s*100 days/, /^\s*365 days/, /^\s*730 days/, /^\s*1,?095 days/])
 })
 
 test('an entry for a past day that completes the streak stays quiet', async ({ page }) => {
