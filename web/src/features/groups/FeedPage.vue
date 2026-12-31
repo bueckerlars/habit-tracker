@@ -16,9 +16,10 @@ import FeedCard from './FeedCard.vue'
 const items = ref<FeedItem[]>()
 const more = ref(false)
 
+const read = (before: number) => api<{ items: FeedItem[]; more: boolean }>('GET', `/feed?before=${before}`)
 const [loading, load] = useBusy(async () => {
   const shown = items.value ?? []
-  const page = await api<{ items: FeedItem[]; more: boolean }>('GET', `/feed?before=${shown.at(-1)?.photo_id ?? 0}`)
+  const page = await read(shown.at(-1)?.photo_id ?? 0)
   items.value = [...shown, ...page.items]
   more.value = page.more
 })
@@ -45,8 +46,14 @@ const [failed, open] = useLoad(async () => {
   follow()
 })
 onMounted(open)
-watch(outdated, () => {
+watch(outdated, async () => {
   if (!items.value) return open() // it was opened without a connection
+  const atTop = () => scrollY === 0 && !loading.value // elsewhere the posts being read would move away
+  if (!atTop()) return
+  const page = await read(0)
+  if (!atTop()) return
+  items.value = page.items
+  more.value = page.more
 })
 
 // Photos above the post still load and push it away, so stay with it until the user moves.

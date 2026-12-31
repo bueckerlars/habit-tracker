@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"habit-tracker/internal/domain/streak"
 )
 
 // newAPIToken returns the token with its Authorization header.
@@ -254,13 +256,13 @@ func TestAPITokensUseTheZoneOfTheApp(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
 	path := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", running)))
 	_, header := u.newAPIToken("Test", true)
-	// At any moment, one of these zones has another date than UTC.
+	// At any moment, one of these zones is on another day than UTC.
 	for _, zone := range []string{"Pacific/Kiritimati", "Etc/GMT+12"} {
 		location, err := time.LoadLocation(zone)
 		if err != nil {
 			t.Fatal(err)
 		}
-		today := time.Now().In(location).Format("2006-01-02")
+		today := streak.Today(time.Now().In(location))
 		u.raw("GET", "/api/habits", "", "X-Today", today, "X-Time-Zone", zone)
 		u.v1(200, "POST", path+"/log", "", append(header, "X-Time-Zone", "Europe/Berlin", "X-Today", "2020-01-01")...)
 		u.v1(200, "POST", path+"/log", "", header...)

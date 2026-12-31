@@ -92,6 +92,7 @@ func run(ctx context.Context, c config) (err error) {
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 	}
+	server.RegisterOnShutdown(core.Stop)
 	slog.Info("server starting", "version", version, "address", c.listenAddr, "database", c.databasePath)
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()

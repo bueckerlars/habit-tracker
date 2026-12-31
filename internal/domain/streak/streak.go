@@ -21,6 +21,18 @@ func AddDays(d string, n int) string {
 	return t.AddDate(0, 0, n).Format(DayFormat)
 }
 
+// DayEnds is the hour at which a day ends: what is logged after midnight still belongs to the evening.
+const DayEnds = 4
+
+// Today returns the day that counts at the given time on someone's clock.
+func Today(local time.Time) string {
+	day := local.Format(DayFormat)
+	if local.Hour() < DayEnds {
+		return AddDays(day, -1)
+	}
+	return day
+}
+
 // Rule is a schedule and target in force from a given day.
 type Rule struct {
 	From     string

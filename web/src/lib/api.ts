@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { localDay } from './clock'
+import { dayAt } from './clock'
 import { loadCopy, removeCopies, saveCopy } from './copies'
 import { session } from './session'
 
@@ -19,7 +19,7 @@ async function send(method: string, path: string, body?: unknown, timeout?: numb
     method,
     headers: {
       'Content-Type': 'application/json',
-      'X-Today': localDay(new Date()),
+      'X-Today': dayAt(new Date()),
       'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone, // for reminders
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -38,8 +38,16 @@ async function send(method: string, path: string, body?: unknown, timeout?: numb
   return response
 }
 
-/** Gives up after `timeout` milliseconds, if there is one: a bad connection can stay silent for minutes. */
-export async function api<T = null>(method: string, path: string, body?: unknown, timeout?: number): Promise<T> {
+/**
+ * Gives up after `timeout` milliseconds, if there is one: a bad connection can stay silent for minutes, and
+ * one from before the device slept forever.
+ */
+export async function api<T = null>(
+  method: string,
+  path: string,
+  body?: unknown,
+  timeout = method === 'GET' ? 20_000 : undefined,
+): Promise<T> {
   const response = await send(method, path, body, timeout)
   const data = await response.json().catch(() => {
     throw unreachable() // cut off, or the login page of a public network

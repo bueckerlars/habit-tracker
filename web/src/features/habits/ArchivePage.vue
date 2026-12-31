@@ -6,6 +6,7 @@ import PageSkeleton from '@/components/PageSkeleton.vue'
 import { api } from '@/lib/api'
 import { useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
+import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
 import type { Progress } from '@/lib/types'
 import HabitCard from './HabitCard.vue'
@@ -14,7 +15,7 @@ const habits = ref<Progress[]>()
 const [failed, load] = useLoad(async () => {
   habits.value = await api<Progress[]>('GET', '/habits?archived=1')
 })
-watch(outdated, load, { immediate: true })
+watch([today, outdated], load, { immediate: true })
 </script>
 
 <template>

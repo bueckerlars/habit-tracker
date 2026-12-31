@@ -85,7 +85,7 @@ func hid(o obj) string { return o["id"].(string) }
 
 func length(v any) int { return len(v.([]any)) }
 
-func day0(offset int) string { return time.Now().UTC().AddDate(0, 0, offset).Format(streak.DayFormat) }
+func day0(offset int) string { return streak.AddDays(streak.Today(time.Now().UTC()), offset) }
 
 var running = obj{"name": "Run", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 1}}
 

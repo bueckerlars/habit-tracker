@@ -22,6 +22,9 @@ Agreed on 2026-12-30, before the first line of code.
 - Each day stores a **count** against a **target** (default 1). Counts are whole numbers up to 100,000. A habit can have a **unit**, such as ml, and a **step** that one tap adds. A new unit also shows on past days; nothing is converted.
 - Schedules: **every day**, **specific weekdays**, **X times per week**, or **quit** (see below). Not included: X per month, every N days.
 - Any past day can be edited, future days cannot. "Today" follows the device timezone.
+- A day lasts **until 4:00**, everywhere: lists, streaks, groups, reminders and the API. What is logged after midnight belongs to the evening before. The hour cannot be changed. Entries from before this rule stay where they are.
+- After midnight the Today page says so and can **end the day**. That counts for the account and not for the device, so it needs a connection. Other visible devices switch at once, the rest when they are used again. It can be taken back from the message that follows. What was logged for the next day by then is kept and shows once that day starts.
+- What is logged counts for the day that was on the screen, also if another device has ended it.
 - Personal habits can be logged for days before they were created; those days use the first schedule, even after a change on the first day.
 - **Archive** is the only "stopped" state: hidden from the main view, history kept, read-only, restorable. Permanent deletion is only possible from the archive, with confirmation.
 
@@ -148,7 +151,7 @@ Described in [API.md](API.md): read the own habits and log, for Home Assistant, 
 - It lives under `/api/v1`, apart from the API of the app, and its format must stay compatible. API tokens work only there, and the login of the app does not. A leaked token therefore reaches no settings, groups or other people.
 - Everyone can create up to 20 tokens after confirming their password, for reading or for reading and logging. A token is shown once and stored only as a hash.
 - Changing the password and logging out all other devices keep tokens. A password reset link removes them, like passkeys.
-- "Today" is the date where the person last used the app, because other programs often do not know it.
+- "Today" is the day where the person last used the app, because other programs often do not know it. It also ends at 4:00, or when the person ends it.
 
 ## Interface
 
@@ -166,9 +169,10 @@ Described in [API.md](API.md): read the own habits and log, for Home Assistant, 
 
 This replaces the earlier decision against push notifications.
 
-- **Reminders:** one optional time per habit and person, in the time zone of the device that was used last. The server sends a push notification then if the habit is due and still open that day. Habits with the same time share one notification. Reminders missed by more than an hour, for example while the server was off, are left out.
+- **Reminders:** one optional time per habit and person, in the time zone of the device that was used last. The server sends a push notification then if the habit is due and still open that day. Habits with the same time share one notification. Reminders missed by more than an hour, for example while the server was off, are left out. One between midnight and 4:00 is about the day before and does not come once that day was ended.
 - Push needs HTTPS and the permission of the browser, on an iPhone also the app on the home screen. It is switched on per device. The server creates its own keys and needs no account anywhere. The push services of the browser makers transport the notifications but cannot read them, and drop them after an hour. Notifications end with the session of the device. The key of the server is in the database and so in its backups.
 - **Offline:** the app opens without a connection and shows what it loaded last. Checking off works for the habits on the Today page; everything else needs a connection. Changes are kept on the device and sent later. For each day the last change wins, by the time it was made; changes older than 30 days are refused. Logging out needs a connection and removes everything that was kept.
+- **Fresh data:** whoever returns to the app sees the latest data without reloading the page. The feed only does so at the top, or the posts being read would move away.
 - **Nudges:** group members can nudge someone whose shared habits are still open today, once a day per person. The other person sees it on the notifications page and as a push notification, if that is on. Everyone can turn nudges off; then nobody can send them any. The date of the sender counts, and only the latest nudge between two people is kept.
 
 ## Social features

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useEventListener } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
@@ -8,7 +7,7 @@ import PageSkeleton from '@/components/PageSkeleton.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
-import { localDay, today } from '@/lib/clock'
+import { dayAt, today } from '@/lib/clock'
 import { locale, relativeDay, t } from '@/lib/i18n'
 import { readNews } from '@/lib/news'
 import { session } from '@/lib/session'
@@ -19,7 +18,7 @@ const TEXTS = { reaction: 'newsReaction', comment: 'newsComment', reply: 'newsRe
 
 const time = (n: News) => {
   const at = new Date(n.created_at * 1000)
-  return `${relativeDay(localDay(at), today.value)}, ${at.toLocaleTimeString(locale.value, { timeStyle: 'short' })}`
+  return `${relativeDay(dayAt(at), today.value)}, ${at.toLocaleTimeString(locale.value, { timeStyle: 'short' })}`
 }
 
 const [failed, load] = useLoad(async () => {
@@ -29,9 +28,6 @@ const [failed, load] = useLoad(async () => {
   news.value = latest.map((n) => ({ ...n, unseen: n.unseen || marked.has(JSON.stringify({ ...n, unseen: true })) }))
 })
 watch(outdated, load, { immediate: true })
-useEventListener(document, 'visibilitychange', () => {
-  if (!document.hidden) return load()
-})
 </script>
 
 <template>

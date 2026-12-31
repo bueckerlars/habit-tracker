@@ -39,6 +39,24 @@ func setNudges(c *request) (any, error) {
 	return changedUser(c.app.SetNudges(c.r.Context(), c.actor, in.Off))
 }
 
+// waitForDay answers when another device has ended or reopened a day, see web/src/lib/day.ts.
+func waitForDay(c *request) (any, error) {
+	day, err := c.app.WaitForDay(c.r.Context(), c.actor, c.r.URL.Query().Get("ended"))
+	return map[string]string{"ended_day": day}, err
+}
+
+func endDay(c *request) (any, error) {
+	in, err := decode[struct{ Day string }](c)
+	if err != nil {
+		return nil, err
+	}
+	return changedUser(c.app.EndDay(c.r.Context(), c.actor, in.Day))
+}
+
+func reopenDay(c *request) (any, error) {
+	return changedUser(c.app.ReopenDay(c.r.Context(), c.actor))
+}
+
 func setAvatar(c *request) (any, error) {
 	in, err := decode[struct{ Image []byte }](c) // base64 in JSON
 	if err != nil {

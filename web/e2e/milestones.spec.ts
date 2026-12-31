@@ -80,8 +80,10 @@ test('without a connection it comes with the answer, in one of two tabs', async 
   await expect(page.getByText('No groups yet')).toBeVisible()
   await expect(other.getByRole('link', { name: /Reading.*30 days/ })).toBeVisible()
   await expect(other.getByText('Not sent yet')).toBeHidden()
-  for (const tab of [page, other]) await tab.waitForLoadState('networkidle')
-  expect((await message(page).count()) + (await message(other).count())).toBe(1)
+  const shown = async () => (await message(page).count()) + (await message(other).count())
+  await expect.poll(shown).toBe(1)
+  await page.waitForTimeout(1000) // the other tab must not follow
+  expect(await shown()).toBe(1)
 })
 
 test('a habit to quit says so when the Today page opens', async ({ page }) => {

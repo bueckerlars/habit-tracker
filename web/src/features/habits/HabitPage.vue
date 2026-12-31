@@ -38,7 +38,7 @@ const period = ref('rolling')
 const editable = computed(() => !params.user && !habit.value?.archived)
 
 const [failed, load] = useLoad(async function read(): Promise<void> {
-  const before = sent.value
+  const before = habit.value
   try {
     if (params.user) {
       const result = await api<MemberProgress>('GET', `/groups/${params.group}/habits/${params.id}/${params.user}`)
@@ -46,7 +46,7 @@ const [failed, load] = useLoad(async function read(): Promise<void> {
       habit.value = result.habit
     } else {
       const loaded = await api<Progress>('GET', `/habits/${params.id}`)
-      if (sent.value !== before) return read() // the answer can be from before that change
+      if (habit.value !== before) return read() // the answer can be from before that change
       habit.value = loaded
     }
     gone.value = false

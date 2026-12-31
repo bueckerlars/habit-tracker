@@ -34,7 +34,7 @@ Web pages on other domains cannot use the API, because the server sends no CORS 
 
 All bodies and answers are JSON. The API covers the habits you take part in, without archived ones.
 
-**Days** are written as `2026-12-30`. Without a day, “today” is the date in the time zone in which you last used the app, or in UTC if that is not known.
+**Days** are written as `2026-12-30`. Without a day, “today” is the date in the time zone in which you last used the app, or in UTC if that is not known. A day lasts until 4:00, unless you end it in the app after midnight.
 
 ### A habit
 

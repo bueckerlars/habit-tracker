@@ -1,6 +1,6 @@
 import { until, useDocumentVisibility } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { localDay } from './clock'
+import { dayAt } from './clock'
 import { t } from './i18n'
 import { session } from './session'
 import type { Progress } from './types'
@@ -44,7 +44,7 @@ export async function celebrate(habit: Progress, day: string) {
   const n = habit.milestone_today
   if (!user || !n) return
   await until(visibility).toBe('visible') // a tab in the background must not take the message from the one in use
-  if (session.user?.id !== user || localDay(new Date()) !== day) return
+  if (session.user?.id !== user || dayAt(new Date()) !== day) return
 
   const key = `milestone:${user}:${habit.id}` // stays after logging out: only once per device
   const kind = habit.rule.kind

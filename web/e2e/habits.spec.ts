@@ -39,7 +39,7 @@ test('fast taps are all counted, even on a slow connection', async ({ page }) =>
   await expect(add).toHaveText('5/8')
   await page.getByRole('button', { name: 'Water: Remove one' }).click()
   await expect(add).toHaveText('4/8')
-  await page.waitForLoadState('networkidle')
+  await expect.poll(async () => (await api(page, 'GET', '/habits'))[0].days[day()]?.count).toBe(4)
   await page.reload()
   await expect(add).toHaveText('4/8')
 })
@@ -69,8 +69,7 @@ test('amounts with a unit are counted in steps', async ({ page }) => {
   await remove.click()
   await expect(add).toHaveText('0/2,000 ml')
   await expect(remove).toHaveCount(0)
-  await page.waitForLoadState('networkidle')
-  expect((await api(page, 'GET', '/habits'))[0].days).toEqual({})
+  await expect.poll(async () => (await api(page, 'GET', '/habits'))[0].days).toEqual({})
 })
 
 test('long amounts leave room for the name on a narrow phone', async ({ page }) => {
@@ -286,7 +285,12 @@ for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
     await traveller.getByRole('button', { name: 'Create' }).click()
     await traveller.getByRole('button', { name: 'Run: Mark as done' }).click()
     await expect(traveller.getByRole('link', { name: /Run.*1 day/ })).toBeVisible()
-    const localToday = await traveller.evaluate(() => new Date().toLocaleDateString('sv'))
+    // Until 4:00 it is still the day before.
+    const localToday = await traveller.evaluate(() => {
+      const d = new Date()
+      if (d.getHours() < 4) d.setDate(d.getDate() - 1)
+      return d.toLocaleDateString('sv')
+    })
     await expect(traveller.locator(`[data-day="${localToday}"]`)).toHaveAttribute('fill-opacity', '1')
   })
 }
