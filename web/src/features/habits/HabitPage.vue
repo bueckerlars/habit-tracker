@@ -3,6 +3,7 @@ import { CalendarPlus, CalendarSearch, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -86,7 +87,8 @@ const backButton = useTemplateRef('backButton')
 
 <template>
   <BackButton ref="backButton" :to="above" />
-  <div v-if="habit" class="grid grid-cols-[minmax(0,1fr)] gap-6">
+  <PageSkeleton v-if="!habit" />
+  <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <header class="flex flex-wrap items-center gap-3">
       <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{
         habit.emoji
