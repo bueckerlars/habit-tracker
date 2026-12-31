@@ -31,8 +31,10 @@ const emit = defineEmits<{ select: [day: string] }>()
 const selectable = (day: string) =>
   props.interactive === 'all' || (props.interactive === 'entries' && !!props.days[day])
 
-const CELL = 12
-const STEP = 15
+// Fingers miss the 12px squares, so where days can be tapped a coarse pointer gets a larger grid that still scrolls sideways.
+const touch = !!props.interactive && window.matchMedia('(pointer: coarse)').matches
+const CELL = touch ? 24 : 12
+const STEP = touch ? 28 : 15
 const LEFT = 30
 const TOP = 18
 const opacity = [0, 0.3, 0.52, 0.76, 1]
@@ -98,6 +100,14 @@ async function scrollToEnd() {
 onMounted(scrollToEnd)
 watch(() => props.year, scrollToEnd)
 
+const relapseMark = (x: number, y: number) => {
+  const inset = CELL * 0.0625
+  const box = CELL * 0.875
+  const arm = CELL * 0.2917
+  const cross = CELL * 0.4167
+  return `M${x + inset} ${y + inset}h${box}v${box}h${-box}zM${x + arm} ${y + arm}l${cross} ${cross}m0-${cross}l-${cross} ${cross}`
+}
+
 const hover = ref<{ x: number; y: number; day: string }>()
 function onMove(event: PointerEvent) {
   const day = (event.target as Element).getAttribute('data-day')
@@ -129,7 +139,13 @@ function onClick(event: MouseEvent) {
       @click="onClick"
     >
       <text v-for="m in months" :key="m.x" :x="m.x" y="10" class="fill-muted-foreground text-[10px]">{{ m.text }}</text>
-      <text v-for="i in [0, 2, 4]" :key="i" x="0" :y="TOP + i * STEP + 10" class="fill-muted-foreground text-[10px]">
+      <text
+        v-for="i in [0, 2, 4]"
+        :key="i"
+        x="0"
+        :y="TOP + i * STEP + CELL / 2 + 4"
+        class="fill-muted-foreground text-[10px]"
+      >
         {{ weekdayName(i) }}
       </text>
       <g v-for="c in cells" :key="c.day">
@@ -154,7 +170,7 @@ function onClick(event: MouseEvent) {
         />
         <path
           v-if="c.relapse"
-          :d="`M${c.x + 0.75} ${c.y + 0.75}h10.5v10.5h-10.5zM${c.x + 3.5} ${c.y + 3.5}l5 5m0-5l-5 5`"
+          :d="relapseMark(c.x, c.y)"
           fill="none"
           stroke-width="1.5"
           stroke-linejoin="round"
