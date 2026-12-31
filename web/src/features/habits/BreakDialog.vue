@@ -51,7 +51,7 @@ const [busy, run] = useBusy(async (method: string, path: string, body?: unknown)
   props.onChanged()
 })
 async function add() {
-  const habitId = scope.value === 'habit' ? (props.habit?.id ?? 0) : 0
+  const habitId = scope.value === 'habit' ? (props.habit?.id ?? '') : ''
   await run('POST', '', { habit_id: habitId, from: from.value, until: until.value })
   toast.success(t('saved'))
 }

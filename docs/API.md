@@ -40,7 +40,7 @@ All bodies and answers are JSON. The API covers the habits you take part in, wit
 
 ```json
 {
-  "id": 7,
+  "id": "3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57",
   "name": "Drink water",
   "emoji": "💧",
   "unit": "ml",
@@ -59,7 +59,7 @@ All bodies and answers are JSON. The API covers the habits you take part in, wit
 
 | Field | |
 | --- | --- |
-| `id` | Number of the habit. It is also in the address of its page in the app. |
+| `id` | Id of the habit. It is also in the address of its page in the app. |
 | `unit` | Unit of the counts, empty without one |
 | `target` | Count that completes a day |
 | `step` | What one tap in the app adds |
@@ -90,7 +90,7 @@ The answer is an array of [habits](#a-habit), `[]` without any.
 Returns one [habit](#a-habit).
 
 ```sh
-curl https://habits.example.com/api/v1/habits/7 \
+curl https://habits.example.com/api/v1/habits/3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57 \
   -H "Authorization: Bearer ht_YOUR_TOKEN"
 ```
 
@@ -99,7 +99,7 @@ curl https://habits.example.com/api/v1/habits/7 \
 Adds to what is logged for a day and returns the [habit](#a-habit). Several requests at once all count.
 
 ```sh
-curl -X POST https://habits.example.com/api/v1/habits/7/log \
+curl -X POST https://habits.example.com/api/v1/habits/3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57/log \
   -H "Authorization: Bearer ht_YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"amount": 250, "day": "2026-12-30"}'
@@ -119,7 +119,7 @@ Repeating a request adds again. If a program retries after errors, set the day i
 Sets what is logged for a day, whatever was there before, and returns the [habit](#a-habit). 0 removes the entry.
 
 ```sh
-curl -X PUT https://habits.example.com/api/v1/habits/7/days/2026-12-30 \
+curl -X PUT https://habits.example.com/api/v1/habits/3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57/days/2026-12-30 \
   -H "Authorization: Bearer ht_YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"count": 3}'
@@ -161,7 +161,7 @@ sensor:
   - platform: rest
     name: "Water today"
     unique_id: habit_tracker_water
-    resource: https://habits.example.com/api/v1/habits/7
+    resource: https://habits.example.com/api/v1/habits/3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57
     headers:
       Authorization: !secret habit_tracker_auth
     value_template: "{{ value_json.count_today }}"
@@ -177,7 +177,7 @@ For several values of one habit, the [RESTful integration](https://www.home-assi
 
 ```yaml
 rest:
-  - resource: https://habits.example.com/api/v1/habits/7
+  - resource: https://habits.example.com/api/v1/habits/3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57
     headers:
       Authorization: !secret habit_tracker_auth
     scan_interval: 300
@@ -218,7 +218,7 @@ automation:
     actions:
       - action: rest_command.log_habit
         data:
-          habit: 7
+          habit: 3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57
           amount: 250
 ```
 
@@ -232,7 +232,7 @@ To log with a tap, by voice or from an automation:
 
 1. Create a token with the permission “Read and log”.
 2. In the Shortcuts app, create a shortcut and add the action **Get Contents of URL**.
-3. Enter the address `https://habits.example.com/api/v1/habits/7/log`, with the number of your habit.
+3. Enter the address `https://habits.example.com/api/v1/habits/3f1c8a2e-7b94-4d1a-9e6f-2c8a1b0d4e57/log`, with the id of your habit.
 4. Open the options of the action and choose the method **POST**.
 5. Add a header with the key `Authorization` and the text `Bearer ht_YOUR_TOKEN`.
 6. To log something other than one step, choose **JSON** as the request body and add a number field `amount`, such as 250.

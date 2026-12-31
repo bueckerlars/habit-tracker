@@ -42,7 +42,7 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 	bob, _ := s.signup("bob")
 	group := fmt.Sprintf("/groups/%d", id(anna.call(200, "POST", "/groups", obj{"name": "Runners"})))
 	bob.call(200, "POST", "/join/"+anna.call(200, "GET", group, nil)["join_token"].(string), nil)
-	habit := fmt.Sprintf("/habits/%d", id(anna.call(200, "POST", group+"/habits", running)))
+	habit := fmt.Sprintf("/habits/%s", hid(anna.call(200, "POST", group+"/habits", running)))
 	bob.call(200, "POST", habit+"/membership", nil)
 	entry := fmt.Sprintf("%s/entries/%d/%s", habit, annaID, day0(0))
 
@@ -83,13 +83,13 @@ func TestExportHoldsOnlyOwnData(t *testing.T) {
 
 func TestCSVIsSafeForSpreadsheets(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "=1+1;=2", "unit": "=ml", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 2}})))
+	path := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", obj{"name": "=1+1;=2", "unit": "=ml", "emoji": "🏃", "color": "green", "rule": obj{"kind": "daily", "target": 2}})))
 	u.call(200, "PUT", path+"/days/"+day0(-1), obj{"count": 2})
 	u.call(200, "PUT", path+"/days/"+day0(0), obj{"count": 1})
 	u.call(200, "PUT", path+"/days/"+day0(0)+"/note", obj{"text": "@SUM(A1), \"ü\"\nsecond line"})
 	u.call(200, "PUT", path+"/days/"+day0(-2)+"/note", obj{"text": "-1"})
 
-	quit := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "Smoking", "emoji": "🚭", "color": "teal", "rule": obj{"kind": "quit", "target": 1}})))
+	quit := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", obj{"name": "Smoking", "emoji": "🚭", "color": "teal", "rule": obj{"kind": "quit", "target": 1}})))
 	u.call(200, "PUT", quit+"/days/"+day0(-1), obj{"count": 1})
 	u.call(200, "PUT", quit+"/days/"+day0(-2)+"/note", obj{"text": "easy"})
 
@@ -120,7 +120,7 @@ func TestPhotosDownload(t *testing.T) {
 	u, userID := newServer(t).signup("admin")
 	photo := append(testPhoto(t), make([]byte, 10_000)...) // more than one buffer, so that it is written in several steps
 	for _, name := range []string{"Früh / raus!", "früh raus", "../../etc", "🏃"} {
-		habit := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": name, "emoji": "🏃", "color": "green", "rule": running["rule"]})))
+		habit := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", obj{"name": name, "emoji": "🏃", "color": "green", "rule": running["rule"]})))
 		u.call(200, "PUT", habit+"/days/"+day0(0), obj{"count": 1})
 		u.call(200, "PUT", fmt.Sprintf("%s/entries/%d/%s/photo", habit, userID, day0(0)), obj{"image": photo})
 	}
@@ -172,11 +172,11 @@ func (w slowWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func TestImport(t *testing.T) {
 	u, _ := newServer(t).signup("admin")
-	path := fmt.Sprintf("/habits/%d", id(u.call(200, "POST", "/habits", obj{"name": "Gym", "emoji": "🏋️", "color": "red", "rule": obj{"kind": "weekdays", "weekdays": 21, "target": 1}})))
+	path := fmt.Sprintf("/habits/%s", hid(u.call(200, "POST", "/habits", obj{"name": "Gym", "emoji": "🏋️", "color": "red", "rule": obj{"kind": "weekdays", "weekdays": 21, "target": 1}})))
 	u.call(200, "PUT", path+"/days/"+day0(-3), obj{"count": 5})
 	u.call(200, "PUT", path+"/reminder", obj{"time": "20:15"})
 	u.call(200, "PUT", path+"/days/"+day0(-3)+"/note", obj{"text": "a \u0000 b 😴"})
-	u.call(200, "POST", "/breaks", obj{"habit_id": 0, "from": day0(1), "until": day0(3)})
+	u.call(200, "POST", "/breaks", obj{"habit_id": "", "from": day0(1), "until": day0(3)})
 	file := u.export("json")
 	var parsed obj
 	if err := json.Unmarshal(file, &parsed); err != nil {
