@@ -16,27 +16,49 @@ import { locale, t } from './lib/i18n'
 import { localPath } from './lib/next'
 import { session } from './lib/session'
 
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?:
+      | 'today'
+      | 'archive'
+      | 'stats'
+      | 'review'
+      | 'feed'
+      | 'news'
+      | 'groups'
+      | 'settings'
+      | 'setupTitle'
+      | 'loginTitle'
+      | 'register'
+      | 'resetTitle'
+  }
+}
+
 export const router = createRouter({
   history: createWebHistory(),
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
   routes: [
-    { path: '/', component: TodayPage },
+    { path: '/', component: TodayPage, meta: { title: 'today' } },
     { path: '/habits/:id', component: HabitPage },
-    { path: '/archive', component: ArchivePage },
-    { path: '/stats', component: StatsPage },
-    { path: '/review/:year(\\d{4})', component: ReviewPage },
-    { path: '/feed', component: FeedPage },
-    { path: '/notifications', component: NotificationsPage },
-    { path: '/groups', component: GroupsPage },
+    { path: '/archive', component: ArchivePage, meta: { title: 'archive' } },
+    { path: '/stats', component: StatsPage, meta: { title: 'stats' } },
+    { path: '/review/:year(\\d{4})', component: ReviewPage, meta: { title: 'review' } },
+    { path: '/feed', component: FeedPage, meta: { title: 'feed' } },
+    { path: '/notifications', component: NotificationsPage, meta: { title: 'news' } },
+    { path: '/groups', component: GroupsPage, meta: { title: 'groups' } },
     { path: '/groups/:id', component: GroupPage },
     { path: '/groups/:group/habits/:id/:user', component: HabitPage },
     { path: '/join/:token', component: JoinPage },
-    { path: '/settings/:section?', component: SettingsPage },
+    { path: '/settings/:section?', component: SettingsPage, meta: { title: 'settings' } },
     { path: '/admin', redirect: '/settings/registration' },
-    { path: '/welcome', component: () => import('./features/welcome/WelcomePage.vue'), meta: { fullscreen: true } },
-    { path: '/login', component: AuthPage, meta: { public: true } },
-    { path: '/register', component: AuthPage, meta: { public: true } },
-    { path: '/reset', component: AuthPage, meta: { public: true } },
+    {
+      path: '/welcome',
+      component: () => import('./features/welcome/WelcomePage.vue'),
+      meta: { title: 'setupTitle', fullscreen: true },
+    },
+    { path: '/login', component: AuthPage, meta: { title: 'loginTitle', public: true } },
+    { path: '/register', component: AuthPage, meta: { title: 'register', public: true } },
+    { path: '/reset', component: AuthPage, meta: { title: 'resetTitle', public: true } },
     { path: '/:rest(.*)', redirect: '/' },
   ],
 })
@@ -52,31 +74,14 @@ router.beforeEach((to) => {
   if (user && !user.welcomed && !to.meta.public && to.path !== '/welcome') return { path: '/welcome', query }
 })
 
-const pageTitle = (path: string) => {
-  if (path === '/') return t('today')
-  if (path === '/archive') return t('archive')
-  if (path === '/stats') return t('stats')
-  if (path.startsWith('/review/')) return t('stats')
-  if (path === '/feed') return t('feed')
-  if (path === '/notifications') return t('news')
-  if (path === '/groups' || path.startsWith('/groups/')) return t('groups')
-  if (path.startsWith('/settings') || path === '/admin') return t('settings')
-  if (path === '/login') return t('loginTitle')
-  if (path === '/register') return t('register')
-  if (path === '/reset') return t('resetTitle')
-  if (path === '/welcome') return t('setupTitle')
-  return ''
+function setTitle() {
+  const { title } = router.currentRoute.value.meta
+  document.title = title ? `${t(title)} · Habit Tracker` : 'Habit Tracker'
 }
-
-function syncTitle() {
-  const title = pageTitle(router.currentRoute.value.path)
-  document.title = title ? `${title} · Habit Tracker` : 'Habit Tracker'
-}
-
-router.afterEach(syncTitle)
+router.afterEach((to, from) => {
+  // Pages without a title set the name of what they loaded, which must survive a change of only the query.
+  if (to.meta.title || to.path !== from.path) setTitle()
+})
 watch(locale, () => {
-  const path = router.currentRoute.value.path
-  // Habit and group pages set the title from the loaded name.
-  if (/^\/habits\//.test(path) || /^\/groups\/[^/]+/.test(path)) return
-  syncTitle()
+  if (router.currentRoute.value.meta.title) setTitle()
 })
