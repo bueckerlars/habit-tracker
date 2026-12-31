@@ -7,7 +7,7 @@ func listBreaks(c *request) (any, error) {
 
 func addBreak(c *request) (any, error) {
 	in, err := decode[struct {
-		HabitID     int64 `json:"habit_id"` // 0 = all habits
+		HabitID     string `json:"habit_id"` // empty = all habits
 		From, Until string
 	}](c)
 	if err != nil {

@@ -45,7 +45,7 @@ func TestBreaks(t *testing.T) {
 	}
 
 	// A break for everything that is taken back on its first day leaves no trace.
-	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-30", "2027-01-05"), nil)
+	expect(t, core.AddBreak(t.Context(), actor, "", "2026-12-30", "2027-01-05"), nil)
 	habits, err := core.Habits(t.Context(), actor, false)
 	expect(t, err, nil)
 	if !habits[0].Paused || !habits[1].Paused {
@@ -79,20 +79,20 @@ func TestBreakLimits(t *testing.T) {
 		{"2026-12-30", "soon"},
 		{"2026-12-30", "2029-06-01"},
 	} {
-		expect(t, core.AddBreak(t.Context(), actor, 0, days[0], days[1]), domain.ErrInvalid)
+		expect(t, core.AddBreak(t.Context(), actor, "", days[0], days[1]), domain.ErrInvalid)
 	}
 	for range domain.MaxBreaks {
-		expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-30", "2026-12-30"), nil)
+		expect(t, core.AddBreak(t.Context(), actor, "", "2026-12-30", "2026-12-30"), nil)
 	}
-	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-30", ""), domain.ErrTooManyBreaks)
+	expect(t, core.AddBreak(t.Context(), actor, "", "2026-12-30", ""), domain.ErrTooManyBreaks)
 }
 
 func TestListsLeaveOutOldBreaks(t *testing.T) {
 	core, _ := newApp(t)
 	actor := register(t, core, "admin")
 	h := create(t, core, actor, "Run").ID
-	expect(t, core.AddBreak(t.Context(), actor, 0, "2020-01-01", "2020-01-31"), nil)
-	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-01", "2026-12-02"), nil)
+	expect(t, core.AddBreak(t.Context(), actor, "", "2020-01-01", "2020-01-31"), nil)
+	expect(t, core.AddBreak(t.Context(), actor, "", "2026-12-01", "2026-12-02"), nil)
 	habits, err := core.Habits(t.Context(), actor, false)
 	expect(t, err, nil)
 	full, err := core.Habit(t.Context(), actor, h)
@@ -112,8 +112,8 @@ func TestBreaksInGroups(t *testing.T) {
 	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-28"), h.ID), nil)
 	log(t, core, member, h.ID, "2026-12-28")
 	expect(t, core.AddBreak(t.Context(), member, h.ID, "2026-12-29", "2027-02-01"), nil)
-	expect(t, core.AddBreak(t.Context(), member, 0, "2026-12-01", "2026-12-28"), nil)
-	expect(t, core.AddBreak(t.Context(), member, 0, "2027-03-01", ""), nil)
+	expect(t, core.AddBreak(t.Context(), member, "", "2026-12-01", "2026-12-28"), nil)
+	expect(t, core.AddBreak(t.Context(), member, "", "2027-03-01", ""), nil)
 	expect(t, core.AddBreak(t.Context(), owner, h.ID, "2026-12-01", "2026-12-02"), nil)
 	mine := breaksOf(t, core, member)
 	expect(t, core.DeleteBreak(t.Context(), owner, mine[0].ID), domain.ErrNotFound)
@@ -132,7 +132,7 @@ func TestBreaksInGroups(t *testing.T) {
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)
 	kept := archived(t, core, member)[0]
 	if b := breaksOf(t, core, member); len(b) != 3 || b[1].HabitID != kept.ID || kept.Current != 1 {
-		t.Errorf("breaks %+v must follow to habit %d", b, kept.ID)
+		t.Errorf("breaks %+v must follow to habit %s", b, kept.ID)
 	}
 
 	// Without entries there is no copy, and nothing may wait for the next time.

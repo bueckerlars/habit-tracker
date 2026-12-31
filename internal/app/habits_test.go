@@ -19,7 +19,7 @@ func create(t *testing.T, core *app.App, actor app.Actor, name string) app.Progr
 	return p
 }
 
-func log(t *testing.T, core *app.App, actor app.Actor, id int64, days ...string) app.Progress {
+func log(t *testing.T, core *app.App, actor app.Actor, id string, days ...string) app.Progress {
 	t.Helper()
 	var p app.Progress
 	for _, d := range days {
@@ -164,7 +164,7 @@ func TestReorderOnlyAffectsOwnHabits(t *testing.T) {
 	a, b, c := create(t, core, admin, "a").ID, create(t, core, admin, "b").ID, create(t, core, admin, "c").ID
 	foreign := create(t, core, bob, "bob's").ID
 
-	expect(t, core.ReorderHabits(t.Context(), admin, []int64{c, foreign, 999, a, b}), nil)
+	expect(t, core.ReorderHabits(t.Context(), admin, []string{c, foreign, "999", a, b}), nil)
 	habits, err := core.Habits(t.Context(), admin, false)
 	expect(t, err, nil)
 	if got := names(habits); !slices.Equal(got, []string{"c", "a", "b"}) {
@@ -220,7 +220,7 @@ func TestWeeklyGoalMovesToNotDue(t *testing.T) {
 func TestHabitLimit(t *testing.T) {
 	core, _ := newApp(t)
 	actor := register(t, core, "admin")
-	var id int64
+	var id string
 	for range domain.MaxHabits {
 		id = create(t, core, actor, "Run").ID
 	}

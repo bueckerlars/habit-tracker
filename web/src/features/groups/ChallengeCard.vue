@@ -22,7 +22,7 @@ const props = defineProps<{
   challenge: Challenge
   habit: GroupHabit
   canEdit: boolean
-  join: (previous?: number) => Promise<void>
+  join: (previous?: string) => Promise<void>
 }>()
 defineEmits<{ edit: []; remove: [] }>()
 

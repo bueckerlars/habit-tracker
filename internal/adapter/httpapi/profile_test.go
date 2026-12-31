@@ -120,9 +120,9 @@ func TestVersion(t *testing.T) {
 func TestPhotoLimits(t *testing.T) {
 	c := newServer(t)
 	lars, larsID := c.signup("lars")
-	h := id(lars.call(200, "POST", "/habits", running))
-	lars.call(200, "PUT", fmt.Sprintf("/habits/%d/days/%s", h, day0(0)), obj{"count": 1})
-	entry := fmt.Sprintf("/habits/%d/entries/%d/%s", h, larsID, day0(0))
+	h := hid(lars.call(200, "POST", "/habits", running))
+	lars.call(200, "PUT", fmt.Sprintf("/habits/%s/days/%s", h, day0(0)), obj{"count": 1})
+	entry := fmt.Sprintf("/habits/%s/entries/%d/%s", h, larsID, day0(0))
 
 	// The largest photo passes, although other requests are much more limited.
 	largest := append(picture(t, 1600), make([]byte, 1<<20)...)[:1<<20]

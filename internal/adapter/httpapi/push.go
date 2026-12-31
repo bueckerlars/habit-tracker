@@ -45,5 +45,5 @@ func setReminder(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, c.app.SetReminder(c.r.Context(), c.actor, c.pathID("id"), in.Time)
+	return nil, c.app.SetReminder(c.r.Context(), c.actor, c.habitID("id"), in.Time)
 }
