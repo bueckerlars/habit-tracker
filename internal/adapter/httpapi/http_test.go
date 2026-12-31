@@ -34,14 +34,14 @@ func TestRejectsBrokenRequests(t *testing.T) {
 		method, path, body string
 		status             int
 	}{
-		"no JSON":         {"POST", "/api/habits", "{", 400},
-		"empty body":      {"POST", "/api/habits", "", 400},
-		"wrong type":      {"POST", "/api/groups", `{"name": 5}`, 400},
-		"count overflow":  {"PUT", "/api/habits/1/days/" + day0(0), `{"count": 1e30}`, 400},
-		"body too large":  {"POST", "/api/groups", `{"name": "` + strings.Repeat("x", 70_000) + `"}`, 400},
-		"id is no number": {"GET", "/api/habits/abc", "", 404},
-		"id overflow":     {"GET", "/api/habits/99999999999999999999", "", 404},
-		"unknown route":   {"GET", "/api/nope", "", 404},
+		"no JSON":        {"POST", "/api/habits", "{", 400},
+		"empty body":     {"POST", "/api/habits", "", 400},
+		"wrong type":     {"POST", "/api/groups", `{"name": 5}`, 400},
+		"count overflow": {"PUT", "/api/habits/1/days/" + day0(0), `{"count": 1e30}`, 400},
+		"body too large": {"POST", "/api/groups", `{"name": "` + strings.Repeat("x", 70_000) + `"}`, 400},
+		"unknown habit":  {"GET", "/api/habits/abc", "", 404},
+		"numeric habit":  {"GET", "/api/habits/1", "", 404},
+		"unknown route":  {"GET", "/api/nope", "", 404},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := u.raw(tt.method, tt.path, tt.body)

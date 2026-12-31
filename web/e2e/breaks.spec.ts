@@ -46,7 +46,7 @@ test('pause everything and resume with one tap', async ({ page }) => {
   await page.getByRole('button', { name: 'End break' }).click()
   await expect(page.getByText('All habits are paused.')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Not due today' })).toHaveCount(0)
-  expect(await api(page, 'GET', '/breaks')).toMatchObject([{ habit_id: 0, from: day(1), until: day(1) }])
+  expect(await api(page, 'GET', '/breaks')).toMatchObject([{ habit_id: '', from: day(1), until: day(1) }])
 })
 
 test('the group sees who is on a break', async ({ page }) => {

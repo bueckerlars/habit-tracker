@@ -54,7 +54,7 @@ func TestNobodyElseSeesPlaces(t *testing.T) {
 	if p := detail(t, core, owner, group).Shared[0]; p.Habit.Place != (domain.Place{}) {
 		t.Errorf("the shared habit shows %v", p.Habit.Place)
 	}
-	for id, want := range map[int64]domain.Place{h.ID: places[owner], shared: {}} {
+	for id, want := range map[string]domain.Place{h.ID: places[owner], shared: {}} {
 		p, err := core.MemberHabit(t.Context(), owner, group, id, member.UserID)
 		expect(t, err, nil)
 		if p.Habit.Place != want {
@@ -70,7 +70,7 @@ func TestPlacesFollowTheirOwner(t *testing.T) {
 	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
 	place := domain.Place{TimeOfDay: "evening", Category: "Duty"}
 	expect(t, core.SetPlace(t.Context(), member, h.ID, place), nil)
-	expect(t, core.ReorderHabits(t.Context(), member, []int64{h.ID}), nil) // replaces the participant
+	expect(t, core.ReorderHabits(t.Context(), member, []string{h.ID}), nil) // replaces the participant
 	log(t, core, member, h.ID, member.Today)
 
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)

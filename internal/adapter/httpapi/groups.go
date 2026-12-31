@@ -55,7 +55,7 @@ func createGroupHabit(c *request) (any, error) {
 }
 
 func getMemberHabit(c *request) (any, error) {
-	mp, err := c.app.MemberHabit(c.r.Context(), c.actor, c.pathID("id"), c.pathID("habit"), c.pathID("user"))
+	mp, err := c.app.MemberHabit(c.r.Context(), c.actor, c.pathID("id"), c.habitID("habit"), c.pathID("user"))
 	return toMemberProgress(mp), err
 }
 
