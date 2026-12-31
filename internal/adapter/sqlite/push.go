@@ -32,7 +32,7 @@ func (t tx) SetTimeZone(userID int64, zone string) error {
 	return t.exec(`UPDATE users SET time_zone = ? WHERE id = ?`, zone, userID)
 }
 
-func (t tx) Reminder(habitID, userID int64) (string, error) {
+func (t tx) Reminder(habitID string, userID int64) (string, error) {
 	return get(t, column[string], `SELECT coalesce((SELECT time FROM reminders WHERE habit_id = ? AND user_id = ?), '')`, habitID, userID)
 }
 
@@ -44,11 +44,11 @@ func (t tx) MarkReminder(r domain.Reminder, day string) error {
 	return t.exec(`UPDATE reminders SET handled_on = ? WHERE habit_id = ? AND user_id = ? AND time = ?`, day, r.HabitID, r.UserID, r.At)
 }
 
-func (t tx) MoveReminder(fromHabitID, toHabitID, userID int64) error {
+func (t tx) MoveReminder(fromHabitID, toHabitID string, userID int64) error {
 	return t.exec(`UPDATE reminders SET habit_id = ? WHERE habit_id = ? AND user_id = ?`, toHabitID, fromHabitID, userID)
 }
 
-func (t tx) RemoveReminder(habitID, userID int64) error {
+func (t tx) RemoveReminder(habitID string, userID int64) error {
 	return t.exec(`DELETE FROM reminders WHERE habit_id = ? AND user_id = ?`, habitID, userID)
 }
 

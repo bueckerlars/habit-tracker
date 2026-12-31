@@ -113,7 +113,7 @@ func TestReminders(t *testing.T) {
 		lars := register(t, p.App, "lars")
 		p.device(lars, "phone", 1, "Europe/Berlin") // an hour ahead
 		p.device(lars, "laptop", 1, "")
-		remind := func(name, at string) int64 {
+		remind := func(name, at string) string {
 			t.Helper()
 			id := create(t, p.App, lars, name).ID
 			expect(t, p.SetReminder(t.Context(), lars, id, at), nil)
@@ -287,7 +287,7 @@ func TestRemindersInGroups(t *testing.T) {
 	}
 	expect(t, core.SetReminder(t.Context(), member, h.ID, "20:00"), nil)
 	expect(t, core.SetReminder(t.Context(), owner, h.ID, "07:05"), nil)
-	expect(t, core.ReorderHabits(t.Context(), member, []int64{h.ID}), nil) // replaces the participant
+	expect(t, core.ReorderHabits(t.Context(), member, []string{h.ID}), nil) // replaces the participant
 	for actor, want := range map[app.Actor]string{member: "20:00", owner: "07:05"} {
 		d := detail(t, core, actor, group).Habits[0]
 		if d.Reminder != want {
