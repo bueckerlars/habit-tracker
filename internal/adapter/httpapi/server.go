@@ -92,6 +92,7 @@ func New(a *app.App, updates *app.Updates, secret []byte, config Config, fronten
 	authed("PUT /api/habits/{id}/shares", setShares)
 	authed("PUT /api/habits/{id}/reminder", setReminder)
 	authed("PUT /api/habits/{id}/place", setPlace)
+	authed("PUT /api/habits/{id}/own", setOwn)
 	authed("POST /api/habits/{id}/membership", joinHabit)
 	authed("POST /api/habits/{id}/membership/{previous}", rejoinHabit)
 	authed("DELETE /api/habits/{id}/membership", leaveHabit)

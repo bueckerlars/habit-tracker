@@ -44,6 +44,8 @@ test('reach a goal together and a challenge each', async ({ page, browser, baseU
   await expect(anna.getByRole('button', { name: /Around the lake.*More actions/ })).toHaveCount(0)
   await anna.getByText('Join the habit to be part of it.').first().waitFor()
   await anna.getByRole('button', { name: 'Join' }).first().click()
+  await expect(anna.getByLabel('Target per day (steps)')).toHaveValue('1000')
+  await anna.getByRole('dialog').getByRole('button', { name: 'Join' }).click()
   await expect(anna.getByRole('button', { name: 'Join' })).toHaveCount(0)
   await expect(anna.getByRole('listitem').filter({ hasText: 'anna (you)' })).toContainText('0 of 1')
   await api(anna, 'PUT', `/habits/${walk.id}/days/${day(0)}`, { count: 2500 })

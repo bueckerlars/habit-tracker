@@ -13,7 +13,7 @@ import ChallengeDialog from './ChallengeDialog.vue'
 const props = defineProps<{
   group: GroupDetail
   isOwner: boolean
-  join: (habitId: string, previous?: string) => Promise<void>
+  join: (habitId: string, target: number, previous?: string) => Promise<void>
   /** A prop, because an emit is lost once the section is gone. Works with @changed. */
   onChanged: () => unknown
 }>()
@@ -66,7 +66,7 @@ async function remove() {
       :key="i.challenge.id"
       v-bind="i"
       :can-edit="isOwner"
-      :join="(previous) => join(i.habit.id, previous)"
+      :join="(target, previous) => join(i.habit.id, target, previous)"
       @edit="edit(i.challenge)"
       @remove="askRemove(i.challenge)"
     />
@@ -82,7 +82,7 @@ async function remove() {
           :key="i.challenge.id"
           v-bind="i"
           :can-edit="isOwner"
-          :join="(previous) => join(i.habit.id, previous)"
+          :join="(target, previous) => join(i.habit.id, target, previous)"
           @remove="askRemove(i.challenge)"
         />
       </div>

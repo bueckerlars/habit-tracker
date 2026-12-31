@@ -42,6 +42,7 @@ Self-hosted, for you and the people who keep you going.
 - 👥 **Groups** to track a habit together or share your own. Everything is private until you share it.
 - 📷 **Photos** as proof for an entry, collected in a feed for your groups
 - 👏 **Reactions and comments**, with replies, likes and a notifications page
+- 📏 **Own targets** in group habits, for those who want to do more or less than the rest
 - 🎯 **Shared goals and challenges** for a group and a period, without rankings
 - 👉 **Nudges** for group members who still have something open today
 

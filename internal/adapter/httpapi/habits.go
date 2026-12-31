@@ -47,11 +47,33 @@ func restoreHabit(c *request) (any, error) {
 }
 
 func joinHabit(c *request) (any, error) {
-	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.habitID("id"))
+	target, err := joinTarget(c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.JoinHabit(c.r.Context(), c.actor, c.habitID("id"), target)
 }
 
 func rejoinHabit(c *request) (any, error) {
-	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.habitID("id"), c.habitID("previous"))
+	target, err := joinTarget(c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.RejoinHabit(c.r.Context(), c.actor, c.habitID("id"), c.habitID("previous"), target)
+}
+
+// joinTarget reads the own target, 0 without a body.
+func joinTarget(c *request) (int, error) {
+	in, err := decodeV1[struct{ Target int }](c)
+	return in.Target, err
+}
+
+func setOwn(c *request) (any, error) {
+	in, err := decode[valuesJSON](c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, c.app.SetOwn(c.r.Context(), c.actor, c.habitID("id"), in.Target, in.Step, in.Amounts)
 }
 
 func leaveHabit(c *request) (any, error) {

@@ -81,8 +81,8 @@ const [busy, rename] = useBusy(async (name: string) => {
   await change('PUT', '', { name })
   renaming.value = false
 })
-async function join(id: string, previous?: string) {
-  await api('POST', `/habits/${id}/membership${previous ? `/${previous}` : ''}`)
+async function join(id: string, target: number, previous?: string) {
+  await api('POST', `/habits/${id}/membership${previous ? `/${previous}` : ''}`, { target })
   await load()
 }
 </script>
@@ -162,9 +162,8 @@ async function join(id: string, previous?: string) {
                 <JoinHabitDialog
                   v-else-if="!h.joined"
                   :name="h.name"
-                  :previous="h.previous"
-                  :quit="h.rule.kind === 'quit'"
-                  :join="(previous) => join(h.id, previous)"
+                  :habit="h"
+                  :join="(target, previous) => join(h.id, target, previous)"
                 />
                 <HabitMenu :habit="h" @changed="load" @removed="load" />
               </div>

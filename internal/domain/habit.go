@@ -52,9 +52,7 @@ func (d *Details) Normalize() error {
 		d.Emoji != "" && utf8.RuneCountInString(d.Emoji) <= 16 &&
 		slices.Contains(colors, d.Color) &&
 		utf8.RuneCountInString(d.Unit) <= 12 &&
-		d.Step >= 1 && d.Step <= MaxCount &&
-		len(d.Amounts) <= MaxAmounts &&
-		!slices.ContainsFunc(d.Amounts, func(n int) bool { return n < 1 || n > MaxCount }) &&
+		validAmounts(d.Step, d.Amounts) &&
 		r.Target >= 1 && r.Target <= MaxCount
 	switch r.Kind {
 	case "daily":
@@ -74,6 +72,22 @@ func (d *Details) Normalize() error {
 		return ErrInvalid
 	}
 	return nil
+}
+
+func validAmounts(step int, more []int) bool {
+	return step >= 1 && step <= MaxCount && len(more) <= MaxAmounts &&
+		!slices.ContainsFunc(more, func(n int) bool { return n < 1 || n > MaxCount })
+}
+
+// With returns the details as they apply today to a participant with own values.
+func (d Details) With(o Own) Details {
+	if target := streak.CurrentTarget(o.Targets); target > 0 {
+		d.Rule.Target = target
+	}
+	if o.Step > 0 {
+		d.Step, d.Amounts = o.Step, o.Amounts
+	}
+	return d
 }
 
 type Habit struct {
@@ -99,6 +113,37 @@ type Participant struct {
 	JoinedOn string
 	Position int // in the participant's own list
 	Place    Place
+	Own      Own // only in a group habit
+}
+
+// Own is what a participant changed for themselves about a group habit.
+type Own struct {
+	Targets []streak.Target // every change, oldest first
+	Step    int             // 0 = this and the amounts are those of the habit
+	Amounts []int
+}
+
+// Any reports whether something differs today.
+func (o Own) Any() bool { return streak.CurrentTarget(o.Targets) > 0 || o.Step > 0 }
+
+// SetOwn changes the own values of a participant, the target from today on. 0 stands for
+// those of the habit, and so does entering the same ones. A target or step that someone
+// already has stays their own, even if that of the habit has become the same.
+func (h Habit) SetOwn(o *Own, target, step int, amounts []int, today string) error {
+	if h.Group == nil || h.Archived || h.Rule.Quit() {
+		return ErrForbidden
+	}
+	if target < 0 || target > MaxCount || step == 0 && len(amounts) > 0 || step != 0 && !validAmounts(step, amounts) {
+		return ErrInvalid
+	}
+	if target == h.Rule.Target && target != streak.CurrentTarget(o.Targets) {
+		target = 0
+	}
+	if step == h.Step && slices.Equal(amounts, h.Amounts) && (step != o.Step || !slices.Equal(amounts, o.Amounts)) {
+		step, amounts = 0, nil
+	}
+	o.Targets, o.Step, o.Amounts = streak.ChangeTarget(o.Targets, target, today), step, amounts
+	return nil
 }
 
 // Place is how a participant sorts a habit into their own list. Nobody else sees it.

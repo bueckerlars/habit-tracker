@@ -102,6 +102,15 @@ export const en = {
     'For example 2000 with the unit ml and the amounts 250 and 500. For a simple checkmark, use 1 and leave the unit empty.',
   ruleHint:
     'Schedule and target changes apply from today. Your history stays as it is, but a new unit also shows on past days.',
+  ownTarget: 'My target',
+  ownText: 'Only for you. A new target applies from today. Whatever you leave empty stays as in the group.',
+  ofGroup: (values: string) => `In the group: ${values}`,
+  useGroupTarget: 'Use the target of the group',
+  useGroupAmounts: 'Use the amounts of the group',
+  useGroupStep: 'Use the step of the group',
+  joinTargetText: 'Would you like another target than the group? You can change it at any time.',
+  someOwn: 'Whoever has set their own target or amounts keeps them.',
+  someOwnUnit: 'Some have their own target or amounts. With a new unit, those of the group apply to everyone again.',
   reminder: 'Reminder',
   reminderHint: 'On days when the habit is due and still open.',
   reminderNotSaved: (name: string) => `“${name}” was saved, but not its reminder. Please set it again.`,
@@ -307,7 +316,7 @@ export const en = {
   together: 'Together',
   togetherHint: 'Everything that people log adds up.',
   everyone: 'Everyone',
-  everyoneHint: 'Each person reaches the daily target of the habit on a number of days.',
+  everyoneHint: 'Each person reaches their daily target on a number of days.',
   everyoneQuitHint: 'Each person has a number of clean days.',
   sharedGoal: 'Shared goal',
   challenge: 'Challenge',
@@ -342,7 +351,7 @@ export const en = {
   takeHistoryText:
     'You have already tracked this habit on your own. Your entries, photos, reactions, comments and notes can move into the group habit; the time in between counts as a break. The group then sees your earlier entries, but not your notes. The personal habit is gone afterwards.',
   historyDiffers:
-    'Schedule, goal or unit are different. Past days will be counted by those of the group, so your streak can change.',
+    'Schedule or unit are different. Past days will be counted by the schedule of the group, and with another unit also by its target, so your streak can change.',
   startFresh: 'Start fresh',
   joinGroup: (name: string) => `Join “${name}”?`,
   joinGroupText:

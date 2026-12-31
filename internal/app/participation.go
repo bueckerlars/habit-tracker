@@ -10,8 +10,8 @@ import (
 	"habit-tracker/internal/domain/streak"
 )
 
-// JoinHabit makes the actor a participant of a group habit.
-func (a *App) JoinHabit(ctx context.Context, actor Actor, id string) error {
+// JoinHabit makes the actor a participant of a group habit, with their own target unless it is 0.
+func (a *App) JoinHabit(ctx context.Context, actor Actor, id string, target int) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -23,15 +23,33 @@ func (a *App) JoinHabit(ctx context.Context, actor Actor, id string) error {
 		if v.Joined {
 			return nil
 		}
-		return addParticipant(tx, actor, v.ID)
+		if err := addParticipant(tx, actor, v.ID); err != nil {
+			return err
+		}
+		return setFirstTarget(tx, actor, v.Habit, target)
 	})
+}
+
+// setFirstTarget sets the target that someone chose when joining.
+func setFirstTarget(tx Tx, actor Actor, h domain.Habit, target int) error {
+	if target == 0 {
+		return nil
+	}
+	p, err := tx.Participant(h.ID, actor.UserID)
+	if err != nil {
+		return err
+	}
+	if err := h.SetOwn(&p.Own, target, 0, nil, actor.Today); err != nil {
+		return err
+	}
+	return tx.SaveParticipant(h.ID, p)
 }
 
 // PreviousHabit is a personal habit whose history can move into a group habit.
 type PreviousHabit struct {
 	domain.Habit
 	Days    int  // with an entry
-	Differs bool // the unit is another one, or on some of these days the group habit had another schedule or target
+	Differs bool // the unit is another one, or on some of these days the group habit had another schedule
 }
 
 // previousHabits finds the copies the actor kept when leaving a group habit. Those
@@ -56,7 +74,7 @@ func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out
 		differs := len(entries) > 0 && p.Unit != h.Unit
 		for day := range entries {
 			a, b := streak.RuleOn(before, day), streak.RuleOn(after, day)
-			a.From, b.From = "", ""
+			a.From, b.From, a.Target, b.Target = "", "", 0, 0 // see moveIntoGroup for the target
 			differs = differs || a != b
 		}
 		out = append(out, PreviousHabit{p, len(entries), differs})
@@ -65,8 +83,8 @@ func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out
 }
 
 // RejoinHabit makes the actor a participant of a group habit and moves the history
-// of a personal habit into it. The personal one is gone afterwards.
-func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID string) error {
+// of a personal habit into it. The personal one is gone afterwards. The target is that of JoinHabit.
+func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID string, target int) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -86,7 +104,10 @@ func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID strin
 		if !slices.ContainsFunc(previous, func(p PreviousHabit) bool { return p.ID == previousID }) {
 			return domain.ErrNotFound
 		}
-		return moveIntoGroup(tx, actor, previousID, v.ID)
+		if err := moveIntoGroup(tx, actor, previousID, v.ID); err != nil {
+			return err
+		}
+		return setFirstTarget(tx, actor, v.Habit, target)
 	})
 }
 
@@ -115,11 +136,28 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID string) error {
 	for day := range entries {
 		to.JoinedOn = min(to.JoinedOn, day) // personal habits take entries from before they were created
 	}
+	previous, err := tx.Habit(fromID)
+	if err != nil {
+		return err
+	}
+	joined, err := tx.Habit(toID)
+	if err != nil {
+		return err
+	}
+	before, err := tx.Rules(fromID)
+	if err != nil {
+		return err
+	}
+	rules, err := tx.Rules(toID)
+	if err != nil {
+		return err
+	}
+	if previous.Unit == joined.Unit { // past days keep their target, which would mean something else in another unit
+		to.Own.Targets = streak.KeepTargets(before, rules, actor.Today)
+	}
 	// The days of a habit to quit count as clean from the first day on, so a note from before must not add any.
 	// shortcut: taking back a relapse from before the habit was created keeps that day as the first one, store the start separately if that matters
-	if rules, err := tx.Rules(toID); err != nil {
-		return err
-	} else if !rules[0].Quit() {
+	if !rules[0].Quit() {
 		for day := range notes {
 			to.JoinedOn = min(to.JoinedOn, day)
 		}
@@ -247,14 +285,18 @@ func detach(tx Tx, actor Actor, h domain.Habit, userID int64) error {
 }
 
 func moveToPersonalCopy(tx Tx, actor Actor, original domain.Habit, userID int64) error {
+	participant, err := tx.Participant(original.ID, userID)
+	if err != nil {
+		return err
+	}
 	personal := original
-	personal.Group, personal.OriginID = nil, original.ID
+	personal.Group, personal.OriginID, personal.Details = nil, original.ID, original.With(participant.Own)
 	id, err := tx.AddHabit(personal)
 	if err != nil {
 		return err
 	}
 	personal.ID = id
-	rules, err := tx.Rules(original.ID)
+	rules, err := rulesOf(tx, original.ID, participant)
 	if err != nil {
 		return err
 	}
@@ -270,10 +312,7 @@ func moveToPersonalCopy(tx Tx, actor Actor, original domain.Habit, userID int64)
 			return err
 		}
 	}
-	participant, err := tx.Participant(original.ID, userID)
-	if err != nil {
-		return err
-	}
+	participant.Own = domain.Own{} // part of the copy now
 	if err := tx.SaveParticipant(id, participant); err != nil {
 		return err
 	}

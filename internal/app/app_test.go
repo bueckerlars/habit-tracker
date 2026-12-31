@@ -162,7 +162,7 @@ func TestDeletingUsers(t *testing.T) {
 	create(t, core, owner, "Gone")
 	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
 	log(t, core, member, h.ID, member.Today)
 	_, err = core.CreateGroup(t.Context(), owner, "Alone")
 	expect(t, err, nil)

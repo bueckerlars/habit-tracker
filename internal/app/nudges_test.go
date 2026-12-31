@@ -85,7 +85,7 @@ func TestOneNudgePerDay(t *testing.T) {
 	core, owner, member, outsider, first := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), owner, first, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
 	second, err := core.CreateGroup(t.Context(), owner, "Readers")
 	expect(t, err, nil)
 	for _, actor := range []app.Actor{member, outsider} {

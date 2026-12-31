@@ -75,7 +75,10 @@ watch(
   open,
   () => {
     opening++
-    fill(props.habit ?? props.template, props.habit?.description)
+    const h = props.habit
+    // Those for everyone, not my own ones.
+    const values = h?.defaults ?? (h && { target: h.rule.target, step: h.step, amounts: h.amounts })
+    fill(h && values ? { ...h, ...values, rule: { ...h.rule, target: values.target } } : props.template, h?.description)
     reminder.value = props.habit?.reminder ?? ''
     place.value = placeOf(props.habit)
   },
@@ -257,6 +260,9 @@ const [busy, save] = useBusy(async () => {
             </div>
           </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
+          <p v-if="habit?.some_own" class="text-xs" aria-live="polite">
+            {{ t(form.unit.trim() === habit.unit ? 'someOwn' : 'someOwnUnit') }}
+          </p>
         </div>
         <PlaceFields v-if="!habit || habit.joined" v-model="place" :quit="quit" />
         <ReminderField v-if="!quit && (!habit || habit.joined)" v-model="reminder" />

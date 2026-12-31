@@ -50,7 +50,7 @@ func TestAddToDayFollowsTheRulesOfTheApp(t *testing.T) {
 	_, err = core.AddToDay(t.Context(), stranger, h.ID, "", &tooMuch)
 	expect(t, err, domain.ErrNotFound) // not that the amount is wrong, which would show that the habit exists
 
-	expect(t, core.JoinHabit(t.Context(), member, h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
 	_, err = core.AddToDay(t.Context(), member, h.ID, "2026-12-29", nil)
 	expect(t, err, domain.ErrBeforeJoining)
 	_, err = core.AddToDay(t.Context(), member, h.ID, "", nil)

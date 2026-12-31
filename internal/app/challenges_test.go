@@ -19,7 +19,7 @@ func groupHabit(t *testing.T, core *app.App, owner, member app.Actor, groupID in
 	t.Helper()
 	h, err := core.CreateGroupHabit(t.Context(), on(owner, day), groupID, d)
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), on(member, day), h.ID), nil)
+	expect(t, core.JoinHabit(t.Context(), on(member, day), h.ID, 0), nil)
 	return h.ID
 }
 
@@ -62,7 +62,7 @@ func TestSharedGoal(t *testing.T) {
 	// The entries follow whoever leaves, and come back with them.
 	expect(t, core.LeaveHabit(t.Context(), member, h), nil)
 	see(member, "1800 0 1 0")
-	expect(t, core.RejoinHabit(t.Context(), member, h, archived(t, core, member)[0].ID), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h, archived(t, core, member)[0].ID, 0), nil)
 	see(member, "3800 2000 2 0")
 }
 
@@ -92,16 +92,16 @@ func TestChallengeCountsCompletedDays(t *testing.T) {
 	see("2026-12-30", "owner 3, member 0")
 
 	// Whoever joins after the end is not part of it, whoever joins before counts from then on.
-	expect(t, core.JoinHabit(t.Context(), outsider, h), nil)
+	expect(t, core.JoinHabit(t.Context(), outsider, h, 0), nil)
 	see("2026-12-30", "owner 3, member 0")
 	expect(t, core.LeaveHabit(t.Context(), outsider, h), nil)
-	expect(t, core.JoinHabit(t.Context(), on(outsider, "2026-12-28"), h), nil)
+	expect(t, core.JoinHabit(t.Context(), on(outsider, "2026-12-28"), h, 0), nil)
 	count(t, core, outsider, h, map[string]int{"2026-12-28": 4})
 	see("2026-12-30", "owner 3, member 0, outsider 1")
 
 	expect(t, core.LeaveHabit(t.Context(), owner, h), nil)
 	see("2026-12-30", "member 0, outsider 1")
-	expect(t, core.RejoinHabit(t.Context(), owner, h, archived(t, core, owner)[0].ID), nil)
+	expect(t, core.RejoinHabit(t.Context(), owner, h, archived(t, core, owner)[0].ID, 0), nil)
 	see("2026-12-30", "owner 3, member 0, outsider 1")
 }
 
@@ -122,7 +122,7 @@ func TestChallengeToQuit(t *testing.T) {
 
 	// The time away counts neither way, and the archive freezes everything.
 	expect(t, core.LeaveHabit(t.Context(), on(member, "2026-12-25"), h), nil)
-	expect(t, core.RejoinHabit(t.Context(), on(member, "2026-12-28"), h, archived(t, core, member)[0].ID), nil)
+	expect(t, core.RejoinHabit(t.Context(), on(member, "2026-12-28"), h, archived(t, core, member)[0].ID, 0), nil)
 	see("2026-12-30", "owner 8, member 4")
 	expect(t, core.ArchiveHabit(t.Context(), owner, h), nil)
 	see("2027-01-05", "owner 8, member 4")

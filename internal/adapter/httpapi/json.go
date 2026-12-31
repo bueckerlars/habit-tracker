@@ -62,6 +62,14 @@ type placeJSON struct {
 	Category  string `json:"category"`
 }
 
+// valuesJSON is what a member of a group can change for themselves.
+type valuesJSON struct {
+	Target  int   `json:"target"`
+	Step    int   `json:"step"`
+	Amounts []int `json:"amounts"`
+}
+
+// habitJSON has the values that apply to me, or to the participant whose progress it is, in detailsJSON.
 type habitJSON struct {
 	ID        string `json:"id"`
 	GroupID   *int64 `json:"group_id"` // null = personal
@@ -72,6 +80,9 @@ type habitJSON struct {
 	Joined   bool   `json:"joined"`
 	Reminder string `json:"reminder"` // my own, HH:MM or empty
 	placeJSON
+	Defaults valuesJSON `json:"defaults"` // for everyone without own ones
+	Own      valuesJSON `json:"own"`      // target or step 0 = the defaults; amounts of others are left out
+	SomeOwn  bool       `json:"some_own"` // someone has own ones; only for who can edit a group habit
 }
 
 type dayJSON struct {
@@ -316,12 +327,16 @@ func (d detailsJSON) details() domain.Details {
 }
 
 func toHabit(v app.HabitView) habitJSON {
+	d := v.Personal()
 	out := habitJSON{
 		ID: v.ID, Archived: v.Archived, CanEdit: v.CanEdit, Joined: v.Joined, Reminder: v.Reminder, placeJSON: placeJSON(v.Place),
 		detailsJSON: detailsJSON{
-			v.Name, v.Description, v.Emoji, v.Color, v.Unit, v.Step, v.Amounts,
-			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, v.Rule.Target},
+			v.Name, v.Description, v.Emoji, v.Color, v.Unit, d.Step, append([]int{}, d.Amounts...),
+			ruleJSON{v.Rule.Kind, v.Rule.Weekdays, v.Rule.Times, d.Rule.Target},
 		},
+		Defaults: valuesJSON{v.Rule.Target, v.Step, append([]int{}, v.Amounts...)},
+		Own:      valuesJSON{streak.CurrentTarget(v.Own.Targets), v.Own.Step, append([]int{}, v.Own.Amounts...)},
+		SomeOwn:  v.SomeOwn,
 	}
 	if v.Group != nil {
 		out.GroupID, out.GroupName = &v.Group.ID, v.Group.Name
