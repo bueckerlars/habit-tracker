@@ -76,9 +76,9 @@ func TestLeavingMovesHistoryAndRejoiningStartsFresh(t *testing.T) {
 	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
 	expect(t, err, nil)
 	early := on(member, "2026-12-28")
-	expect(t, core.JoinHabit(t.Context(), early, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), early, h.ID, 0, ""), nil)
 	log(t, core, member, h.ID, "2026-12-28", "2026-12-29", "2026-12-30")
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil) // joining twice must not move the first day
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil) // joining twice must not move the first day
 	p, err := core.Habit(t.Context(), member, h.ID)
 	expect(t, err, nil)
 	if p.FirstDay != "2026-12-28" {
@@ -92,7 +92,7 @@ func TestLeavingMovesHistoryAndRejoiningStartsFresh(t *testing.T) {
 	}
 	expect(t, core.RestoreHabit(t.Context(), member, kept[0].ID), nil) // it is an ordinary habit now
 
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	p, err = core.Habit(t.Context(), member, h.ID)
 	expect(t, err, nil)
 	if p.Total != 0 || p.FirstDay != "2026-12-30" {
@@ -112,7 +112,7 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	h, err := core.CreateGroupHabit(t.Context(), owner, id, run)
 	expect(t, err, nil)
 	early := on(member, "2026-12-20")
-	expect(t, core.JoinHabit(t.Context(), early, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), early, h.ID, 0, ""), nil)
 	log(t, core, early, h.ID, "2026-12-20")
 	_, err = core.SetNote(t.Context(), early, h.ID, "2026-12-20", "Rain")
 	expect(t, err, nil)
@@ -137,11 +137,11 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 		t.Error("the other unit is not mentioned")
 	}
 	for _, wrong := range []string{other, foreign, h.ID, ""} {
-		expect(t, core.RejoinHabit(t.Context(), member, h.ID, wrong, 0), domain.ErrNotFound)
+		expect(t, core.RejoinHabit(t.Context(), member, h.ID, wrong, 0, ""), domain.ErrNotFound)
 	}
-	expect(t, core.RejoinHabit(t.Context(), outsider, h.ID, foreign, 0), domain.ErrNotFound)
+	expect(t, core.RejoinHabit(t.Context(), outsider, h.ID, foreign, 0, ""), domain.ErrNotFound)
 
-	expect(t, core.RejoinHabit(t.Context(), member, h.ID, personal, 0), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, personal, 0, ""), nil)
 	p, err := core.Habit(t.Context(), member, h.ID)
 	expect(t, err, nil)
 	if p.FirstDay != "2026-12-20" || p.Total != 1 || p.Current != 1 || p.Paused || !p.Due {
@@ -161,7 +161,7 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	if len(detail(t, core, member, id).Habits[0].Previous) != 0 {
 		t.Error("still offered after joining")
 	}
-	expect(t, core.RejoinHabit(t.Context(), member, h.ID, personal, 0), domain.ErrForbidden)
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, personal, 0, ""), domain.ErrForbidden)
 
 	// Copies from before the update are found by their name.
 	named := create(t, core, owner, "Run")
@@ -185,7 +185,7 @@ func TestRejoiningWithSomethingToQuit(t *testing.T) {
 	before, err := core.Habit(t.Context(), member, own.ID)
 	expect(t, err, nil)
 
-	expect(t, core.RejoinHabit(t.Context(), member, h.ID, own.ID, 0), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, own.ID, 0, ""), nil)
 	after, err := core.Habit(t.Context(), member, h.ID)
 	expect(t, err, nil)
 	if after.Total != before.Total || after.Since != before.Since || before.Total == 0 {
@@ -205,7 +205,7 @@ func TestRejoiningWithAnotherHabitOfThatName(t *testing.T) {
 	expect(t, err, nil)
 
 	// An entry that was taken back leaves only the time of its change.
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	log(t, core, member, h.ID, member.Today)
 	_, err = core.SetDay(t.Context(), member, h.ID, member.Today, 0, false)
 	expect(t, err, nil)
@@ -214,7 +214,7 @@ func TestRejoiningWithAnotherHabitOfThatName(t *testing.T) {
 	if got := detail(t, core, member, id).Habits[0].Previous; len(got) != 1 || !got[0].Differs {
 		t.Errorf("offered %+v", got)
 	}
-	expect(t, core.RejoinHabit(t.Context(), member, h.ID, own, 0), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h.ID, own, 0, ""), nil)
 	_, err = core.SetNote(t.Context(), member, h.ID, "2026-12-10", "Still mine")
 	expect(t, err, nil)
 }
@@ -223,7 +223,7 @@ func TestChangeTimesFollowTheEntries(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	log(t, core, member, h.ID, member.Today)
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)
 	kept := archived(t, core, member)[0].ID
@@ -242,7 +242,7 @@ func TestDeletingAGroupKeepsEveryonesHistory(t *testing.T) {
 	stopped, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
 	expect(t, err, nil)
 	for _, h := range []string{active.ID, stopped.ID} {
-		expect(t, core.JoinHabit(t.Context(), member, h, 0), nil)
+		expect(t, core.JoinHabit(t.Context(), member, h, 0, ""), nil)
 		log(t, core, member, h, "2026-12-30")
 		log(t, core, owner, h, "2026-12-30")
 	}

@@ -80,7 +80,7 @@ func TestStatisticsAreOnlyAboutMe(t *testing.T) {
 	core, owner, member, outsider, id := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), on(owner, "2026-11-01"), id, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-28"), h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-28"), h.ID, 0, ""), nil)
 	log(t, core, member, h.ID, "2026-12-29")
 
 	if s := statistics(t, core, member, 0); !maps.Equal(s.Days, map[string]streak.Share{"2026-12-28": {Of: 1}, "2026-12-29": {Done: 1, Of: 1}, "2026-12-30": {Of: 1}}) { // today is still open

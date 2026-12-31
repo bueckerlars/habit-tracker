@@ -45,7 +45,7 @@ func TestNotes(t *testing.T) {
 	g, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
 	expect(t, set(member, g.ID, member.Today, "x"), domain.ErrForbidden) // has not joined
-	expect(t, core.JoinHabit(t.Context(), member, g.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, g.ID, 0, ""), nil)
 	expect(t, set(member, g.ID, "2026-12-29", "x"), domain.ErrBeforeJoining)
 
 	expect(t, core.ArchiveHabit(t.Context(), member, h), nil)
@@ -66,7 +66,7 @@ func TestNotesFollowTheirAuthor(t *testing.T) {
 	removed, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
 	for _, h := range []string{left.ID, removed.ID} {
-		expect(t, core.JoinHabit(t.Context(), member, h, 0), nil)
+		expect(t, core.JoinHabit(t.Context(), member, h, 0, ""), nil)
 		for _, actor := range []app.Actor{owner, member} {
 			_, err = core.SetNote(t.Context(), actor, h, actor.Today, "Mine") // without any entry
 			expect(t, err, nil)

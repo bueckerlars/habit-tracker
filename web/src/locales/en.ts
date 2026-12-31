@@ -541,6 +541,7 @@ export const en = {
   too_many_comments: 'This entry has reached the limit of 500 comments.',
   too_many_photos: 'You have reached the limit of 5000 photos. Remove old ones first.',
   too_many_attempts: 'Too many attempts. Try again in 15 minutes.',
+  unit_changed: 'The unit of this habit has changed. Reload the page and try again.',
   archive_first: 'Archive the habit first.',
   before_joining: 'You can only log days since you joined.',
   change_too_old: 'The change is more than 30 days old.',

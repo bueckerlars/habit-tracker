@@ -27,8 +27,8 @@ const props = defineProps<{
 const quit = computed(() => props.entry.habit.rule.kind === 'quit')
 /** Only if it is not that of the group. */
 const ownTarget = computed(() => {
-  const { rule, defaults, unit } = props.entry.habit
-  return defaults && rule.target !== defaults.target ? amountText(rule.target, unit) : ''
+  const { rule, own, unit } = props.entry.habit
+  return own?.target && own.target !== rule.target ? amountText(own.target, unit) : ''
 })
 const day = ref<string>()
 const full = ref<Progress>() // the group only knows the last year, but any day can be picked in the dialog

@@ -45,7 +45,7 @@ func TestImportRestoresAnExport(t *testing.T) {
 	expect(t, core.ArchiveHabit(t.Context(), on(member, "2026-12-03"), old), nil)
 	shared, err := core.CreateGroupHabit(t.Context(), owner, group, daily(1))
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), member, shared.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, shared.ID, 0, ""), nil)
 	log(t, core, member, shared.ID, member.Today)
 	log(t, core, owner, shared.ID, owner.Today)
 

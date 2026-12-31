@@ -21,7 +21,7 @@ func TestOwnTargetInAGroup(t *testing.T) {
 	count(t, core, member, h, days)
 	expect(t, core.CreateChallenge(t.Context(), on(owner, "2026-12-20"), id, challenge(h, domain.ChallengeEveryone, "2026-12-20", "2026-12-30", 5)), nil)
 
-	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-22"), h, 2000, 100, nil), nil)
+	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-22"), h, 2000, 100, nil, "ml"), nil)
 	p := get(t, core, on(member, "2026-12-23"), h)
 	if p.Total != 2 || p.Current != 2 || !p.DoneToday || p.Days["2026-12-21"].Level == 4 {
 		t.Errorf("the target counts from its day on: %+v", p.Stats)
@@ -57,13 +57,13 @@ func TestOwnTargetInAGroup(t *testing.T) {
 	same := water()
 	same.Rule.Target = 2000
 	expect(t, core.UpdateHabit(t.Context(), on(owner, "2026-12-24"), h, same), nil)
-	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-24"), h, 2000, 100, nil), nil)
+	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-24"), h, 2000, 100, nil, "ml"), nil)
 	expect(t, core.UpdateHabit(t.Context(), on(owner, "2026-12-25"), h, water()), nil)
 	if d := get(t, core, member, h).Personal(); d.Rule.Target != 2000 || d.Step != 100 {
 		t.Errorf("own values became %+v", d)
 	}
 	// Entering those of the group means following it.
-	expect(t, core.SetOwn(t.Context(), member, h, 3000, 250, []int{500}), nil)
+	expect(t, core.SetOwn(t.Context(), member, h, 3000, 250, []int{500}, "ml"), nil)
 	if get(t, core, member, h).Own.Any() {
 		t.Error("still own values")
 	}
@@ -72,20 +72,20 @@ func TestOwnTargetInAGroup(t *testing.T) {
 		target, step int
 		amounts      []int
 	}{{-1, 0, nil}, {domain.MaxCount + 1, 0, nil}, {0, -1, nil}, {0, 0, []int{5}}, {0, 1, []int{0}}, {0, 1, []int{1, 2, 3, 4}}} {
-		expect(t, core.SetOwn(t.Context(), member, h, wrong.target, wrong.step, wrong.amounts), domain.ErrInvalid)
+		expect(t, core.SetOwn(t.Context(), member, h, wrong.target, wrong.step, wrong.amounts, "ml"), domain.ErrInvalid)
 	}
-	expect(t, core.SetOwn(t.Context(), outsider, h, 5, 0, nil), domain.ErrNotFound)
-	expect(t, core.SetOwn(t.Context(), member, create(t, core, member, "Alone").ID, 5, 0, nil), domain.ErrForbidden)
+	expect(t, core.SetOwn(t.Context(), outsider, h, 5, 0, nil, "ml"), domain.ErrNotFound)
+	expect(t, core.SetOwn(t.Context(), member, create(t, core, member, "Alone").ID, 5, 0, nil, ""), domain.ErrForbidden)
 	expect(t, core.LeaveHabit(t.Context(), member, h), nil)
-	expect(t, core.SetOwn(t.Context(), member, h, 5, 0, nil), domain.ErrForbidden)
+	expect(t, core.SetOwn(t.Context(), member, h, 5, 0, nil, "ml"), domain.ErrForbidden)
 	expect(t, core.ArchiveHabit(t.Context(), owner, h), nil)
-	expect(t, core.SetOwn(t.Context(), owner, h, 5, 0, nil), domain.ErrForbidden)
+	expect(t, core.SetOwn(t.Context(), owner, h, 5, 0, nil, "ml"), domain.ErrForbidden)
 }
 
 func TestNewUnitEndsOwnValues(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	h := groupHabit(t, core, owner, member, id, "2026-12-20", water())
-	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-20"), h, 2000, 100, nil), nil)
+	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-20"), h, 2000, 100, nil, "ml"), nil)
 	count(t, core, member, h, map[string]int{"2026-12-29": 2000, "2026-12-30": 2000})
 	liters := water()
 	liters.Unit, liters.Rule.Target, liters.Step, liters.Amounts = "l", 3, 1, nil
@@ -97,6 +97,11 @@ func TestNewUnitEndsOwnValues(t *testing.T) {
 	if p.Days["2026-12-29"].Level != 4 {
 		t.Error("the past day lost its target")
 	}
+	// From a page that was loaded before.
+	expect(t, core.SetOwn(t.Context(), member, h, 2000, 0, nil, "ml"), domain.ErrUnitChanged)
+	expect(t, core.LeaveHabit(t.Context(), member, h), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h, 2000, "ml"), domain.ErrUnitChanged)
+	expect(t, core.JoinHabit(t.Context(), member, h, 2, "l"), nil)
 }
 
 func TestOwnTargetWhenLeavingAndJoining(t *testing.T) {
@@ -104,9 +109,9 @@ func TestOwnTargetWhenLeavingAndJoining(t *testing.T) {
 	created, err := core.CreateGroupHabit(t.Context(), on(owner, "2026-12-20"), id, water())
 	expect(t, err, nil)
 	h := created.ID
-	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-20"), h, domain.MaxCount+1), domain.ErrInvalid)
-	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-20"), h, 2000), nil)
-	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-22"), h, 1000, 100, []int{200}), nil)
+	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-20"), h, domain.MaxCount+1, "ml"), domain.ErrInvalid)
+	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-20"), h, 2000, "ml"), nil)
+	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-22"), h, 1000, 100, []int{200}, "ml"), nil)
 	count(t, core, member, h, map[string]int{"2026-12-20": 2000, "2026-12-21": 1000, "2026-12-22": 1000, "2026-12-23": 1000})
 	before := get(t, core, on(member, "2026-12-23"), h)
 
@@ -125,7 +130,7 @@ func TestOwnTargetWhenLeavingAndJoining(t *testing.T) {
 	if previous := detail(t, core, member, id).Habits[0].Previous; len(previous) != 1 || previous[0].Differs {
 		t.Errorf("offered %+v", previous)
 	}
-	expect(t, core.RejoinHabit(t.Context(), member, h, kept.ID, 1500), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h, kept.ID, 1500, "ml"), nil)
 	after := get(t, core, member, h)
 	if after.Total != before.Total || after.Current != before.Current || after.Personal().Rule.Target != 1500 || after.Personal().Step != 250 {
 		t.Errorf("%+v became %+v, own values %+v", before.Stats, after.Stats, after.Own)
@@ -140,13 +145,13 @@ func TestOwnTargetWhenLeavingAndJoining(t *testing.T) {
 func TestReturningToAnotherUnit(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	h := groupHabit(t, core, owner, member, id, "2026-12-20", water())
-	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-20"), h, 5, 0, nil), nil)
+	expect(t, core.SetOwn(t.Context(), on(member, "2026-12-20"), h, 5, 0, nil, "ml"), nil)
 	count(t, core, member, h, map[string]int{"2026-12-20": 5})
 	expect(t, core.LeaveHabit(t.Context(), member, h), nil)
 	liters := water()
 	liters.Unit = "l"
 	expect(t, core.UpdateHabit(t.Context(), owner, h, liters), nil)
-	expect(t, core.RejoinHabit(t.Context(), member, h, archived(t, core, member)[0].ID, 0), nil)
+	expect(t, core.RejoinHabit(t.Context(), member, h, archived(t, core, member)[0].ID, 0, "ml"), nil)
 	if p := get(t, core, member, h); p.Total != 0 || len(p.Own.Targets) != 0 {
 		t.Errorf("past days count by a target in another unit: %+v", p.Own)
 	}

@@ -27,11 +27,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true })
 const target = ref<number | ''>('')
 const amounts = ref<(number | '')[]>([]) // the step first
-const group = computed(
-  () =>
-    props.habit.defaults ?? { target: props.habit.rule.target, step: props.habit.step, amounts: props.habit.amounts },
-)
-const groupAmounts = computed(() => [group.value.step, ...(props.habit.unit ? group.value.amounts : [])])
+const groupAmounts = computed(() => [props.habit.step, ...(props.habit.unit ? props.habit.amounts : [])])
 
 let opening = 0 // so that a late answer does not close the dialog after it was opened again
 watch(open, () => {
@@ -50,6 +46,7 @@ const [busy, save] = useBusy(async () => {
     target: target.value || 0,
     step: step || 0,
     amounts: more.filter(Boolean),
+    unit: props.habit.unit,
   })
   if (current === opening) open.value = false
   toast.success(t('saved'))
@@ -73,11 +70,11 @@ const [busy, save] = useBusy(async () => {
             type="number"
             min="1"
             :max="MAX_COUNT"
-            :placeholder="String(group.target)"
+            :placeholder="String(habit.rule.target)"
             aria-describedby="group-target"
           />
           <p id="group-target" class="text-xs text-muted-foreground">
-            {{ t('ofGroup', amountText(group.target, habit.unit)) }}
+            {{ t('ofGroup', amountText(habit.rule.target, habit.unit)) }}
           </p>
           <Button v-if="target !== ''" type="button" variant="outline" size="sm" @click="target = ''">{{
             t('useGroupTarget')

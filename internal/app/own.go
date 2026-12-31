@@ -8,8 +8,8 @@ import (
 )
 
 // SetOwn sets the actor's own target from today on and their own amounts for a group habit.
-// A target or step of 0 goes back to those of the group.
-func (a *App) SetOwn(ctx context.Context, actor Actor, id string, target, step int, amounts []int) error {
+// A target or step of 0 goes back to those of the group. unit is the one they were entered in.
+func (a *App) SetOwn(ctx context.Context, actor Actor, id string, target, step int, amounts []int, unit string) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -17,6 +17,9 @@ func (a *App) SetOwn(ctx context.Context, actor Actor, id string, target, step i
 		}
 		if !v.Joined {
 			return domain.ErrForbidden
+		}
+		if unit != v.Unit {
+			return domain.ErrUnitChanged
 		}
 		p, err := tx.Participant(v.ID, actor.UserID)
 		if err != nil {

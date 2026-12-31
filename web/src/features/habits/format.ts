@@ -1,5 +1,5 @@
 import { amountText, locale, t, weekdayName } from '@/lib/i18n'
-import type { Break, DayRange, Days, Habit, Place, Progress, Rule, Share, Statistics } from '@/lib/types'
+import type { Break, DayRange, Days, Habit, OwnValues, Place, Progress, Rule, Share, Statistics } from '@/lib/types'
 
 export function scheduleText(rule: Rule) {
   if (rule.kind === 'daily') return t('daily')
@@ -21,10 +21,16 @@ export const MAX_AMOUNTS = 3
 /** The highest count of a day, like MaxCount on the server. */
 export const MAX_COUNT = 100_000
 
-/** Everything else is a simple checkmark. */
-export const isCounted = (h: Habit) => h.rule.target > 1 || !!h.unit
+/** What applies to me, or to the participant whose progress it is. */
+export const valuesOf = ({ own, rule, step, amounts }: Habit): OwnValues => ({
+  target: own?.target || rule.target,
+  ...(own?.step ? { step: own.step, amounts: own.amounts } : { step, amounts }),
+})
 
-const stepOf = (h: Habit) => (isCounted(h) ? h.step : 1)
+/** Everything else is a simple checkmark. An own target of 1 does not make it one, because a tap would remove a higher count. */
+export const isCounted = (h: Habit) => Math.max(h.rule.target, valuesOf(h).target) > 1 || !!h.unit
+
+const stepOf = (h: Habit) => (isCounted(h) ? valuesOf(h).step : 1)
 
 /** The count after one tap on plus (1) or minus (-1). */
 export const stepped = (h: Habit, count: number, direction: 1 | -1) =>

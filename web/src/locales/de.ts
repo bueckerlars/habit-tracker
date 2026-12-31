@@ -553,6 +553,7 @@ export const de: Messages = {
   too_many_comments: 'Dieser Eintrag hat das Limit von 500 Kommentaren erreicht.',
   too_many_photos: 'Du hast das Limit von 5000 Fotos erreicht. Entferne zuerst alte.',
   too_many_attempts: 'Zu viele Versuche. Versuche es in 15 Minuten wieder.',
+  unit_changed: 'Die Einheit dieser Gewohnheit hat sich geändert. Lade die Seite neu und versuche es noch einmal.',
   archive_first: 'Archiviere die Gewohnheit zuerst.',
   before_joining: 'Du kannst nur Tage seit deinem Beitritt eintragen.',
   change_too_old: 'Die Änderung ist mehr als 30 Tage alt.',

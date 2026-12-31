@@ -281,7 +281,7 @@ func TestRemindersInGroups(t *testing.T) {
 	expect(t, err, nil)
 	expect(t, core.SetReminder(t.Context(), outsider, h.ID, "20:00"), domain.ErrNotFound)
 	expect(t, core.SetReminder(t.Context(), member, h.ID, "20:00"), domain.ErrForbidden) // has not joined
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	for _, at := range []string{"7:05", "24:00", "20:00:00", "soon"} {
 		expect(t, core.SetReminder(t.Context(), member, h.ID, at), domain.ErrInvalid)
 	}
@@ -305,7 +305,7 @@ func TestRemindersInGroups(t *testing.T) {
 	if kept := archived(t, core, member)[0]; kept.Reminder != "20:00" {
 		t.Errorf("reminder %q did not follow its owner", kept.Reminder)
 	}
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	if p, err := core.Habit(t.Context(), member, h.ID); err != nil || p.Reminder != "" {
 		t.Errorf("reminder %q after joining again, error %v", p.Reminder, err)
 	}

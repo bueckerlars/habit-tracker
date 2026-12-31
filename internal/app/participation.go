@@ -10,8 +10,9 @@ import (
 	"habit-tracker/internal/domain/streak"
 )
 
-// JoinHabit makes the actor a participant of a group habit, with their own target unless it is 0.
-func (a *App) JoinHabit(ctx context.Context, actor Actor, id string, target int) error {
+// JoinHabit makes the actor a participant of a group habit, with their own target
+// unless it is 0. unit is the one it was entered in.
+func (a *App) JoinHabit(ctx context.Context, actor Actor, id string, target int, unit string) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -26,14 +27,17 @@ func (a *App) JoinHabit(ctx context.Context, actor Actor, id string, target int)
 		if err := addParticipant(tx, actor, v.ID); err != nil {
 			return err
 		}
-		return setFirstTarget(tx, actor, v.Habit, target)
+		return setFirstTarget(tx, actor, v.Habit, target, unit)
 	})
 }
 
 // setFirstTarget sets the target that someone chose when joining.
-func setFirstTarget(tx Tx, actor Actor, h domain.Habit, target int) error {
+func setFirstTarget(tx Tx, actor Actor, h domain.Habit, target int, unit string) error {
 	if target == 0 {
 		return nil
+	}
+	if unit != h.Unit {
+		return domain.ErrUnitChanged
 	}
 	p, err := tx.Participant(h.ID, actor.UserID)
 	if err != nil {
@@ -83,8 +87,8 @@ func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out
 }
 
 // RejoinHabit makes the actor a participant of a group habit and moves the history
-// of a personal habit into it. The personal one is gone afterwards. The target is that of JoinHabit.
-func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID string, target int) error {
+// of a personal habit into it. The personal one is gone afterwards. target and unit are those of JoinHabit.
+func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID string, target int, unit string) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -107,7 +111,7 @@ func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID strin
 		if err := moveIntoGroup(tx, actor, previousID, v.ID); err != nil {
 			return err
 		}
-		return setFirstTarget(tx, actor, v.Habit, target)
+		return setFirstTarget(tx, actor, v.Habit, target, unit)
 	})
 }
 

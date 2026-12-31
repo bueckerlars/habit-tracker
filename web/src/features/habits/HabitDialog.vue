@@ -75,10 +75,7 @@ watch(
   open,
   () => {
     opening++
-    const h = props.habit
-    // Those for everyone, not my own ones.
-    const values = h?.defaults ?? (h && { target: h.rule.target, step: h.step, amounts: h.amounts })
-    fill(h && values ? { ...h, ...values, rule: { ...h.rule, target: values.target } } : props.template, h?.description)
+    fill(props.habit ?? props.template, props.habit?.description)
     reminder.value = props.habit?.reminder ?? ''
     place.value = placeOf(props.habit)
   },

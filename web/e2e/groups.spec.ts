@@ -224,7 +224,7 @@ test('an own target in a group habit', async ({ page, browser, baseURL }) => {
   await page.goto(`/groups/${group.id}`)
   await expect(page.getByRole('link', { name: /anna.*Target: 1,000 ml.*Done today/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /lars.*Target/ })).toHaveCount(0)
-  await api(page, 'PUT', `/habits/${id}/own`, { target: 500, step: 0, amounts: [] })
+  await api(page, 'PUT', `/habits/${id}/own`, { target: 500, step: 0, amounts: [], unit: 'ml' })
   await page.reload()
   await menu(page, 'Water', 'Edit')
   const edit = page.getByRole('dialog')
@@ -241,4 +241,22 @@ test('an own target in a group habit', async ({ page, browser, baseURL }) => {
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   await expect(anna.getByRole('button', { name: /Water: Edit.*1,000\/3,000 ml/ })).toBeVisible()
+})
+
+test('an own target of 1 keeps the plus button', async ({ page }) => {
+  await register(page, 'lars')
+  const group = await api(page, 'POST', '/groups', { name: 'Gym' })
+  const { id } = await api(page, 'POST', `/groups/${group.id}/habits`, {
+    ...habit('Push-ups', { target: 50 }),
+    step: 10,
+  })
+  await api(page, 'PUT', `/habits/${id}/days/${day(0)}`, { count: 30 })
+  await api(page, 'PUT', `/habits/${id}/own`, { target: 1, step: 5, amounts: [], unit: '' })
+  // What editing sends back stays that of the group, also for a page from before own targets.
+  const seen = await api(page, 'GET', `/habits/${id}`)
+  expect([seen.rule.target, seen.step, seen.own.target, seen.own.step]).toEqual([50, 10, 1, 5])
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Push-ups: Add 5 (30/1)' }).click()
+  await expect(page.getByRole('button', { name: 'Push-ups: Add 5 (35/1)' })).toBeVisible()
 })

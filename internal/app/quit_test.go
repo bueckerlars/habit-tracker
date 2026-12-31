@@ -72,7 +72,7 @@ func TestQuittingInAGroup(t *testing.T) {
 	core, owner, member, _, id := newGroup(t)
 	h, err := core.CreateGroupHabit(t.Context(), on(owner, "2026-12-10"), id, quitting())
 	expect(t, err, nil)
-	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-10"), h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), on(member, "2026-12-10"), h.ID, 0, ""), nil)
 	for _, p := range detail(t, core, owner, id).Habits[0].Participants {
 		if p.CanNudge || p.Habit.Current != 20 {
 			t.Errorf("%s: nudge %v, streak %d", p.User.Username, p.CanNudge, p.Habit.Current)
@@ -96,7 +96,7 @@ func TestQuittingInAGroup(t *testing.T) {
 	if len(previous) != 1 || previous[0].ID != kept[0].ID || previous[0].Differs {
 		t.Fatalf("previous %+v", previous)
 	}
-	expect(t, core.RejoinHabit(t.Context(), on(member, "2026-12-25"), h.ID, kept[0].ID, 0), nil)
+	expect(t, core.RejoinHabit(t.Context(), on(member, "2026-12-25"), h.ID, kept[0].ID, 0, ""), nil)
 	p := get(t, core, member, h.ID)
 	if p.Current != 15 || p.Since != "2026-12-10" || !slices.Equal(p.Breaks, []streak.Pause{{Start: "2026-12-20", End: "2026-12-25"}}) {
 		t.Errorf("streak %d since %s, breaks %v: the time away counts neither way", p.Current, p.Since, p.Breaks)
@@ -104,7 +104,7 @@ func TestQuittingInAGroup(t *testing.T) {
 
 	// Nobody gets a copy who joined today or never did.
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)
-	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0), nil)
+	expect(t, core.JoinHabit(t.Context(), member, h.ID, 0, ""), nil)
 	expect(t, core.LeaveHabit(t.Context(), member, h.ID), nil)
 	expect(t, core.RemoveMember(t.Context(), owner, id, member.UserID), nil)
 	if n := len(archived(t, core, member)); n != 1 {

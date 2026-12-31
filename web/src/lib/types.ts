@@ -59,7 +59,7 @@ export interface OwnValues {
   amounts: number[]
 }
 
-/** Target, step and amounts are those that apply to me, or to the participant whose progress it is. */
+/** Target, step and amounts are those of the group, see valuesOf() for those that apply. */
 export interface Habit extends Place {
   id: string
   group_id: number | null
@@ -80,9 +80,8 @@ export interface Habit extends Place {
   joined: boolean
   /** My own, HH:MM or empty. */
   reminder: string
-  /** For everyone without own ones. Like the next two missing in copies from before they existed. */
-  defaults?: OwnValues
-  /** Target or step 0 = the defaults. Amounts of others are left out. */
+  /** Mine, or of the participant whose progress it is. Target or step 0 = those of the group. Amounts of
+   *  others are left out. Like the next one missing in copies from before it existed. */
   own?: OwnValues
   /** Someone has own ones. Only set for who can edit a group habit. */
   some_own?: boolean
