@@ -45,8 +45,16 @@ func (r *run) extend(n int, day time.Time) {
 	}
 }
 
+func (r *run) upcoming() []int {
+	next := []int{r.next}
+	for len(next) < 4 {
+		next = append(next, milestoneAfter(r.milestones, next[len(next)-1]))
+	}
+	return next
+}
+
 func (r *run) addTo(s *Stats, today time.Time) {
-	s.Current, s.Longest, s.Milestones, s.NextMilestone = r.length, r.longest, r.reached, r.next
+	s.Current, s.Longest, s.Milestones, s.NextMilestones = r.length, r.longest, r.reached, r.upcoming()
 	if r.length > 0 && r.extended.Equal(today) && milestoneAfter(r.milestones, r.length-1) == r.length {
 		s.MilestoneToday = r.length
 	}

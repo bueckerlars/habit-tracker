@@ -3,6 +3,7 @@ package streak
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
 // 2026-11-02 and 2026-12-28 are Mondays.
@@ -145,9 +146,27 @@ func TestMilestones(t *testing.T) {
 				entries[d] = 1
 			}
 			s := Compute(tt.rules, tt.pauses, entries, tt.start, tt.today)
-			if !slices.Equal(s.Milestones, tt.want) || s.NextMilestone != tt.next || s.MilestoneToday != tt.now {
-				t.Errorf("%v, next %d, today %d, want %v, %d, %d", s.Milestones, s.NextMilestone, s.MilestoneToday, tt.want, tt.next, tt.now)
+			if !slices.Equal(s.Milestones, tt.want) || s.NextMilestones[0] != tt.next || s.MilestoneToday != tt.now {
+				t.Errorf("%v, next %d, today %d, want %v, %d, %d", s.Milestones, s.NextMilestones[0], s.MilestoneToday, tt.want, tt.next, tt.now)
 			}
 		})
+	}
+}
+
+func TestUpcomingMilestones(t *testing.T) {
+	for _, tt := range []struct {
+		milestones []int
+		length     int
+		want       []int
+	}{
+		{dayMilestones, 0, []int{7, 30, 100, 365}},
+		{dayMilestones, 30, []int{100, 365, 730, 1095}},
+		{weekMilestones, 60, []int{104, 156, 208, 260}},
+	} {
+		r := newRun(tt.milestones)
+		r.extend(tt.length, time.Time{})
+		if got := r.upcoming(); !slices.Equal(got, tt.want) {
+			t.Errorf("after %d: %v, want %v", tt.length, got, tt.want)
+		}
 	}
 }

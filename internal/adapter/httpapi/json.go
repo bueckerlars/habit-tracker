@@ -114,7 +114,7 @@ type progressJSON struct {
 	Weekdays  []shareJSON        `json:"weekdays,omitempty"` // Monday first, like the notes; only with at least 4 weeks
 
 	Milestones     []milestoneJSON `json:"milestones"` // in the unit of the streaks
-	NextMilestone  int             `json:"next_milestone"`
+	NextMilestones []int           `json:"next_milestones"`
 	MilestoneToday int             `json:"milestone_today"` // reached by the current streak today, or 0
 }
 
@@ -367,8 +367,8 @@ func toProgress(p app.Progress) progressJSON {
 		Photo:  photoURL(p.Photo, p.ID),
 		Notes:  p.Notes, Weekdays: toShares(p.Weekdays),
 
-		Milestones:    mapAll(p.Milestones, func(m streak.Milestone) milestoneJSON { return milestoneJSON(m) }),
-		NextMilestone: p.NextMilestone, MilestoneToday: p.MilestoneToday,
+		Milestones:     mapAll(p.Milestones, func(m streak.Milestone) milestoneJSON { return milestoneJSON(m) }),
+		NextMilestones: p.NextMilestones, MilestoneToday: p.MilestoneToday,
 	}
 }
 

@@ -110,7 +110,8 @@ export interface Progress extends Habit {
   weekdays?: Share[]
   /** Those the longest streak covers, in its unit, and the day each was first reached. */
   milestones: { count: number; day: string }[]
-  next_milestone: number
+  /** The first ones after those. */
+  next_milestones: number[]
   /** Reached by the current streak today, or 0. */
   milestone_today: number
 }
