@@ -71,11 +71,11 @@ func (d *Details) Normalize() error {
 }
 
 type Habit struct {
-	ID int64
+	ID string
 	Details
 	Archived bool
 	Group    *HabitGroup // nil = personal
-	OriginID int64       // the group habit that a personal one was copied from, if any
+	OriginID string      // the group habit that a personal one was copied from, if any
 }
 
 // HabitGroup is what a group habit knows about its group.

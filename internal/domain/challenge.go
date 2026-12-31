@@ -27,7 +27,7 @@ const (
 // depending on its kind.
 type Challenge struct {
 	ID          int64
-	HabitID     int64
+	HabitID     string
 	Kind        ChallengeKind
 	Name        string // empty = that of the habit
 	From, Until string // both days are included
