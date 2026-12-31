@@ -21,7 +21,7 @@ import { api } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { t, weekdayName } from '@/lib/i18n'
 import type { Habit, Place, Rule } from '@/lib/types'
-import { MAX_COUNT, placeOf, scheduleText } from './format'
+import { MAX_AMOUNTS, MAX_COUNT, placeOf, scheduleText } from './format'
 import PlaceFields from './PlaceFields.vue'
 import ReminderField from './ReminderField.vue'
 import { type Template, templates } from './templates'
@@ -47,6 +47,7 @@ const emojis = `
   .split(/\s+/)
 
 const form = ref({ name: '', description: '', emoji: '', color: '', unit: '', step: 1 })
+const amounts = ref<(number | '')[]>([]) // empty where nothing is typed
 const rule = ref<Rule>({ kind: 'daily', weekdays: 0, times: 0, target: 1 })
 const reminder = ref('')
 const place = ref<Place>(placeOf())
@@ -61,6 +62,7 @@ function fill(h?: Template, description = '') {
     unit: h?.unit ?? '',
     step: h?.step ?? 1,
   }
+  amounts.value = Array.from({ length: MAX_AMOUNTS }, (_, i) => h?.amounts?.[i] ?? '')
   rule.value = {
     kind: h?.rule.kind ?? 'daily',
     weekdays: h?.rule.weekdays || 0b11111,
@@ -88,6 +90,7 @@ const [busy, save] = useBusy(async () => {
   const body = {
     ...form.value,
     step: form.value.step || 1,
+    amounts: form.value.unit.trim() ? amounts.value.filter(Boolean) : [],
     rule: { ...rule.value, times: rule.value.times || 0, target: quit.value ? 1 : rule.value.target },
   }
   let habit = props.habit
@@ -214,13 +217,44 @@ const [busy, save] = useBusy(async () => {
           <template v-if="!groupId && !habit?.group_id">{{ t('quitEarlier') }}</template>
         </p>
         <div v-else class="grid gap-2">
-          <div class="grid grid-cols-[1.3fr_1fr_1fr] items-end gap-x-3 gap-y-2">
+          <div class="grid grid-cols-3 items-end gap-x-3 gap-y-2">
             <Label for="target">{{ t('target') }}</Label>
             <Label for="unit">{{ t('unit') }}</Label>
-            <Label for="step">{{ t('step') }}</Label>
+            <Label v-if="!form.unit.trim()" for="step">{{ t('step') }}</Label>
+            <span v-else />
             <Input id="target" v-model.number="rule.target" type="number" min="1" :max="MAX_COUNT" required />
             <Input id="unit" v-model="form.unit" maxlength="12" autocapitalize="none" />
-            <Input id="step" v-model.number="form.step" type="number" min="1" :max="MAX_COUNT" required />
+            <Input
+              v-if="!form.unit.trim()"
+              id="step"
+              v-model.number="form.step"
+              type="number"
+              min="1"
+              :max="MAX_COUNT"
+              required
+            />
+          </div>
+          <div v-if="form.unit.trim()" role="group" aria-labelledby="amounts" class="mt-1 grid gap-2">
+            <span id="amounts" class="text-sm leading-none font-medium">{{ t('amounts') }}</span>
+            <div class="grid grid-cols-4 gap-x-3">
+              <Input
+                v-model.number="form.step"
+                :aria-label="t('amount', 1)"
+                type="number"
+                min="1"
+                :max="MAX_COUNT"
+                required
+              />
+              <Input
+                v-for="(_, i) in amounts"
+                :key="i"
+                v-model.number="amounts[i]"
+                :aria-label="t('amount', i + 2)"
+                type="number"
+                min="1"
+                :max="MAX_COUNT"
+              />
+            </div>
           </div>
           <p class="text-xs text-muted-foreground">{{ t('targetHint') }}</p>
         </div>

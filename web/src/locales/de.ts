@@ -97,8 +97,10 @@ export const de: Messages = {
   target: 'Tagesziel',
   unit: 'Einheit',
   step: 'Pro Tippen',
+  amounts: 'Mengen zur Auswahl',
+  amount: (n) => `Menge ${n}`,
   targetHint:
-    'Zum Beispiel 2000 mit der Einheit ml und 250 pro Tippen. Zum einfachen Abhaken nimm 1 und lass die Einheit leer.',
+    'Zum Beispiel 2000 mit der Einheit ml und den Mengen 250 und 500. Zum einfachen Abhaken nimm 1 und lass die Einheit leer.',
   ruleHint:
     'Änderungen an Zeitplan und Ziel gelten ab heute. Dein Verlauf bleibt, wie er ist, nur eine neue Einheit steht auch an früheren Tagen.',
   reminder: 'Erinnerung',
@@ -188,6 +190,8 @@ export const de: Messages = {
   decrease: 'Eins entfernen',
   addAmount: (amount) => `${amount} hinzufügen`,
   removeAmount: (amount) => `${amount} entfernen`,
+  addSome: 'Menge hinzufügen',
+  otherAmount: 'Andere Menge…',
   editDay: 'Tag bearbeiten',
   editToday: 'Heute bearbeiten',
   viewDay: 'Tag ansehen',

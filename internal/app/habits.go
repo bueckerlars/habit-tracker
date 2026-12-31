@@ -195,6 +195,9 @@ func (a *App) UpdateHabit(ctx context.Context, actor Actor, id string, d domain.
 		if d.Step == 0 { // from a browser that still runs a version before 0.7
 			d.Unit, d.Step = h.Unit, h.Step
 		}
+		if d.Amounts == nil { // from a browser that does not know them yet
+			d.Amounts = h.Amounts
+		}
 		if err := d.Normalize(); err != nil {
 			return err
 		}

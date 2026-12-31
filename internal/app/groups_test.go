@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"slices"
 	"testing"
 
 	"habit-tracker/internal/app"
@@ -107,7 +108,7 @@ func TestLeavingMovesHistoryAndRejoiningStartsFresh(t *testing.T) {
 func TestRejoiningWithTheHistory(t *testing.T) {
 	core, owner, member, outsider, id := newGroup(t)
 	run := daily(1)
-	run.Unit, run.Step = "km", 5
+	run.Unit, run.Step, run.Amounts = "km", 5, []int{10}
 	h, err := core.CreateGroupHabit(t.Context(), owner, id, run)
 	expect(t, err, nil)
 	early := on(member, "2026-12-20")
@@ -120,8 +121,8 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	expect(t, core.Comment(t.Context(), owner, photo, "Nice", 0), nil)
 	expect(t, core.LeaveHabit(t.Context(), on(member, "2026-12-21"), h.ID), nil)
 	personal := archived(t, core, member)[0].ID
-	if kept := archived(t, core, member)[0]; kept.Unit != "km" || kept.Step != 5 {
-		t.Errorf("the copy counts %d %q", kept.Step, kept.Unit)
+	if kept := archived(t, core, member)[0]; kept.Unit != "km" || kept.Step != 5 || !slices.Equal(kept.Amounts, []int{10}) {
+		t.Errorf("the copy counts %d %v %q", kept.Step, kept.Amounts, kept.Unit)
 	}
 	other := create(t, core, member, "Something else").ID
 	foreign := create(t, core, outsider, "Run").ID

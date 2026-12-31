@@ -34,8 +34,8 @@ const [failed, load] = useLoad(async function read(): Promise<void> {
   const before = updates
   const { data, at } = await loadOrCopy<Progress[]>('/habits')
   if (updates !== before) return read() // the answer can be from before that change
-  // A copy from before 0.7 lacks these.
-  habits.value = data.map((h) => Object.assign({ time_of_day: '', category: '', unit: '', step: 1 }, h))
+  // An older copy lacks these.
+  habits.value = data.map((h) => Object.assign({ time_of_day: '', category: '', unit: '', step: 1, amounts: [] }, h))
   loadedAt.value = new Date(at)
   // Habits to quit reach milestones without a tap, unless a relapse is still waiting to be sent.
   for (const h of habits.value) if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, dayAt(loadedAt.value))

@@ -28,7 +28,7 @@ Self-hosted, for you and the people who keep you going.
 
 - 🟩 **Year grids** like GitHub's activity graph, one per habit, with shades for partial progress
 - 🔥 **Honest streaks** for daily habits, fixed weekdays or "3× per week". Changing a schedule never rewrites your past.
-- 🔢 **Counts and targets** with units and steps, such as 2,000 ml in steps of 250, or a simple checkmark
+- 🔢 **Counts and targets** with units and your own amounts, such as 2,000 ml in glasses of 250 and bottles of 500, or a simple checkmark
 - 🚭 **Habits to quit**: log a relapse, the streak counts the days without one
 - 🌅 **Times of day and categories** to keep a long list in order
 - 🏖️ **Breaks** for holidays and sick days that never break a streak

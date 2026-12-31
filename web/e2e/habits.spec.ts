@@ -50,17 +50,27 @@ test('fast taps are all counted, even on a slow connection', async ({ page }) =>
   await expect(add).toHaveAccessibleName(/\(4\/8\)$/)
 })
 
-test('amounts with a unit are counted in steps', async ({ page }) => {
+test('amounts with a unit are chosen or typed', async ({ page }) => {
   await page.getByRole('button', { name: 'New habit' }).first().click()
   await page.getByLabel('Name').fill('Water')
   await page.getByLabel('Target per day').fill('2000')
   await page.getByLabel('Unit').fill('ml')
-  await page.getByLabel('Per tap').fill('750')
+  await page.getByLabel('Amount 1').fill('750')
+  await page.getByLabel('Amount 3').fill('330')
   await page.getByRole('button', { name: 'Create' }).click()
 
-  const add = page.getByRole('button', { name: /Water: Add 750 ml/ })
+  const add = page.getByRole('button', { name: /Water: Add an amount/ })
   await expect(add).toHaveAccessibleName(/\(0\/2,000 ml\)$/)
-  for (let i = 0; i < 3; i++) await add.click()
+  const choose = async (name: string) => {
+    await add.click()
+    await page.getByRole('menuitem', { name }).click()
+  }
+  await choose('750 ml')
+  await choose('330 ml')
+  await expect(add).toHaveAccessibleName(/\(1,080\/2,000 ml\)$/)
+  await choose('Other amount…')
+  await page.getByLabel('Add an amount (ml)').fill('1170')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(add).toHaveAccessibleName(/\(2,250\/2,000 ml\)$/)
   await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', '1')
 
@@ -89,7 +99,7 @@ test('long amounts leave room for the name on a narrow phone', async ({ page }) 
   await page.setViewportSize({ width: 360, height: 740 })
   for (const path of ['/', `/habits/${id}`]) {
     await page.goto(path)
-    for (const name of [/Add 10,000/, /Edit today/, /More actions/])
+    for (const name of [/Add an amount/, /Edit today/, /More actions/])
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
     const name = page.getByText('Donaudampfschifffahrt', { exact: true }).first()
     expect((await name.boundingBox())!.width).toBeGreaterThan(60)

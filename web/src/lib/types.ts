@@ -62,8 +62,10 @@ export interface Habit extends Place {
   color: string
   /** Of the counts, such as ml, or empty. */
   unit: string
-  /** How much one tap adds. */
+  /** How much one tap adds. With a unit, the first amount to choose. */
   step: number
+  /** Further amounts to choose. */
+  amounts: number[]
   archived: boolean
   rule: Rule
   can_edit: boolean
