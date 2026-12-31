@@ -189,6 +189,7 @@ export const de: Messages = {
   addAmount: (amount) => `${amount} hinzufügen`,
   removeAmount: (amount) => `${amount} entfernen`,
   editDay: 'Tag bearbeiten',
+  editToday: 'Heute bearbeiten',
   viewDay: 'Tag ansehen',
   reactions: 'Reaktionen',
   react: 'Reagieren',

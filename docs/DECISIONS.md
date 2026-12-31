@@ -72,7 +72,7 @@ Agreed on 2026-12-30, before the first line of code.
 ### Today list
 
 - Target 1 without a unit: tap to check, tap again to undo.
-- Otherwise a tap adds one step, minus corrects. Going beyond the target is allowed.
+- Otherwise the same round button shows a plus and adds one step. Count and target stand next to it; tapping them opens the day to correct it. Going beyond the target is allowed.
 - Habits not scheduled today, or whose weekly goal was already met, move to a muted "Not due today" section and can still be logged.
 
 - **Time of day** (morning, midday, evening or any time) divides the list into parts, once a due habit has one. **Categories** filter it; upper and lower case make no difference, and each device remembers the choice until logout.

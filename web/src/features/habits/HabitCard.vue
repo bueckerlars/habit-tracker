@@ -62,7 +62,7 @@ const day = ref<string>()
             </span>
           </span>
         </RouterLink>
-        <CheckControl v-if="!habit.archived" :habit="habit" @updated="onUpdated?.($event)" />
+        <CheckControl v-if="!habit.archived" :habit="habit" @updated="onUpdated?.($event)" @edit="day = today" />
         <HabitMenu
           :habit="habit"
           :can-move-up="canMoveUp"

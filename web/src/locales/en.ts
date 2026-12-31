@@ -185,6 +185,7 @@ export const en = {
   addAmount: (amount: string) => `Add ${amount}`,
   removeAmount: (amount: string) => `Remove ${amount}`,
   editDay: 'Edit a day',
+  editToday: 'Edit today',
   viewDay: 'View a day',
   reactions: 'Reactions',
   react: 'React',

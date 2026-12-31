@@ -36,12 +36,18 @@ test('fast taps are all counted, even on a slow connection', async ({ page }) =>
   })
   const add = page.getByRole('button', { name: /Water: Add one/ })
   for (let i = 0; i < 5; i++) await add.click()
-  await expect(add).toHaveText('5/8')
-  await page.getByRole('button', { name: 'Water: Remove one' }).click()
-  await expect(add).toHaveText('4/8')
+  await expect(add).toHaveAccessibleName(/\(5\/8\)$/)
+  // The numbers open today, once all taps have arrived.
+  const numbers = page.getByRole('button', { name: /Water: Edit today/ })
+  await expect(numbers).toHaveText('5/ 8')
+  await numbers.click()
+  await expect(page.getByLabel('Count')).toHaveValue('5')
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove one' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(add).toHaveAccessibleName(/\(4\/8\)$/)
   await expect.poll(async () => (await api(page, 'GET', '/habits'))[0].days[day()]?.count).toBe(4)
   await page.reload()
-  await expect(add).toHaveText('4/8')
+  await expect(add).toHaveAccessibleName(/\(4\/8\)$/)
 })
 
 test('amounts with a unit are counted in steps', async ({ page }) => {
@@ -53,22 +59,26 @@ test('amounts with a unit are counted in steps', async ({ page }) => {
   await page.getByRole('button', { name: 'Create' }).click()
 
   const add = page.getByRole('button', { name: /Water: Add 750 ml/ })
-  await expect(add).toHaveText('0/2,000 ml')
+  await expect(add).toHaveAccessibleName(/\(0\/2,000 ml\)$/)
   for (let i = 0; i < 3; i++) await add.click()
-  await expect(add).toHaveText('2,250/2,000 ml')
+  await expect(add).toHaveAccessibleName(/\(2,250\/2,000 ml\)$/)
   await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', '1')
 
-  // Any amount can be typed, and minus stops at 0.
+  await expect(page.getByRole('button', { name: /Water: Edit today/ })).toHaveText(/^2,250\/ 2,000 ml$/)
+
+  // Any amount can be typed, and minus in the dialog stops at 0.
   await page.locator(`[data-day="${day(0)}"]`).click()
   await page.getByLabel('Count (ml)').fill('800')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(add).toHaveText('800/2,000 ml')
+  await expect(add).toHaveAccessibleName(/\(800\/2,000 ml\)$/)
   await expect(page.locator(`[data-day="${day(0)}"]`)).toHaveAttribute('fill-opacity', '0.52')
-  const remove = page.getByRole('button', { name: 'Water: Remove 750 ml' })
+  await page.getByRole('button', { name: /Water: Edit today/ }).click()
+  const remove = page.getByRole('button', { name: 'Remove 750 ml' })
   await remove.click()
   await remove.click()
-  await expect(add).toHaveText('0/2,000 ml')
-  await expect(remove).toHaveCount(0)
+  await expect(remove).toBeDisabled()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(add).toHaveAccessibleName(/\(0\/2,000 ml\)$/)
   await expect.poll(async () => (await api(page, 'GET', '/habits'))[0].days).toEqual({})
 })
 
@@ -79,10 +89,10 @@ test('long amounts leave room for the name on a narrow phone', async ({ page }) 
   await page.setViewportSize({ width: 360, height: 740 })
   for (const path of ['/', `/habits/${id}`]) {
     await page.goto(path)
-    for (const name of [/Add 10,000/, /Remove 10,000/, /More actions/])
+    for (const name of [/Add 10,000/, /Edit today/, /More actions/])
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
     const name = page.getByText('Donaudampfschifffahrt', { exact: true }).first()
-    expect((await name.boundingBox())!.width).toBeGreaterThan(100)
+    expect((await name.boundingBox())!.width).toBeGreaterThan(60)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   }
 })
@@ -111,9 +121,9 @@ test('a failure after successful taps falls back to what was saved', async ({ pa
   const add = page.getByRole('button', { name: /Water: Add one/ })
   for (let i = 0; i < 3; i++) await add.click()
   await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible()
-  await expect(add).toHaveText('2/8')
+  await expect(add).toHaveAccessibleName(/\(2\/8\)$/)
   await page.reload()
-  await expect(add).toHaveText('2/8')
+  await expect(add).toHaveAccessibleName(/\(2\/8\)$/)
 })
 
 test('the day dialog accepts no input before it knows the count', async ({ page }) => {
