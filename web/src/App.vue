@@ -87,11 +87,7 @@ watch(
     <main
       class="mx-auto max-w-5xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
     >
-      <RouterView v-slot="{ Component }">
-        <KeepAlive include="TodayPage">
-          <component :is="Component" :key="route.path.startsWith('/settings') ? '/settings' : route.path" />
-        </KeepAlive>
-      </RouterView>
+      <RouterView :key="route.path.startsWith('/settings') ? '/settings' : route.path" />
     </main>
 
     <nav

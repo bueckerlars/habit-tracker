@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Archive, Pause, Plus } from '@lucide/vue'
-import { computed, onActivated, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -9,7 +9,7 @@ import { api, loadOrCopy, offline } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { changeOf, outdated, sent, waiting } from '@/lib/changes'
 import { localDay, today } from '@/lib/clock'
-import { chosenCategory, updateCopy } from '@/lib/copies'
+import { chosenCategory, ownHabits as habits, updateCopy } from '@/lib/copies'
 import { formatDay, locale, t } from '@/lib/i18n'
 import { celebrate } from '@/lib/milestones'
 import type { Break, Progress } from '@/lib/types'
@@ -18,9 +18,6 @@ import HabitCard from './HabitCard.vue'
 import HabitDialog from './HabitDialog.vue'
 import { categoriesOf, categoryKey, isRunning, timesOfDay, timeText } from './format'
 
-defineOptions({ name: 'TodayPage' })
-
-const habits = ref<Progress[]>()
 const loadedAt = ref(new Date())
 const creating = ref(false)
 const pausing = ref(false)
@@ -41,11 +38,6 @@ async function load(): Promise<void> {
     if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, localDay(loadedAt.value))
 }
 watch([today, outdated], load, { immediate: true })
-let shown = false
-onActivated(() => {
-  if (shown) void load() // the list stayed on screen, but a habit may have changed meanwhile
-  shown = true
-})
 const loadedText = computed(() => {
   const old = localDay(loadedAt.value) !== today.value
   return loadedAt.value.toLocaleString(locale.value, { dateStyle: old ? 'medium' : undefined, timeStyle: 'short' })
@@ -79,7 +71,6 @@ function update(habit: Progress) {
   const before = habits.value?.find((h) => h.id === habit.id)?.days[today.value]
   // Only the tap that completes the day, not a change of another day.
   if (!isQuit(habit) && before?.level !== 4) void celebrate(habit, today.value)
-  habits.value = habits.value?.map((h) => (h.id === habit.id ? habit : h))
   void updateCopy(habit)
 }
 // Before the change is forgotten, or the old count would show for a moment.
