@@ -6,9 +6,10 @@ import { useRoute, useRouter } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
-import PageSkeleton from '@/components/PageSkeleton.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import NameDialog from '@/components/NameDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,7 +25,7 @@ import {
 import HabitDialog from '@/features/habits/HabitDialog.vue'
 import HabitMenu from '@/features/habits/HabitMenu.vue'
 import { scheduleText } from '@/features/habits/format'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
@@ -38,6 +39,7 @@ import MemberRow from './MemberRow.vue'
 const path = `/groups/${useRoute().params.id}`
 const router = useRouter()
 const group = ref<GroupDetail>()
+const missing = ref(false)
 const isOwner = computed(() => group.value?.owner_id === session.user?.id)
 const link = computed(() => `${location.origin}/join/${group.value?.join_token}`)
 const inviting = ref(false)
@@ -53,7 +55,14 @@ function ask(title: string, text: string, run: () => Promise<void>) {
 }
 
 async function load() {
-  group.value = await api<GroupDetail>('GET', path)
+  try {
+    group.value = await api<GroupDetail>('GET', path)
+    missing.value = false
+  } catch (error) {
+    if (!(error instanceof ApiError) || !['not_found', 'forbidden'].includes(error.message)) throw error
+    group.value = undefined
+    missing.value = true
+  }
 }
 watch([today, outdated], load, { immediate: true })
 
@@ -78,7 +87,8 @@ async function join(id: string, previous?: string) {
 <template>
   <template v-if="!group">
     <BackButton to="/groups" />
-    <PageSkeleton />
+    <EmptyState v-if="missing" :title="t('groupMissing')" :text="t('groupMissingText')" />
+    <PageSkeleton v-else />
   </template>
   <template v-else>
     <PageHeader :title="group.name" :subtitle="t('memberCount', group.members.length)" back="/groups">

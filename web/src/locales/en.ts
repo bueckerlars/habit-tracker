@@ -269,6 +269,8 @@ export const en = {
   weekdayRelapses: 'Relapses in the last 12 months',
   // groups
   newGroup: 'New group',
+  groupMissing: 'Group not found',
+  groupMissingText: 'It was deleted, or you are not a member.',
   noGroups: 'No groups yet',
   noGroupsText: 'Create a group and send the link to friends to keep each other accountable.',
   habits: 'Habits',
