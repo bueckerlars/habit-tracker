@@ -77,10 +77,10 @@ export const habit = (name: string, rule = {}) => ({
   rule: { kind: 'daily', target: 1, ...rule },
 })
 
-/** A local date as YYYY-MM-DD, `ago` days before today. */
+/** A local date as YYYY-MM-DD, `ago` days before today, which lasts until 4:00. */
 export function day(ago = 0) {
   const d = new Date()
-  d.setDate(d.getDate() - ago)
+  d.setDate(d.getDate() - ago - (d.getHours() < 4 ? 1 : 0))
   return d.toLocaleDateString('sv')
 }
 

@@ -270,6 +270,7 @@ test('language and theme are remembered', async ({ page }) => {
 })
 
 test('no page is wider than the screen', async ({ page }) => {
+  await page.route('**/api/me/day*', (route) => route.abort()) // it stays open, so the network would never be idle
   // The longest username must stay inside the sidebar.
   await register(page, 'abcdefghijklmnopqrstuvwxyz1234')
   const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenpflege'

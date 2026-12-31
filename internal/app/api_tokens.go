@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"habit-tracker/internal/domain"
-	"habit-tracker/internal/domain/streak"
 )
 
 func (a *App) APITokens(ctx context.Context, actor Actor) ([]domain.APIToken, error) {
@@ -57,7 +56,7 @@ func (a *App) RevokeAPIToken(ctx context.Context, actor Actor, id int64) error {
 	})
 }
 
-// AuthenticateAPIToken returns the owner of a token with the date on the device
+// AuthenticateAPIToken returns the owner of a token with their day in the time zone
 // they used last. A token that only reads is refused if the use case logs something.
 func (a *App) AuthenticateAPIToken(ctx context.Context, token string, logs bool) (Actor, error) {
 	var t domain.APIToken
@@ -82,7 +81,7 @@ func (a *App) AuthenticateAPIToken(ctx context.Context, token string, logs bool)
 			slog.Warn("cannot note the use of an API token", "error", err) // no reason to refuse the request
 		}
 	}
-	return Actor{UserID: u.ID, Today: inZone(a.now(), u.TimeZone).Format(streak.DayFormat)}, nil
+	return Actor{UserID: u.ID, Today: u.Today(inZone(a.now(), u.TimeZone))}, nil
 }
 
 // ActiveHabit returns the actor's own progress for the rolling year. Archived habits are not found.

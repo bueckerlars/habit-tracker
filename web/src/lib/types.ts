@@ -11,6 +11,8 @@ export interface User {
   welcomed: boolean
   /** Nobody can nudge me. */
   nudges_off: boolean
+  /** The last day I ended before it was over, or empty. See lib/clock.ts. */
+  ended_day: string
 }
 export interface Passkey {
   id: number

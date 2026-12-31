@@ -28,6 +28,14 @@ func (a *App) SetReminder(ctx context.Context, actor Actor, id string, at string
 	})
 }
 
+// timeOfDay makes clock times sort within a day, whose last hours come after midnight.
+func timeOfDay(clock string) string {
+	if clock < fmt.Sprintf("%02d:00", streak.DayEnds) {
+		return "late " + clock
+	}
+	return clock
+}
+
 // saveReminder starts tomorrow if the time has passed today.
 func (a *App) saveReminder(tx Tx, r domain.Reminder, at string) error {
 	if at == "" {
@@ -38,8 +46,8 @@ func (a *App) saveReminder(tx Tx, r domain.Reminder, at string) error {
 		return err
 	}
 	handledOn := ""
-	if now := inZone(a.now(), u.TimeZone); at <= now.Format(domain.ClockFormat) {
-		handledOn = now.Format(streak.DayFormat)
+	if now := inZone(a.now(), u.TimeZone); timeOfDay(at) <= timeOfDay(now.Format(domain.ClockFormat)) {
+		handledOn = streak.Today(now)
 	}
 	return tx.SaveReminder(r, at, handledOn)
 }
@@ -74,11 +82,11 @@ func (a *App) SendReminders(ctx context.Context) error {
 		}
 		for _, zone := range zones {
 			now := inZone(a.now(), zone)
-			today, until := now.Format(streak.DayFormat), now.Format(domain.ClockFormat)
+			today, until := streak.Today(now), now.Format(domain.ClockFormat)
 			// By the clock and not by elapsed time, so that a skipped hour in spring loses no reminder.
 			from := fmt.Sprintf("%02d:%02d", max(0, now.Hour()-1), now.Minute())
-			if now.Hour() == 0 {
-				from = "00:00" // yesterday is over
+			if h := now.Hour(); h == 0 || h == streak.DayEnds {
+				from = fmt.Sprintf("%02d:00", h) // those before midnight are late, those before 4:00 belong to yesterday
 			}
 			due, err := tx.DueReminders(zone, from, until, today, now)
 			if err != nil {
@@ -89,7 +97,11 @@ func (a *App) SendReminders(ctx context.Context) error {
 				if err != nil && !errors.Is(err, domain.ErrNotFound) { // one without its habit must not hold up all others
 					return err
 				}
-				if p.Due && !p.DoneToday {
+				u, err := tx.User(r.UserID)
+				if err != nil {
+					return err
+				}
+				if p.Due && !p.DoneToday && u.Today(now) == today { // not after they ended the day
 					open[r.UserID] = append(open[r.UserID], p.Name)
 				}
 				handled = append(handled, reminder{r, today})

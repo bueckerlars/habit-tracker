@@ -97,14 +97,15 @@ func withSession(h handler) handler {
 	}
 }
 
-// clientToday reads the device's date, which must exist somewhere on earth right now.
+// clientToday reads the day that counts on the device. It must be possible somewhere on earth
+// right now, where a day can last until 4:00.
 func clientToday(r *http.Request) (string, error) {
 	now := time.Now().UTC()
 	d := r.Header.Get("X-Today")
 	if d == "" {
-		return now.Format(streak.DayFormat), nil
+		return streak.Today(now), nil
 	}
-	if !streak.ValidDay(d) || d < now.Add(-12*time.Hour).Format(streak.DayFormat) || d > now.Add(14*time.Hour).Format(streak.DayFormat) {
+	if !streak.ValidDay(d) || d < streak.Today(now.Add(-12*time.Hour)) || d > now.Add(14*time.Hour).Format(streak.DayFormat) {
 		return "", domain.ErrWrongClock
 	}
 	return d, nil

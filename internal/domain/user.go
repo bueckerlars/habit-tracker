@@ -2,7 +2,10 @@ package domain
 
 import (
 	"regexp"
+	"time"
 	"unicode/utf8"
+
+	"habit-tracker/internal/domain/streak"
 )
 
 type User struct {
@@ -15,7 +18,27 @@ type User struct {
 	NudgesOff    bool // nobody can nudge them
 	PasswordHash string
 	TimeZone     string // IANA name, empty if unknown
+	EndedDay     string // the last one that they ended before it was over, or empty
 	TokenVersion int    // rises to end all sessions, for example with a new password
+}
+
+// Today returns the day that counts at the given time on their clock.
+func (u User) Today(local time.Time) string {
+	day := streak.Today(local)
+	// During the day it can only be the same one after a flight to the west. Then it goes on.
+	if local.Hour() < streak.DayEnds && day == u.EndedDay {
+		return streak.AddDays(day, 1)
+	}
+	return day
+}
+
+// EndDay ends a day after midnight, before it is over by itself.
+func (u *User) EndDay(day string, local time.Time) error {
+	if local.Hour() >= streak.DayEnds || day != streak.Today(local) {
+		return ErrWrongClock
+	}
+	u.EndedDay = day
+	return nil
 }
 
 // SetPassword replaces the password and ends all sessions.

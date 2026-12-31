@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner'
 import UserMenu from '@/features/account/UserMenu.vue'
 import VersionInfo from '@/features/account/VersionInfo.vue'
 import { askingToLogOut, endSession, waiting } from '@/lib/changes'
+import { followDay } from '@/lib/day'
 import { locale, t } from '@/lib/i18n'
 import { checkNews, hasNews } from '@/lib/news'
 import { pushOn, syncPush } from '@/lib/push'
@@ -76,6 +77,7 @@ watch(
   { flush: 'post' },
 )
 
+followDay()
 watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
 
 // Session ended elsewhere, for example by a password change.

@@ -2,7 +2,7 @@ import { until } from '@vueuse/core'
 import { computed, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { api, ApiError, loadSession, offline } from './api'
-import { localDay } from './clock'
+import { dayAt } from './clock'
 import { removeCopies, updateCopy } from './copies'
 import { errorText, formatDay, t } from './i18n'
 import { celebrate } from './milestones'
@@ -100,7 +100,7 @@ async function run() {
   }
   const user = session.user?.id
   for (const change of waiting.value) {
-    if (change.day > localDay(new Date())) continue // after a flight to the west
+    if (change.day > dayAt(new Date())) continue // after a flight to the west or taking back the end of a day
     if (session.user?.id !== user) return
     try {
       const ago = Math.max(0, (Date.now() - change.at) / 1000)
@@ -128,7 +128,7 @@ async function run() {
 }
 
 function check() {
-  if (session.user && (offline.value || waiting.value.length)) void sync()
+  if (session.user && (offline.value || waiting.value.length || stale)) void sync()
 }
 watch(() => session.user?.id, check, { immediate: true })
 watch(
@@ -143,7 +143,13 @@ window.addEventListener('online', () => {
   void syncing?.then(check) // one that started without the connection is about to fail
   check()
 })
-document.addEventListener('visibilitychange', () => !document.hidden && check())
+// What is shown can be from yesterday, or from before I used another device.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return
+  stale = true
+  void syncing?.then(check) // one from before the device slept may fail
+  check()
+})
 setInterval(() => !document.hidden && check(), 20_000)
 window.addEventListener('storage', (event) => {
   if (!event.key?.startsWith(PREFIX)) return

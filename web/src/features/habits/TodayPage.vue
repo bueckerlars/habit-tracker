@@ -2,6 +2,7 @@
 import { Archive, Pause, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { toast } from 'vue-sonner'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
@@ -9,11 +10,12 @@ import { Button } from '@/components/ui/button'
 import { api, loadOrCopy, offline } from '@/lib/api'
 import { useBusy, useLoad } from '@/lib/busy'
 import { changeOf, outdated, sent, waiting } from '@/lib/changes'
-import { localDay, today } from '@/lib/clock'
+import { dayAt, overtime, today } from '@/lib/clock'
 import { chosenCategory, ownHabits as habits, updateCopy } from '@/lib/copies'
 import { formatDay, locale, t } from '@/lib/i18n'
 import { celebrate } from '@/lib/milestones'
-import type { Break, Progress } from '@/lib/types'
+import { session } from '@/lib/session'
+import type { Break, Progress, User } from '@/lib/types'
 import BreakDialog from './BreakDialog.vue'
 import HabitCard from './HabitCard.vue'
 import HabitDialog from './HabitDialog.vue'
@@ -27,20 +29,20 @@ const isQuit = (h: Progress) => h.rule.kind === 'quit'
 const pausable = computed(() => habits.value?.filter((h) => !isQuit(h)) ?? [])
 const allPaused = computed(() => !!pausable.value.length && pausable.value.every((h) => h.paused))
 
+let updates = 0
 const [failed, load] = useLoad(async function read(): Promise<void> {
-  const before = sent.value
+  const before = updates
   const { data, at } = await loadOrCopy<Progress[]>('/habits')
-  if (sent.value !== before) return read() // the answer can be from before that change
+  if (updates !== before) return read() // the answer can be from before that change
   // A copy from before 0.7 lacks these.
   habits.value = data.map((h) => Object.assign({ time_of_day: '', category: '', unit: '', step: 1 }, h))
   loadedAt.value = new Date(at)
   // Habits to quit reach milestones without a tap, unless a relapse is still waiting to be sent.
-  for (const h of habits.value)
-    if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, localDay(loadedAt.value))
+  for (const h of habits.value) if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, dayAt(loadedAt.value))
 })
 watch([today, outdated], load, { immediate: true })
 const loadedText = computed(() => {
-  const old = localDay(loadedAt.value) !== today.value
+  const old = dayAt(loadedAt.value) !== today.value
   return loadedAt.value.toLocaleString(locale.value, { dateStyle: old ? 'medium' : undefined, timeStyle: 'short' })
 })
 
@@ -69,6 +71,7 @@ function created() {
 }
 
 function update(habit: Progress) {
+  updates++
   const before = habits.value?.find((h) => h.id === habit.id)?.days[today.value]
   // Only the tap that completes the day, not a change of another day.
   if (!isQuit(habit) && before?.level !== 4) void celebrate(habit, today.value)
@@ -76,6 +79,14 @@ function update(habit: Progress) {
 }
 // Before the change is forgotten, or the old count would show for a moment.
 watch(sent, (h) => h && update(h), { flush: 'sync' })
+
+const [endingDay, endDay] = useBusy(async () => {
+  session.user = await api<User>('PUT', '/me/day', { day: today.value })
+  toast.success(t('dayEnded'), {
+    duration: 10_000,
+    action: { label: t('undo'), onClick: async () => (session.user = await api<User>('DELETE', '/me/day')) },
+  })
+})
 
 /** Ends the break for all habits, or without one those of the single habits. */
 const [ending, endBreak] = useBusy(async () => {
@@ -126,6 +137,21 @@ async function move(section: Progress[], index: number, offset: number) {
     <span v-if="offline" class="block">{{ t('offlineSince', loadedText) }}</span>
     <span v-if="waiting.length" class="block">{{ t('waitingChanges', waiting.length) }}</span>
   </p>
+  <div v-if="overtime" class="mb-6 flex items-center justify-between gap-3 rounded-xl border p-4">
+    <p>
+      {{ t('overtime', formatDay(today, { weekday: 'long' })) }}
+      <span v-if="offline" id="end-day-offline" class="block text-sm text-muted-foreground">{{
+        t('endDayOffline')
+      }}</span>
+    </p>
+    <Button
+      variant="outline"
+      :disabled="endingDay || offline"
+      :aria-describedby="offline ? 'end-day-offline' : undefined"
+      @click="endDay"
+      >{{ t('endDay') }}</Button
+    >
+  </div>
   <div v-if="allPaused" class="mb-6 flex items-center justify-between gap-3 rounded-xl border p-4">
     <p>{{ t('allPaused') }}</p>
     <Button variant="outline" :disabled="ending" @click="endBreak">{{ t('endBreak') }}</Button>

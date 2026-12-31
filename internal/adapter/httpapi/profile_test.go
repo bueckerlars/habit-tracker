@@ -8,6 +8,9 @@ import (
 	"image/png"
 	"strings"
 	"testing"
+	"time"
+
+	"habit-tracker/internal/domain/streak"
 )
 
 func picture(t *testing.T, side int) []byte {
@@ -139,4 +142,53 @@ func TestPhotoLimits(t *testing.T) {
 	if w := c.raw("GET", address, ""); w.Code != 401 {
 		t.Errorf("a stranger got status %d", w.Code)
 	}
+}
+
+func TestEndDay(t *testing.T) {
+	s := newServer(t)
+	u, _ := s.signup("admin")
+	// At any moment it is between 1:00 and 2:00 in one of these zones.
+	offset := (25 - time.Now().UTC().Hour()) % 24
+	if offset > 12 {
+		offset -= 24
+	}
+	zone := fmt.Sprintf("Etc/GMT%+d", -offset) // these have the opposite sign
+	location, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := time.Now().In(location).Format(streak.DayFormat)
+	day := streak.AddDays(next, -1)
+	path := "/api/v1/habits/" + hid(u.call(200, "POST", "/habits", running))
+	_, header := u.newAPIToken("Test", true)
+	send := func(method, path, body, today string) {
+		t.Helper()
+		if w := u.raw(method, path, body, "X-Today", today, "X-Time-Zone", zone); w.Code != 200 {
+			t.Fatalf("%s %s: status %d: %s", method, path, w.Code, w.Body)
+		}
+	}
+	logged := func(want string) {
+		t.Helper()
+		w := (&client{t: t, h: s.h}).raw("POST", path+"/log", "", header...)
+		if w.Code != 200 {
+			t.Fatalf("status %d: %s", w.Code, w.Body)
+		}
+		if w := u.raw("GET", "/api/habits", "", "X-Today", next); !strings.Contains(w.Body.String(), want) {
+			t.Errorf("want %s in %s", want, w.Body)
+		}
+	}
+	send("GET", "/api/habits", "", day)
+	logged(`"` + day + `":{"count":1,`)
+	send("PUT", "/api/me/day", `{"day": "`+day+`"}`, day)
+	if user := u.call(200, "GET", "/status", nil)["user"].(obj); user["ended_day"] != day {
+		t.Errorf("ended_day %v, want %s", user["ended_day"], day)
+	}
+	if got := u.call(200, "GET", "/me/day?ended=", nil)["ended_day"]; got != day {
+		t.Errorf("a waiting device got %v, want %s", got, day)
+	}
+	logged(`"` + next + `":{"count":1,`)
+	send("DELETE", "/api/me/day", "", next)
+	logged(`"` + day + `":{"count":2,`)
+	u.call(400, "PUT", "/me/day", obj{"day": next})
+	s.call(401, "GET", "/me/day", nil)
 }
