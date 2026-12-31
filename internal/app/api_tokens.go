@@ -86,7 +86,7 @@ func (a *App) AuthenticateAPIToken(ctx context.Context, token string, logs bool)
 }
 
 // ActiveHabit returns the actor's own progress for the rolling year. Archived habits are not found.
-func (a *App) ActiveHabit(ctx context.Context, actor Actor, id int64) (Progress, error) {
+func (a *App) ActiveHabit(ctx context.Context, actor Actor, id string) (Progress, error) {
 	return view(ctx, a, func(tx Tx) (Progress, error) {
 		p, err := ownProgress(tx, actor, id, false)
 		if err == nil && p.Archived {
@@ -98,7 +98,7 @@ func (a *App) ActiveHabit(ctx context.Context, actor Actor, id int64) (Progress,
 
 // AddToDay adds an amount to what is logged for a day and never goes below 0.
 // Without a day it is today, without an amount one step.
-func (a *App) AddToDay(ctx context.Context, actor Actor, id int64, day string, amount *int) (Progress, error) {
+func (a *App) AddToDay(ctx context.Context, actor Actor, id string, day string, amount *int) (Progress, error) {
 	return query(ctx, a, func(tx Tx) (p Progress, err error) {
 		h, err := viewHabit(tx, actor, id) // before anything else, so that errors tell nothing about habits of others
 		if err != nil {

@@ -13,7 +13,7 @@ import ChallengeDialog from './ChallengeDialog.vue'
 const props = defineProps<{
   group: GroupDetail
   isOwner: boolean
-  join: (habitId: number, previous?: number) => Promise<void>
+  join: (habitId: string, previous?: string) => Promise<void>
   /** A prop, because an emit is lost once the section is gone. Works with @changed. */
   onChanged: () => unknown
 }>()

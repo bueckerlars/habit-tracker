@@ -29,7 +29,9 @@ watch(outdated, () => {
 
 // A notification leads to a post, as `?post=<habit>/<user>/<day>`.
 const MAX_PAGES = 10
-const wanted = /^\d+\/\d+\/\d{4}-\d{2}-\d{2}$/.exec(String(useRoute().query.post))?.[0]
+const wanted = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d+\/\d{4}-\d{2}-\d{2}$/.exec(
+  String(useRoute().query.post),
+)?.[0]
 const isWanted = (i: FeedItem) => `${i.habit.id}/${i.user.id}/${i.day}` === wanted
 /** The post if it is not part of the feed, because it has no photo or is no longer shared. */
 const extra = ref<FeedItem>()
