@@ -31,29 +31,37 @@ function lookForNews() {
 }
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
 
+/** Changes with the page, but not between the sections of the settings. Empty until the first page is known. */
+const page = computed(() =>
+  route.matched.length ? (route.path.startsWith('/settings') ? '/settings' : route.path) : '',
+)
+
 // Screen readers stay on the old control unless the new heading takes focus.
 let focusWait: MutationObserver | undefined
-watch(
-  () => route.path,
-  async () => {
-    focusWait?.disconnect()
-    await nextTick()
-    if (document.querySelector('[role="dialog"]')) return
-    const main = document.querySelector('main')
-    const place = () => {
-      const heading = main?.querySelector('h1')
-      if (!(heading instanceof HTMLElement)) return false
-      heading.tabIndex = -1
-      heading.focus({ preventScroll: true })
+watch(page, async (_, before) => {
+  focusWait?.disconnect()
+  if (!before) return // the browser starts at the top on its own
+  await nextTick()
+  const main = document.querySelector('main')
+  if (!main) return
+  /** False while the heading is not there, because the page is still loading. */
+  const place = () => {
+    // Someone was faster and is already in the page or in a dialog.
+    if (main.contains(document.activeElement) || document.querySelector('[role="dialog"], [role="alertdialog"]'))
       return true
-    }
-    if (place() || !main) return
-    focusWait = new MutationObserver(() => {
-      if (place()) focusWait?.disconnect()
-    })
-    focusWait.observe(main, { childList: true, subtree: true })
-  },
-)
+    const heading = main.querySelector('h1')
+    if (!heading) return false
+    heading.tabIndex = -1
+    heading.classList.add('outline-none')
+    heading.focus({ preventScroll: true })
+    return true
+  }
+  if (place()) return
+  focusWait = new MutationObserver(() => {
+    if (place()) focusWait?.disconnect()
+  })
+  focusWait.observe(main, { childList: true, subtree: true })
+})
 useEventListener(document, 'visibilitychange', lookForNews)
 
 watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
@@ -111,7 +119,7 @@ watch(
     <main
       class="mx-auto max-w-5xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
     >
-      <RouterView :key="route.path.startsWith('/settings') ? '/settings' : route.path" />
+      <RouterView :key="page" />
     </main>
 
     <nav
