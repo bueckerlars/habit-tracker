@@ -83,6 +83,14 @@ test('the statistics fit a narrow phone in German', async ({ page }) => {
   expect(cut).toEqual([])
 })
 
+test('without a connection the archive loads later', async ({ page, context }) => {
+  await context.setOffline(true)
+  await navigate(page, 'Archive')
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByRole('heading', { name: 'The archive is empty' })).toBeVisible()
+})
+
 test('without a connection the statistics say so and load later', async ({ page, context }) => {
   await addHistory(page)
   await context.setOffline(true)

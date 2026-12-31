@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -53,8 +54,9 @@ const years = computed(() => {
       ><RouterLink :to="`/review/${today.slice(0, 4)}`"><CalendarDays /> {{ t('review') }}</RouterLink></Button
     >
   </PageHeader>
-  <EmptyState v-if="rolling && !rolling.first_day" :title="t('noStats')" :text="t('noStatsText')" />
-  <div v-else-if="rolling && grid" class="grid grid-cols-[minmax(0,1fr)] gap-6">
+  <PageSkeleton v-if="!rolling" :rows="2" />
+  <EmptyState v-else-if="!rolling.first_day" :title="t('noStats')" :text="t('noStatsText')" />
+  <div v-else-if="grid" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <Card>
       <CardContent class="grid grid-cols-[minmax(0,1fr)] gap-4">
         <Select :model-value="period" @update:model-value="load(String($event))">
