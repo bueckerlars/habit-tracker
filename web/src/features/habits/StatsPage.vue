@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays } from '@lucide/vue'
+import { CalendarDays, ChevronRight } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
@@ -11,7 +11,7 @@ import { api } from '@/lib/api'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
-import type { Statistics } from '@/lib/types'
+import type { Progress, Statistics } from '@/lib/types'
 import GridScale from './GridScale.vue'
 import WeekdayChart from './WeekdayChart.vue'
 import YearGrid from './YearGrid.vue'
@@ -21,6 +21,7 @@ const COLOR = 'green'
 const rolling = ref<Statistics>()
 /** Stays until the days of another period are there. */
 const grid = ref<{ year?: number; days: Statistics['days'] }>()
+const habits = ref<Progress[]>()
 
 const period = computed(() => String(grid.value?.year ?? 'rolling'))
 
@@ -33,7 +34,11 @@ async function load(wanted = period.value) {
   if (!year) rolling.value = stats
   grid.value = { year, days: stats.days }
 }
-watch([today, outdated, sent], () => load(), { immediate: true })
+async function loadHabits() {
+  habits.value = await api<Progress[]>('GET', '/habits')
+}
+// Together, so that a lost connection is reported once.
+watch([today, outdated, sent], () => Promise.all([load(), loadHabits()]), { immediate: true })
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
@@ -77,4 +82,19 @@ const years = computed(() => {
     </Card>
     <WeekdayChart v-if="rolling.weekdays" :weekdays="rolling.weekdays" :color="COLOR" />
   </div>
+  <section v-if="rolling && habits?.length" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
+    <h2 class="text-sm font-medium text-muted-foreground">{{ t('habits') }}</h2>
+    <RouterLink
+      v-for="habit in habits"
+      :key="habit.id"
+      :to="`/habits/${habit.id}`"
+      class="flex items-center gap-3 rounded-xl border px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-lg">{{
+        habit.emoji
+      }}</span>
+      <span class="min-w-0 flex-1 truncate font-medium">{{ habit.name }}</span>
+      <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </RouterLink>
+  </section>
 </template>

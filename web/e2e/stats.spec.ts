@@ -41,6 +41,7 @@ test('the statistics cover all habits', async ({ page, isMobile }) => {
     await expect(page.getByText('2 of 3')).toBeVisible()
   }
   await expect(page.getByRole('heading', { name: 'By weekday' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Gym' })).toHaveAttribute('href', /^\/habits\//)
 
   const year = Number(day().slice(0, 4)) - 2
   await page.getByRole('combobox', { name: 'Period' }).click()
