@@ -160,3 +160,7 @@ func (c *request) pathID(name string) int64 {
 	id, _ := strconv.ParseInt(c.r.PathValue(name), 10, 64) // 0 never exists
 	return id
 }
+
+func (c *request) habitID(name string) string {
+	return c.r.PathValue(name)
+}

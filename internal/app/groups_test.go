@@ -135,7 +135,7 @@ func TestRejoiningWithTheHistory(t *testing.T) {
 	if !detail(t, core, member, id).Habits[0].Previous[0].Differs {
 		t.Error("the other unit is not mentioned")
 	}
-	for _, wrong := range []int64{other, foreign, h.ID, 0} {
+	for _, wrong := range []string{other, foreign, h.ID, ""} {
 		expect(t, core.RejoinHabit(t.Context(), member, h.ID, wrong), domain.ErrNotFound)
 	}
 	expect(t, core.RejoinHabit(t.Context(), outsider, h.ID, foreign), domain.ErrNotFound)
@@ -238,7 +238,7 @@ func TestDeletingAGroupKeepsEveryonesHistory(t *testing.T) {
 	expect(t, err, nil)
 	stopped, err := core.CreateGroupHabit(t.Context(), owner, id, daily(1))
 	expect(t, err, nil)
-	for _, h := range []int64{active.ID, stopped.ID} {
+	for _, h := range []string{active.ID, stopped.ID} {
 		expect(t, core.JoinHabit(t.Context(), member, h), nil)
 		log(t, core, member, h, "2026-12-30")
 		log(t, core, owner, h, "2026-12-30")

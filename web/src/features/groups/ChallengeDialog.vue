@@ -59,7 +59,7 @@ watch(open, () => {
 const [busy, save] = useBusy(async () => {
   const current = opening
   const { name, from, until } = form.value
-  const body = { habit_id: Number(form.value.habit), kind: kind.value, name, from, until, target: target.value }
+  const body = { habit_id: form.value.habit, kind: kind.value, name, from, until, target: target.value }
   const path = `/groups/${props.groupId}/challenges`
   try {
     if (props.challenge) await api('PUT', `${path}/${props.challenge.id}`, body)

@@ -38,7 +38,7 @@ func TestStatistics(t *testing.T) {
 	log(t, core, actor, gym.ID, "2026-12-24", "2026-12-28")
 	log(t, core, actor, smoking.ID, "2026-12-27")
 	expect(t, core.ArchiveHabit(t.Context(), on(actor, "2026-12-26"), old), nil)
-	expect(t, core.AddBreak(t.Context(), actor, 0, "2026-12-26", "2026-12-27"), nil)
+	expect(t, core.AddBreak(t.Context(), actor, "", "2026-12-26", "2026-12-27"), nil)
 
 	s := statistics(t, core, actor, 0)
 	want := map[string]streak.Share{

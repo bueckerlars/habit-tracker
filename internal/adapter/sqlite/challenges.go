@@ -35,7 +35,7 @@ func (t tx) UpdateChallenge(c domain.Challenge) error {
 func (t tx) DeleteChallenge(id int64) error { return t.exec(`DELETE FROM challenges WHERE id = ?`, id) }
 
 // EntrySums starts with the people, because the index on entries only finds days for a known person.
-func (t tx) EntrySums(habitID int64, from, until string, target int) ([]domain.EntrySum, error) {
+func (t tx) EntrySums(habitID string, from, until string, target int) ([]domain.EntrySum, error) {
 	return list(t, func(s *domain.EntrySum) []any { return []any{&s.UserID, &s.Count, &s.Done} },
 		`SELECT m.user_id, sum(e.count), count(*) FILTER (WHERE e.count >= ?)
 		FROM habit_members m CROSS JOIN entries e ON e.habit_id = m.habit_id AND e.user_id = m.user_id AND e.day BETWEEN ? AND ?
