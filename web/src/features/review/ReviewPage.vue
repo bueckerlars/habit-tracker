@@ -4,6 +4,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -12,7 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import YearGrid from '@/features/habits/YearGrid.vue'
 import { shareDays, shareText } from '@/features/habits/format'
 import { api, ApiError, saveFile } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { amountText, locale, t } from '@/lib/i18n'
@@ -25,14 +26,14 @@ const router = useRouter()
 const year = Number(useRoute().params.year)
 const review = ref<Review>()
 const missing = ref(false)
-async function load() {
+const [failed, load] = useLoad(async () => {
   try {
     review.value = await api<Review>('GET', `/review/${year}`)
   } catch (error) {
     if (!(error instanceof ApiError) || error.message !== 'not_found') throw error
     missing.value = true // in the future or long ago
   }
-}
+})
 watch([today, outdated], load, { immediate: true })
 
 const over = computed(() => today.value > `${year}-12-31`)
@@ -143,4 +144,5 @@ const [busy, shareImage] = useBusy(async () => {
       </CardContent>
     </Card>
   </div>
+  <PageSkeleton v-else :failed="failed" @retry="load" />
 </template>

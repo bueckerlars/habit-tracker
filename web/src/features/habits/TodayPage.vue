@@ -4,9 +4,10 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { api, loadOrCopy, offline } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { changeOf, outdated, sent, waiting } from '@/lib/changes'
 import { localDay, today } from '@/lib/clock'
 import { chosenCategory, ownHabits as habits, updateCopy } from '@/lib/copies'
@@ -26,17 +27,17 @@ const isQuit = (h: Progress) => h.rule.kind === 'quit'
 const pausable = computed(() => habits.value?.filter((h) => !isQuit(h)) ?? [])
 const allPaused = computed(() => !!pausable.value.length && pausable.value.every((h) => h.paused))
 
-async function load(): Promise<void> {
+const [failed, load] = useLoad(async function read(): Promise<void> {
   const before = sent.value
   const { data, at } = await loadOrCopy<Progress[]>('/habits')
-  if (sent.value !== before) return load() // the answer can be from before that change
+  if (sent.value !== before) return read() // the answer can be from before that change
   // A copy from before 0.7 lacks these.
   habits.value = data.map((h) => Object.assign({ time_of_day: '', category: '', unit: '', step: 1 }, h))
   loadedAt.value = new Date(at)
   // Habits to quit reach milestones without a tap, unless a relapse is still waiting to be sent.
   for (const h of habits.value)
     if (isQuit(h) && !changeOf(h.id, today.value)) void celebrate(h, localDay(loadedAt.value))
-}
+})
 watch([today, outdated], load, { immediate: true })
 const loadedText = computed(() => {
   const old = localDay(loadedAt.value) !== today.value
@@ -129,7 +130,8 @@ async function move(section: Progress[], index: number, offset: number) {
     <p>{{ t('allPaused') }}</p>
     <Button variant="outline" :disabled="ending" @click="endBreak">{{ t('endBreak') }}</Button>
   </div>
-  <EmptyState v-if="habits && !habits.length" :title="t('noHabits')" :text="t('noHabitsText')">
+  <PageSkeleton v-if="!habits" :failed="failed" @retry="load" />
+  <EmptyState v-else-if="!habits.length" :title="t('noHabits')" :text="t('noHabitsText')">
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newHabit') }}</Button>
   </EmptyState>
   <div v-if="categories.length" role="group" :aria-label="t('filterCategory')" class="mb-6 flex flex-wrap gap-2">

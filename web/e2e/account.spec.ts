@@ -99,6 +99,10 @@ test('devices are listed and can be logged out', async ({ page, browser, baseURL
 
   await expect(devices.last()).toContainText('Unknown device')
   await page.getByRole('button', { name: 'Log out all others' }).click()
+  await page.route('**/api/me/sessions', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300)) // longer than the dialog takes to close
+    await route.continue()
+  })
   await confirm.click()
   await expect(devices).toHaveCount(1)
   await expect(page.getByText('All other devices were logged out')).toBeVisible()
@@ -202,6 +206,7 @@ test('an API token logs until it is revoked', async ({ page, playwright, baseURL
   await dialog.getByRole('button', { name: 'Create token' }).click()
   const created = page.getByRole('dialog', { name: 'Token created' })
   const token = await created.getByRole('textbox').inputValue()
+  await expect(dialog).toHaveCount(0) // it has a button with the same name
   await created.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('button', { name: 'Create token' })).toBeFocused()
 

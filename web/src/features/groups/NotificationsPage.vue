@@ -4,7 +4,9 @@ import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import { useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { localDay, today } from '@/lib/clock'
 import { locale, relativeDay, t } from '@/lib/i18n'
@@ -20,12 +22,12 @@ const time = (n: News) => {
   return `${relativeDay(localDay(at), today.value)}, ${at.toLocaleTimeString(locale.value, { timeStyle: 'short' })}`
 }
 
-async function load() {
+const [failed, load] = useLoad(async () => {
   // Reading marks everything as seen, but what was new stays marked while the page is open.
   const marked = new Set(news.value?.filter((n) => n.unseen).map((n) => JSON.stringify(n)))
   const latest = await readNews()
   news.value = latest.map((n) => ({ ...n, unseen: n.unseen || marked.has(JSON.stringify({ ...n, unseen: true })) }))
-}
+})
 watch(outdated, load, { immediate: true })
 useEventListener(document, 'visibilitychange', () => {
   if (!document.hidden) return load()
@@ -35,7 +37,8 @@ useEventListener(document, 'visibilitychange', () => {
 <template>
   <div class="mx-auto max-w-lg">
     <PageHeader :title="t('news')" />
-    <EmptyState v-if="news && !news.length" :title="t('noNews')" :text="t('noNewsText')" />
+    <PageSkeleton v-if="!news" :failed="failed" @retry="load" />
+    <EmptyState v-else-if="!news.length" :title="t('noNews')" :text="t('noNewsText')" />
     <ul class="grid grid-cols-[minmax(0,1fr)]">
       <li v-for="(n, i) in news" :key="i">
         <RouterLink

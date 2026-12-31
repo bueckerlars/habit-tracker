@@ -26,13 +26,14 @@ const props = defineProps<{
   weeks?: number
   /** Which days can be selected. */
   interactive?: 'all' | 'entries'
+  /** Fingers miss the 12px squares, so a coarse pointer gets a larger grid that still scrolls sideways. */
+  large?: boolean
 }>()
 const emit = defineEmits<{ select: [day: string] }>()
 const selectable = (day: string) =>
   props.interactive === 'all' || (props.interactive === 'entries' && !!props.days[day])
 
-// Fingers miss the 12px squares, so where days can be tapped a coarse pointer gets a larger grid that still scrolls sideways.
-const touch = !!props.interactive && window.matchMedia('(pointer: coarse)').matches
+const touch = props.large && window.matchMedia('(pointer: coarse)').matches
 const CELL = touch ? 24 : 12
 const STEP = touch ? 28 : 15
 const LEFT = 30

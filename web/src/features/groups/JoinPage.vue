@@ -2,23 +2,25 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { api, ApiError } from '@/lib/api'
+import { useBusy, useLoad } from '@/lib/busy'
 import { t } from '@/lib/i18n'
 import type { Group } from '@/lib/types'
 
 const path = `/join/${useRoute().params.token}`
 const router = useRouter()
 const group = ref<Group>()
-onMounted(async () => {
+const [failed, load] = useLoad(async () => {
   try {
     group.value = await api<Group>('GET', path)
   } catch (error) {
-    router.replace('/groups')
+    if (error instanceof ApiError && error.message === 'invalid_link') router.replace('/groups')
     throw error
   }
 })
+onMounted(load)
 const [busy, join] = useBusy(async () => {
   await api('POST', path)
   await router.replace(`/groups/${group.value!.id}`)
@@ -34,4 +36,5 @@ const [busy, join] = useBusy(async () => {
       <Button size="lg" :disabled="busy" @click="join">{{ t('join') }}</Button>
     </div>
   </EmptyState>
+  <PageSkeleton v-else :rows="1" :failed="failed" @retry="load" />
 </template>

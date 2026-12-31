@@ -19,6 +19,8 @@ export const en = {
   more: 'More actions',
   back: 'Back',
   loading: 'Loading',
+  loadFailed: 'This could not be loaded',
+  loadFailedText: 'Check your connection or try again in a moment.',
   saved: 'Saved',
   name: 'Name',
   // accounts

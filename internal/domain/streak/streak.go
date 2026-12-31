@@ -91,8 +91,8 @@ type Stats struct {
 	Since     string // first day that can be clean, only for a habit to quit
 
 	Milestones     []Milestone // those that Longest covers, in the unit of the streaks
-	NextMilestone  int
-	MilestoneToday int // the one that the current streak reached today, also if not for the first time; or 0
+	NextMilestones []int       // the first ones that Longest does not cover
+	MilestoneToday int         // the one that the current streak reached today, also if not for the first time; or 0
 }
 
 func paused(pauses []Pause, d string) bool {

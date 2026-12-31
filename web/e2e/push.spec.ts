@@ -88,6 +88,14 @@ test('members of a group habit set their own reminder', async ({ page, browser, 
   expect(await api(page, 'GET', '/habits')).toMatchObject([{ reminder: '07:00' }])
 })
 
+/** What the test uses inside the service worker. */
+interface Scope {
+  registration: ServiceWorkerRegistration
+  WindowClient: { prototype: object }
+  NotificationEvent: new (type: string, init: object) => Event
+  shown: Notification[]
+}
+
 test('the service worker shows a push message and opens its page', async ({ page, baseURL }) => {
   await page.context().grantPermissions(['notifications'])
   await register(page, 'lars')
@@ -100,33 +108,33 @@ test('the service worker shows a push message and opens its page', async ({ page
   )
   await cdp.send('ServiceWorker.enable')
   const registrationId = await registered
-  const shown = () =>
-    page.evaluate(async () => {
-      const list = await (await navigator.serviceWorker.ready).getNotifications()
-      return list.map((n) => `${n.title}: ${n.body}`)
-    })
+  // The test browser removes notifications on its own after a while, so the worker collects them as they appear.
+  const [worker] = page.context().serviceWorkers()
+  await worker!.evaluate(() => {
+    const scope = globalThis as unknown as Scope
+    const { registration } = scope
+    const show = registration.showNotification.bind(registration)
+    scope.shown = []
+    registration.showNotification = async (title, options) => {
+      await show(title, options)
+      scope.shown.push(...(await registration.getNotifications()))
+    }
+  })
+  const shown = () => worker!.evaluate(() => (globalThis as unknown as Scope).shown.map((n) => `${n.title}: ${n.body}`))
   const deliver = (data: string) =>
     cdp.send('ServiceWorker.deliverPushMessage', { origin: baseURL!, registrationId, data })
 
-  // Right after the start, a message sent this way sometimes does not arrive. The reason is not known.
   const message = { kind: 'reminder', names: ['Laufen', 'Lesen'], more: 0, path: '/archive', locale: 'de' }
-  await expect(async () => {
-    await deliver(JSON.stringify(message))
-    await expect.poll(shown, { timeout: 1000 }).toContain('Heute noch offen: Laufen und Lesen')
-  }).toPass()
+  await deliver(JSON.stringify(message))
+  await expect.poll(shown).toContain('Heute noch offen: Laufen und Lesen')
   await deliver('not JSON')
   await expect.poll(shown).toContain('Habit Tracker: ')
 
   // Only a real tap may focus a window, so that part is left out.
-  const [worker] = page.context().serviceWorkers()
-  await worker!.evaluate(async () => {
-    const scope = globalThis as unknown as {
-      registration: ServiceWorkerRegistration
-      WindowClient: { prototype: object }
-      NotificationEvent: new (type: string, init: object) => Event
-    }
+  await worker!.evaluate(() => {
+    const scope = globalThis as unknown as Scope
     Object.assign(scope.WindowClient.prototype, { focus: async () => {} })
-    const [notification] = (await scope.registration.getNotifications()).filter((n) => n.data === '/archive')
+    const notification = scope.shown.find((n) => n.data === '/archive')
     dispatchEvent(new scope.NotificationEvent('notificationclick', { notification }))
   })
   await expect(page).toHaveURL('/archive')

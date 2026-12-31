@@ -3,6 +3,7 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -16,7 +17,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { locale, t } from '@/lib/i18n'
 import { addPasskey, passkeysSupported } from '@/lib/passkeys'
 import type { Passkey } from '@/lib/types'
@@ -28,9 +29,9 @@ const password = ref('')
 const target = ref<Passkey>()
 const deleting = ref(false)
 
-async function load() {
+const [failed, load] = useLoad(async () => {
   passkeys.value = await api('GET', '/me/passkeys')
-}
+})
 onMounted(load)
 
 function open() {
@@ -65,7 +66,9 @@ async function remove() {
         ><Button variant="outline" @click="open"><Plus /> {{ t('add') }}</Button></CardAction
       >
     </CardHeader>
-    <CardContent v-if="passkeys?.length" class="grid gap-1">
+    <!-- Most people have none, so nothing holds their place while they load. -->
+    <CardContent v-if="!passkeys && failed"><PageSkeleton failed @retry="load" /></CardContent>
+    <CardContent v-else-if="passkeys?.length" class="grid gap-1">
       <div v-for="p in passkeys" :key="p.id" class="flex min-h-9 items-center gap-2">
         <span class="min-w-0 flex-1 truncate">{{ p.name }}</span>
         <span class="text-muted-foreground">{{ new Date(p.created_at * 1000).toLocaleDateString(locale) }}</span>

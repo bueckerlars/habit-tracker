@@ -26,7 +26,7 @@ import HabitDialog from '@/features/habits/HabitDialog.vue'
 import HabitMenu from '@/features/habits/HabitMenu.vue'
 import { scheduleText } from '@/features/habits/format'
 import { api, ApiError } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
@@ -54,7 +54,7 @@ function ask(title: string, text: string, run: () => Promise<void>) {
   confirming.value = true
 }
 
-async function load() {
+const [failed, load] = useLoad(async () => {
   try {
     group.value = await api<GroupDetail>('GET', path)
     missing.value = false
@@ -63,7 +63,7 @@ async function load() {
     group.value = undefined
     missing.value = true
   }
-}
+})
 watch([today, outdated], load, { immediate: true })
 watch(group, () => {
   if (group.value) document.title = `${group.value.name} · Habit Tracker`
@@ -91,7 +91,7 @@ async function join(id: string, previous?: string) {
   <template v-if="!group">
     <BackButton to="/groups" />
     <EmptyState v-if="missing" :title="t('groupMissing')" :text="t('groupMissingText')" />
-    <PageSkeleton v-else />
+    <PageSkeleton v-else :failed="failed" @retry="load" />
   </template>
   <template v-else>
     <PageHeader :title="group.name" :subtitle="t('memberCount', group.members.length)" back="/groups">

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestFeedHabitNamesTheGroupWhenItIsUnique(t *testing.T) {
+func TestFeedLeadsToTheHabitOfItsAuthor(t *testing.T) {
 	s := newServer(t)
 	admin, _ := s.signup("admin")
 	admin.call(200, "PUT", "/admin/mode", obj{"mode": "open"})
@@ -27,25 +27,21 @@ func TestFeedHabitNamesTheGroupWhenItIsUnique(t *testing.T) {
 		bob.call(200, "PUT", entry+"/photo", obj{"image": picture(t, 10)})
 	}
 
-	items := admin.call(200, "GET", "/feed", nil)["items"].([]any)
-	if len(items) != 2 {
-		t.Fatalf("%d feed items", len(items))
-	}
-	for _, raw := range items {
-		habit := raw.(map[string]any)["habit"].(map[string]any)
-		if habit["group_id"] != float64(groupID) {
-			t.Errorf("habit %v group_id = %v", habit["id"], habit["group_id"])
+	check := func() {
+		t.Helper()
+		items := admin.call(200, "GET", "/feed", nil)["items"].([]any)
+		if len(items) != 2 {
+			t.Fatalf("%d feed items", len(items))
+		}
+		for _, raw := range items {
+			habit := raw.(map[string]any)["habit"].(map[string]any)
+			admin.call(200, "GET", fmt.Sprintf("/groups/%v/habits/%v/%d", habit["group_id"], habit["id"], bobID), nil)
 		}
 	}
+	check()
 
 	other := id(admin.call(200, "POST", "/groups", obj{"name": "Readers"}))
 	bob.call(200, "POST", fmt.Sprintf("/join/%s", admin.call(200, "GET", fmt.Sprintf("/groups/%d", other), nil)["join_token"]), nil)
 	bob.call(200, "PUT", fmt.Sprintf("/habits/%s/shares", shared), obj{"group_ids": []int{groupID, other}})
-
-	for _, raw := range admin.call(200, "GET", "/feed", nil)["items"].([]any) {
-		habit := raw.(map[string]any)["habit"].(map[string]any)
-		if habit["id"] == shared && habit["group_id"] != nil {
-			t.Errorf("shared habit in two groups has group_id %v", habit["group_id"])
-		}
-	}
+	check() // through either of the two groups
 }
