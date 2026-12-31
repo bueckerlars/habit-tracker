@@ -204,21 +204,6 @@
   }
 }
 
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 140ms ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fade-enter-active,
-  .fade-leave-active {
-    transition: none;
-  }
-}
-
 /* Messages cover the buttons at the top of phones, so taps go through unless there is something to tap. */
 [data-sonner-toast]:not(:has([data-button])) {
   pointer-events: none;

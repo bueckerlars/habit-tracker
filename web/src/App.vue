@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Bell, CalendarCheck, ChartColumn, Images, Users } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
-import { computed, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
@@ -31,6 +31,21 @@ function lookForNews() {
 }
 watch(() => [route.path, session.user?.id], lookForNews, { immediate: true })
 useEventListener(document, 'visibilitychange', lookForNews)
+
+/** Changes with the page, but not between the sections of the settings. Empty until the first page is known. */
+const page = computed(() =>
+  route.matched.length ? (route.path.startsWith('/settings') ? '/settings' : route.path) : '',
+)
+// Only the new page fades: the old one would stay for a moment and take taps that are meant for the new one.
+const main = useTemplateRef('main')
+watch(
+  page,
+  (_, before) => {
+    if (before && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      main.value?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'ease' })
+  },
+  { flush: 'post' },
+)
 
 watch([() => session.user?.id, pushOn, locale], syncPush, { immediate: true })
 
@@ -85,15 +100,10 @@ watch(
     </aside>
 
     <main
+      ref="main"
       class="mx-auto max-w-5xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
     >
-      <RouterView v-slot="{ Component }">
-        <Transition name="fade" mode="out-in">
-          <div :key="route.path.startsWith('/settings') ? '/settings' : route.path">
-            <component :is="Component" />
-          </div>
-        </Transition>
-      </RouterView>
+      <RouterView :key="page" />
     </main>
 
     <nav
