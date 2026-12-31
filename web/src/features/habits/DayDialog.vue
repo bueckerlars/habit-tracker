@@ -75,7 +75,7 @@ const locked = computed(() => !full.value || (busy.value && saving.value === vie
 
 <template>
   <Dialog :open="!!day" @update:open="day = undefined">
-    <DialogContent class="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto">
+    <DialogContent class="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{{ habit.emoji }} {{ habit.name }}</DialogTitle>
         <DialogDescription>{{ t('editDay') }}</DialogDescription>

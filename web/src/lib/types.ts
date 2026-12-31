@@ -181,7 +181,7 @@ export interface FeedItem extends Entry {
   photo_id: number
   day: string
   user: Member
-  habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived'>
+  habit: Pick<Habit, 'id' | 'name' | 'emoji' | 'color' | 'archived' | 'group_id'>
   /** Of a habit to quit. */
   relapse: boolean
 }

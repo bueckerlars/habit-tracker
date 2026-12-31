@@ -18,6 +18,7 @@ export const en = {
   copied: 'Copied',
   more: 'More actions',
   back: 'Back',
+  loading: 'Loading',
   saved: 'Saved',
   name: 'Name',
   // accounts
@@ -160,6 +161,8 @@ export const en = {
   waitingChanges: (n: number) => (n === 1 ? '1 change will be sent later.' : `${n} changes will be sent later.`),
   changeRefused: (name: string, day: string, reason: string) => `“${name}” on ${day} was not saved. ${reason}`,
   habitGone: 'The habit is archived or no longer available.',
+  habitMissing: 'Habit not found',
+  habitMissingText: 'It was deleted, or it is not shared with you any more.',
   markDone: 'Mark as done',
   markUndone: 'Mark as not done',
   relapse: 'Relapse',
@@ -268,6 +271,8 @@ export const en = {
   weekdayRelapses: 'Relapses in the last 12 months',
   // groups
   newGroup: 'New group',
+  groupMissing: 'Group not found',
+  groupMissingText: 'It was deleted, or you are not a member.',
   noGroups: 'No groups yet',
   noGroupsText: 'Create a group and send the link to friends to keep each other accountable.',
   habits: 'Habits',

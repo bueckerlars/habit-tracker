@@ -213,6 +213,12 @@ test('notes are saved with the count, but need no entry', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
 })
 
+test('days that can be tapped are large enough for a finger', async ({ page, isMobile }) => {
+  await api(page, 'POST', '/habits', habit('Run'))
+  await page.reload()
+  await expect(page.locator(`[data-day="${day()}"]`)).toHaveAttribute('width', isMobile ? '24' : '12')
+})
+
 test('the grid starts at today', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Run'))
   await page.reload()

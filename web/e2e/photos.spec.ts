@@ -265,7 +265,14 @@ test('closing the day during an upload still updates the card', async ({ page })
 test('a habit that cannot be loaded says so', async ({ page }) => {
   await register(page, 'lars')
   await page.goto('/habits/99')
-  await expect(page.locator('[data-sonner-toast]')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Habit not found' })).toBeVisible()
+})
+
+test('a group that does not exist says so', async ({ page }) => {
+  await register(page, 'lars')
+  await page.goto('/groups/99')
+  await expect(page.getByRole('heading', { name: 'Group not found' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveCount(0)
 })
 
 test('the group page shows entries that are older than its year', async ({ page }) => {

@@ -41,6 +41,7 @@ test('the statistics cover all habits', async ({ page, isMobile }) => {
     await expect(page.getByText('2 of 3')).toBeVisible()
   }
   await expect(page.getByRole('heading', { name: 'By weekday' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Gym' })).toHaveAttribute('href', /^\/habits\//)
 
   const year = Number(day().slice(0, 4)) - 2
   await page.getByRole('combobox', { name: 'Period' }).click()
@@ -80,6 +81,14 @@ test('the statistics fit a narrow phone in German', async ({ page }) => {
     .locator('nav:visible span.truncate')
     .evaluateAll((labels) => labels.filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent))
   expect(cut).toEqual([])
+})
+
+test('without a connection the archive loads later', async ({ page, context }) => {
+  await context.setOffline(true)
+  await navigate(page, 'Archive')
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByRole('heading', { name: 'The archive is empty' })).toBeVisible()
 })
 
 test('without a connection the statistics say so and load later', async ({ page, context }) => {

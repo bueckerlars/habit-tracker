@@ -9,7 +9,7 @@ import { api, loadOrCopy, offline } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
 import { changeOf, outdated, sent, waiting } from '@/lib/changes'
 import { localDay, today } from '@/lib/clock'
-import { chosenCategory, updateCopy } from '@/lib/copies'
+import { chosenCategory, ownHabits as habits, updateCopy } from '@/lib/copies'
 import { formatDay, locale, t } from '@/lib/i18n'
 import { celebrate } from '@/lib/milestones'
 import type { Break, Progress } from '@/lib/types'
@@ -18,7 +18,6 @@ import HabitCard from './HabitCard.vue'
 import HabitDialog from './HabitDialog.vue'
 import { categoriesOf, categoryKey, isRunning, timesOfDay, timeText } from './format'
 
-const habits = ref<Progress[]>()
 const loadedAt = ref(new Date())
 const creating = ref(false)
 const pausing = ref(false)
@@ -72,7 +71,6 @@ function update(habit: Progress) {
   const before = habits.value?.find((h) => h.id === habit.id)?.days[today.value]
   // Only the tap that completes the day, not a change of another day.
   if (!isQuit(habit) && before?.level !== 4) void celebrate(habit, today.value)
-  habits.value = habits.value?.map((h) => (h.id === habit.id ? habit : h))
   void updateCopy(habit)
 }
 // Before the change is forgotten, or the old count would show for a moment.
@@ -108,7 +106,13 @@ async function move(section: Progress[], index: number, offset: number) {
         ><Archive /> <span class="max-sm:sr-only">{{ t('archive') }}</span></RouterLink
       ></Button
     >
-    <Button v-if="pausable.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
+    <Button
+      v-if="pausable.length"
+      variant="ghost"
+      size="lg"
+      :title="t('breakForAll')"
+      :aria-label="t('breakForAll')"
+      @click="pausing = true"
       ><Pause /> <span class="max-sm:sr-only">{{ t('break') }}</span></Button
     >
     <Button size="lg" :aria-label="t('newHabit')" @click="creating = true"
