@@ -120,7 +120,7 @@ const backButton = useTemplateRef('backButton')
           {{ scheduleText(habit.rule) }}
         </p>
       </div>
-      <CheckControl v-if="editable" :habit="habit" @updated="habit = $event" />
+      <CheckControl v-if="editable" :habit="habit" @updated="habit = $event" @edit="day = today" />
       <HabitMenu v-if="!params.user" :habit="habit" @changed="load" @removed="backButton?.back()" />
     </header>
     <p v-if="habit.description" class="text-sm whitespace-pre-line">{{ habit.description }}</p>
