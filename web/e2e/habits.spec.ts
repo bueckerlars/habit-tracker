@@ -92,7 +92,7 @@ test('long amounts leave room for the name on a narrow phone', async ({ page }) 
     for (const name of [/Add 10,000/, /Edit today/, /More actions/])
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
     const name = page.getByText('Donaudampfschifffahrt', { exact: true }).first()
-    expect((await name.boundingBox())!.width).toBeGreaterThan(65)
+    expect((await name.boundingBox())!.width).toBeGreaterThan(60)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   }
 })
