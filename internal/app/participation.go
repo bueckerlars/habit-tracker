@@ -11,7 +11,7 @@ import (
 )
 
 // JoinHabit makes the actor a participant of a group habit.
-func (a *App) JoinHabit(ctx context.Context, actor Actor, id int64) error {
+func (a *App) JoinHabit(ctx context.Context, actor Actor, id string) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -66,7 +66,7 @@ func previousHabits(tx Tx, actor Actor, own []domain.Habit, h domain.Habit) (out
 
 // RejoinHabit makes the actor a participant of a group habit and moves the history
 // of a personal habit into it. The personal one is gone afterwards.
-func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID int64) error {
+func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID string) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -90,7 +90,7 @@ func (a *App) RejoinHabit(ctx context.Context, actor Actor, id, previousID int64
 	})
 }
 
-func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
+func moveIntoGroup(tx Tx, actor Actor, fromID, toID string) error {
 	from, err := tx.Participant(fromID, actor.UserID)
 	if err != nil {
 		return err
@@ -144,7 +144,7 @@ func moveIntoGroup(tx Tx, actor Actor, fromID, toID int64) error {
 
 // pausesToBreaks keeps the time in which the personal habit was archived from
 // counting as missed. The group habit was not archived then, so it becomes a break.
-func pausesToBreaks(tx Tx, actor Actor, fromID, toID int64) error {
+func pausesToBreaks(tx Tx, actor Actor, fromID, toID string) error {
 	pauses, err := tx.Pauses(fromID)
 	if err != nil {
 		return err
@@ -178,7 +178,7 @@ func pausesToBreaks(tx Tx, actor Actor, fromID, toID int64) error {
 	return nil
 }
 
-func (a *App) LeaveHabit(ctx context.Context, actor Actor, id int64) error {
+func (a *App) LeaveHabit(ctx context.Context, actor Actor, id string) error {
 	return a.run(ctx, func(tx Tx) error {
 		v, err := viewHabit(tx, actor, id)
 		if err != nil {
@@ -192,7 +192,7 @@ func (a *App) LeaveHabit(ctx context.Context, actor Actor, id int64) error {
 }
 
 // addParticipant puts the habit at the end of the actor's list.
-func addParticipant(tx Tx, actor Actor, habitID int64) error {
+func addParticipant(tx Tx, actor Actor, habitID string) error {
 	last, err := tx.LastPosition(actor.UserID)
 	if err != nil {
 		return err

@@ -61,7 +61,7 @@ type placeJSON struct {
 }
 
 type habitJSON struct {
-	ID        int64  `json:"id"`
+	ID        string `json:"id"`
 	GroupID   *int64 `json:"group_id"` // null = personal
 	GroupName string `json:"group_name"`
 	detailsJSON
@@ -84,8 +84,8 @@ type rangeJSON struct {
 }
 
 type breakJSON struct {
-	ID      int64 `json:"id"`
-	HabitID int64 `json:"habit_id"` // 0 = all habits
+	ID      int64  `json:"id"`
+	HabitID string `json:"habit_id"` // empty = all habits
 	rangeJSON
 }
 
@@ -208,12 +208,12 @@ type feedItemJSON struct {
 }
 
 type feedHabitJSON struct {
-	ID       int64  `json:"id"`
+	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Emoji    string `json:"emoji"`
 	Color    string `json:"color"`
 	Archived bool   `json:"archived"`
-	GroupID  *int64 `json:"group_id"` // null if the habit is personal and not shared with exactly one of the viewer's groups
+	GroupID  *int64 `json:"group_id"` // see app.FeedItem; always null in the news
 }
 
 type feedJSON struct {
@@ -249,7 +249,7 @@ type groupHabitJSON struct {
 }
 
 type previousJSON struct {
-	ID      int64  `json:"id"`
+	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Emoji   string `json:"emoji"`
 	Days    int    `json:"days"`
@@ -258,7 +258,7 @@ type previousJSON struct {
 
 type challengeJSON struct {
 	ID      int64                `json:"id"`
-	HabitID int64                `json:"habit_id"`
+	HabitID string               `json:"habit_id"`
 	Kind    domain.ChallengeKind `json:"kind"`
 	Name    string               `json:"name"` // empty = that of the habit
 	rangeJSON
@@ -364,7 +364,7 @@ func toProgress(p app.Progress) progressJSON {
 		Due: p.Due, Paused: p.Paused, Breaks: mapAll(p.Breaks, toRange), WeekDone: p.WeekDone, DoneToday: p.DoneToday,
 		Days: days, FirstDay: p.FirstDay, Since: p.Since,
 		Shares: append([]int64{}, p.Shares...),
-		Photo:  photoURL(p.Photo),
+		Photo:  photoURL(p.Photo, p.ID),
 		Notes:  p.Notes, Weekdays: toShares(p.Weekdays),
 
 		Milestones:    mapAll(p.Milestones, func(m streak.Milestone) milestoneJSON { return milestoneJSON(m) }),
@@ -396,13 +396,13 @@ func toComment(c domain.Comment) commentJSON {
 	return commentJSON{c.ID, toMember(c.User), c.ParentID, c.ReplyTo.Username, mapAll(c.Likes, toMember), c.Text, c.CreatedAt.Unix()}
 }
 
-func toEntry(e app.Entry) entryJSON {
-	return entryJSON{e.Count, photoURL(e.Photo), mapAll(e.Reactions, toReaction), mapAll(e.Comments, toComment)}
+func toEntry(e app.Entry, habitID string) entryJSON {
+	return entryJSON{e.Count, photoURL(e.Photo, habitID), mapAll(e.Reactions, toReaction), mapAll(e.Comments, toComment)}
 }
 
 func toFeedItem(i app.FeedItem) feedItemJSON {
 	return feedItemJSON{
-		toEntry(i.Entry), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
+		toEntry(i.Entry, i.Habit.ID), i.Photo.ID, i.Photo.Entry.Day, toMember(i.User),
 		feedHabitJSON{i.Habit.ID, i.Habit.Name, i.Habit.Emoji, i.Habit.Color, i.Habit.Archived, i.GroupID},
 		i.Habit.Rule.Quit(),
 	}

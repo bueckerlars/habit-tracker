@@ -37,7 +37,7 @@ func (t tx) News(userID int64, limit int) ([]domain.News, error) {
 			UNION ALL
 			SELECT 'nudge', from_id, NULL, to_id, day, '', created_at FROM nudges WHERE to_id = ?1
 		)
-		SELECT n.kind, u.id, u.username, u.avatar, o.id, o.username, coalesce(h.id, 0), coalesce(h.name, ''), coalesce(h.emoji, ''), coalesce(h.color, ''), coalesce(h.archived, 0), n.day, n.text, n.created_at
+		SELECT n.kind, u.id, u.username, u.avatar, o.id, o.username, coalesce(h.id, ''), coalesce(h.name, ''), coalesce(h.emoji, ''), coalesce(h.color, ''), coalesce(h.archived, 0), n.day, n.text, n.created_at
 		FROM news n JOIN users u ON u.id = n.user_id JOIN users o ON o.id = n.owner_id LEFT JOIN habits h ON h.id = n.habit_id
 		WHERE n.user_id <> ?1 ORDER BY n.created_at DESC LIMIT ?2`, userID, limit)
 	out := make([]domain.News, len(rows))

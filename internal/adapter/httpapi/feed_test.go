@@ -15,14 +15,14 @@ func TestFeedHabitNamesTheGroupWhenItIsUnique(t *testing.T) {
 	group := fmt.Sprintf("/groups/%d", groupID)
 	bob.call(200, "POST", fmt.Sprintf("/join/%s", admin.call(200, "GET", group, nil)["join_token"]), nil)
 
-	shared := id(bob.call(200, "POST", "/habits", running))
-	bob.call(200, "PUT", fmt.Sprintf("/habits/%d/shares", shared), obj{"group_ids": []int{groupID}})
-	together := id(admin.call(200, "POST", group+"/habits", running))
-	bob.call(200, "POST", fmt.Sprintf("/habits/%d/membership", together), nil)
+	shared := hid(bob.call(200, "POST", "/habits", running))
+	bob.call(200, "PUT", fmt.Sprintf("/habits/%s/shares", shared), obj{"group_ids": []int{groupID}})
+	together := hid(admin.call(200, "POST", group+"/habits", running))
+	bob.call(200, "POST", fmt.Sprintf("/habits/%s/membership", together), nil)
 
-	for _, habitID := range []int{shared, together} {
-		day := fmt.Sprintf("/habits/%d/days/%s", habitID, day0(0))
-		entry := fmt.Sprintf("/habits/%d/entries/%d/%s", habitID, bobID, day0(0))
+	for _, habitID := range []string{shared, together} {
+		day := fmt.Sprintf("/habits/%s/days/%s", habitID, day0(0))
+		entry := fmt.Sprintf("/habits/%s/entries/%d/%s", habitID, bobID, day0(0))
 		bob.call(200, "PUT", day, obj{"count": 1})
 		bob.call(200, "PUT", entry+"/photo", obj{"image": picture(t, 10)})
 	}
@@ -40,11 +40,11 @@ func TestFeedHabitNamesTheGroupWhenItIsUnique(t *testing.T) {
 
 	other := id(admin.call(200, "POST", "/groups", obj{"name": "Readers"}))
 	bob.call(200, "POST", fmt.Sprintf("/join/%s", admin.call(200, "GET", fmt.Sprintf("/groups/%d", other), nil)["join_token"]), nil)
-	bob.call(200, "PUT", fmt.Sprintf("/habits/%d/shares", shared), obj{"group_ids": []int{groupID, other}})
+	bob.call(200, "PUT", fmt.Sprintf("/habits/%s/shares", shared), obj{"group_ids": []int{groupID, other}})
 
 	for _, raw := range admin.call(200, "GET", "/feed", nil)["items"].([]any) {
 		habit := raw.(map[string]any)["habit"].(map[string]any)
-		if int(habit["id"].(float64)) == shared && habit["group_id"] != nil {
+		if habit["id"] == shared && habit["group_id"] != nil {
 			t.Errorf("shared habit in two groups has group_id %v", habit["group_id"])
 		}
 	}
