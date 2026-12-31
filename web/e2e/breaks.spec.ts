@@ -38,7 +38,7 @@ test('pause everything and resume with one tap', async ({ page }) => {
   await api(page, 'POST', '/habits', habit('Run'))
   await api(page, 'POST', '/habits', habit('Read'))
   await page.reload()
-  await page.getByRole('button', { name: 'Break', exact: true }).click()
+  await page.getByRole('button', { name: 'Break for all habits' }).click()
   await page.getByLabel('First day').fill(day(1))
   await page.getByLabel('Last day').fill(day(-7))
   await page.getByRole('button', { name: 'Add break' }).click()
