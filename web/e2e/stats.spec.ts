@@ -52,7 +52,7 @@ test('the statistics cover all habits', async ({ page, isMobile }) => {
 test('a habit shows its weekdays', async ({ page }) => {
   await addHistory(page)
   const ids = Object.fromEntries(
-    (await api(page, 'GET', '/habits')).map((h: { id: number; name: string }) => [h.name, h.id]),
+    (await api(page, 'GET', '/habits')).map((h: { id: string; name: string }) => [h.name, h.id]),
   )
   const values = async (name: string) => {
     await page.goto(`/habits/${ids[name]}`)

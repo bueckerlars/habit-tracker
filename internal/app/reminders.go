@@ -12,7 +12,7 @@ import (
 )
 
 // SetReminder sets when the actor is reminded of a habit, on their own clock. An empty time switches it off.
-func (a *App) SetReminder(ctx context.Context, actor Actor, id int64, at string) error {
+func (a *App) SetReminder(ctx context.Context, actor Actor, id string, at string) error {
 	if err := domain.CheckReminder(at); err != nil {
 		return err
 	}

@@ -12,7 +12,7 @@ import type { Habit, Progress } from './types'
 /** What was logged for a habit and day and is not known to be on the server yet. */
 export interface Change {
   user: number
-  habit: number
+  habit: string
   name: string
   day: string
   count: number
@@ -74,7 +74,7 @@ export function postpone(change: Change) {
   if (changes.get(key(change)) === change) store({ ...change, live: false })
 }
 
-export const changeOf = (habit: number, day: string) => changes.get(key({ user: session.user?.id ?? 0, habit, day }))
+export const changeOf = (habit: string, day: string) => changes.get(key({ user: session.user?.id ?? 0, habit, day }))
 
 const own = () => [...changes.values()].filter((c) => c.user === session.user?.id)
 export const waiting = computed(() => own().filter((c) => !c.live))

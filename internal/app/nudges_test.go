@@ -52,7 +52,7 @@ func TestWhoCanBeNudged(t *testing.T) {
 	refused("done")
 	_, err := core.SetDay(t.Context(), member, h, member.Today, 0, false)
 	expect(t, err, nil)
-	expect(t, core.AddBreak(t.Context(), member, 0, member.Today, ""), nil)
+	expect(t, core.AddBreak(t.Context(), member, "", member.Today, ""), nil)
 	refused("on a break")
 	expect(t, core.EndBreak(t.Context(), member, breaksOf(t, core, member)[0].ID), nil)
 	_, err = core.SetNudges(t.Context(), member, true)

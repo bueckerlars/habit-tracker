@@ -51,7 +51,7 @@ export interface Place {
 }
 
 export interface Habit extends Place {
-  id: number
+  id: string
   group_id: number | null
   group_name: string
   name: string
@@ -78,8 +78,8 @@ export interface DayRange {
 }
 export interface Break extends DayRange {
   id: number
-  /** 0 = all habits. */
-  habit_id: number
+  /** Empty = all habits. */
+  habit_id: string
 }
 
 export type Days = Record<string, { count: number; level: number }>
@@ -218,7 +218,7 @@ export interface Group {
 }
 /** An own habit whose history can move into a group habit when joining it. */
 export interface PreviousHabit {
-  id: number
+  id: string
   name: string
   emoji: string
   days: number
@@ -229,7 +229,7 @@ export type GroupHabit = Habit & { participants: MemberProgress[]; previous: Pre
 /** A shared goal (together) or a challenge (everyone) about a group habit. */
 export interface Challenge extends DayRange {
   id: number
-  habit_id: number
+  habit_id: string
   kind: 'together' | 'everyone'
   /** Empty = that of the habit. */
   name: string

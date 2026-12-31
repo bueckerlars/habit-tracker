@@ -15,7 +15,7 @@ import (
 // separate from json.go and must stay compatible.
 
 type habitV1 struct {
-	ID         int64  `json:"id"`
+	ID         string `json:"id"`
 	Name       string `json:"name"`
 	Emoji      string `json:"emoji"`
 	Unit       string `json:"unit"`
@@ -88,7 +88,7 @@ func listHabitsV1(c *request) (any, error) {
 }
 
 func getHabitV1(c *request) (any, error) {
-	p, err := c.app.ActiveHabit(c.r.Context(), c.actor, c.pathID("id"))
+	p, err := c.app.ActiveHabit(c.r.Context(), c.actor, c.habitID("id"))
 	return c.toHabitV1(p), err
 }
 
@@ -100,7 +100,7 @@ func logHabitV1(c *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := c.app.AddToDay(c.r.Context(), c.actor, c.pathID("id"), in.Day, in.Amount)
+	p, err := c.app.AddToDay(c.r.Context(), c.actor, c.habitID("id"), in.Day, in.Amount)
 	return c.toHabitV1(p), err
 }
 
@@ -112,6 +112,6 @@ func setDayV1(c *request) (any, error) {
 	if in.Count == nil { // not 0, which would delete the entry
 		return nil, domain.ErrInvalid
 	}
-	p, err := c.app.SetDay(c.r.Context(), c.actor, c.pathID("id"), c.r.PathValue("day"), *in.Count, false)
+	p, err := c.app.SetDay(c.r.Context(), c.actor, c.habitID("id"), c.r.PathValue("day"), *in.Count, false)
 	return c.toHabitV1(p), err
 }
