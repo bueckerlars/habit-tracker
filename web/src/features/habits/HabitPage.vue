@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarPlus, CalendarSearch, X } from '@lucide/vue'
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError } from '@/lib/api'
+import { useLoad } from '@/lib/busy'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { updateCopy } from '@/lib/copies'
@@ -36,7 +37,7 @@ const day = ref<string>()
 const period = ref('rolling')
 const editable = computed(() => !params.user && !habit.value?.archived)
 
-async function load(): Promise<void> {
+const [failed, load] = useLoad(async function read(): Promise<void> {
   const before = sent.value
   try {
     if (params.user) {
@@ -45,7 +46,7 @@ async function load(): Promise<void> {
       habit.value = result.habit
     } else {
       const loaded = await api<Progress>('GET', `/habits/${params.id}`)
-      if (sent.value !== before) return load() // the answer can be from before that change
+      if (sent.value !== before) return read() // the answer can be from before that change
       habit.value = loaded
     }
     gone.value = false
@@ -54,8 +55,8 @@ async function load(): Promise<void> {
     habit.value = undefined
     gone.value = true
   }
-}
-watch([today, outdated], load)
+})
+watch([today, outdated], load, { immediate: true })
 watch(
   sent,
   (h) => {
@@ -69,11 +70,14 @@ watch(habit, (h) => {
 watch(habit, () => {
   if (habit.value) document.title = `${habit.value.name} · Habit Tracker`
 })
-onMounted(async () => {
-  await load()
-  await nextTick() // the dialog must exist before its day changes
-  if (typeof query.day === 'string') day.value = query.day
-})
+watch(
+  habit,
+  async () => {
+    await nextTick() // the dialog must exist before its day changes
+    if (typeof query.day === 'string') day.value = query.day
+  },
+  { once: true },
+)
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
@@ -100,7 +104,7 @@ const backButton = useTemplateRef('backButton')
 <template>
   <BackButton ref="backButton" :to="above" />
   <EmptyState v-if="gone" :title="t('habitMissing')" :text="t('habitMissingText')" />
-  <PageSkeleton v-else-if="!habit" />
+  <PageSkeleton v-else-if="!habit" :failed="failed" @retry="load" />
   <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <header class="flex flex-wrap items-center gap-3">
       <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-3xl">{{
@@ -152,6 +156,7 @@ const backButton = useTemplateRef('backButton')
           :unit="habit.unit"
           :year="period === 'rolling' ? undefined : Number(period)"
           :interactive="editable ? 'all' : 'entries'"
+          large
           @select="day = $event"
         />
         <div

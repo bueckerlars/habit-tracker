@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import CopyField from '@/components/CopyField.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import NameDialog from '@/components/NameDialog.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { api, ApiError } from '@/lib/api'
 import { useBusy } from '@/lib/busy'
@@ -62,7 +63,8 @@ const [creating, create] = useBusy(async (name: string) => {
     <p class="text-sm wrap-break-word">{{ t('welcomeGroupReady', own.name) }}</p>
     <CopyField :value="link" />
   </div>
-  <div v-else-if="!checking" class="grid justify-items-start gap-4">
+  <PageSkeleton v-else-if="checking" :rows="1" />
+  <div v-else class="grid justify-items-start gap-4">
     <p class="text-sm text-muted-foreground">{{ t('noGroupsText') }}</p>
     <Button variant="outline" size="lg" @click="naming = true"><Plus /> {{ t('newGroup') }}</Button>
   </div>

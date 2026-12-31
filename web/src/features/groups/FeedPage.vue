@@ -7,7 +7,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { t } from '@/lib/i18n'
 import type { FeedItem } from '@/lib/types'
@@ -23,10 +23,6 @@ const [loading, load] = useBusy(async () => {
   more.value = page.more
 })
 
-watch(outdated, () => {
-  if (!items.value) void load() // it was opened without a connection
-})
-
 // A notification leads to a post, as `?post=<habit>/<user>/<day>`.
 const MAX_PAGES = 10
 const wanted = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d+\/\d{4}-\d{2}-\d{2}$/.exec(
@@ -36,7 +32,7 @@ const isWanted = (i: FeedItem) => `${i.habit.id}/${i.user.id}/${i.day}` === want
 /** The post if it is not part of the feed, because it has no photo or is no longer shared. */
 const extra = ref<FeedItem>()
 
-onMounted(async () => {
+const [failed, open] = useLoad(async () => {
   await load()
   if (!wanted) return
   const [habitId, userId, day] = wanted.split('/')
@@ -47,6 +43,10 @@ onMounted(async () => {
   await nextTick()
   following = true
   follow()
+})
+onMounted(open)
+watch(outdated, () => {
+  if (!items.value) return open() // it was opened without a connection
 })
 
 // Photos above the post still load and push it away, so stay with it until the user moves.
@@ -63,7 +63,7 @@ useEventListener(['wheel', 'touchstart', 'pointerdown', 'keydown'], () => (follo
     <PageHeader :title="t('feed')" :subtitle="t('feedText')" />
     <div ref="list" class="grid grid-cols-[minmax(0,1fr)] gap-6" @load.capture="follow">
       <FeedCard v-if="extra" v-model:item="extra" wanted />
-      <PageSkeleton v-else-if="!items" />
+      <PageSkeleton v-else-if="!items" :failed="failed" @retry="open" />
       <EmptyState v-else-if="!items.length" :title="t('noFeed')" :text="t('noFeedText')" />
       <template v-for="(item, i) in items" :key="item.photo_id">
         <FeedCard v-if="item.photo" v-model:item="items![i]!" :wanted="isWanted(item)" />

@@ -9,7 +9,7 @@ import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { api } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { outdated } from '@/lib/changes'
 import { t } from '@/lib/i18n'
 import type { Group } from '@/lib/types'
@@ -17,9 +17,9 @@ import type { Group } from '@/lib/types'
 const router = useRouter()
 const groups = ref<Group[]>()
 const creating = ref(false)
-async function load() {
+const [failed, load] = useLoad(async () => {
   groups.value = await api<Group[]>('GET', '/groups')
-}
+})
 watch(outdated, load, { immediate: true })
 
 const [busy, create] = useBusy(async (name: string) => {
@@ -32,7 +32,7 @@ const [busy, create] = useBusy(async (name: string) => {
   <PageHeader :title="t('groups')">
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newGroup') }}</Button>
   </PageHeader>
-  <PageSkeleton v-if="!groups" />
+  <PageSkeleton v-if="!groups" :failed="failed" @retry="load" />
   <EmptyState v-else-if="!groups.length" :title="t('noGroups')" :text="t('noGroupsText')">
     <Button size="lg" @click="creating = true"><Plus /> {{ t('newGroup') }}</Button>
   </EmptyState>

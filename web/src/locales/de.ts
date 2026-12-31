@@ -20,6 +20,8 @@ export const de: Messages = {
   more: 'Weitere Aktionen',
   back: 'Zurück',
   loading: 'Wird geladen',
+  loadFailed: 'Das konnte nicht geladen werden',
+  loadFailedText: 'Prüfe die Verbindung oder versuche es gleich noch einmal.',
   saved: 'Gespeichert',
   name: 'Name',
   login: 'Anmelden',

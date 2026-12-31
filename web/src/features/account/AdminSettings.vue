@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,7 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, loadSession } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { locale, t } from '@/lib/i18n'
 import { session } from '@/lib/session'
 import type { Registration, User } from '@/lib/types'
@@ -36,9 +37,9 @@ function ask(title: string, text: string, action: string, run: () => Promise<voi
   confirming.value = true
 }
 
-async function load() {
+const [failed, load] = useLoad(async () => {
   data.value = await api('GET', '/admin')
-}
+})
 onMounted(load)
 
 async function change(method: string, path: string, body?: unknown) {
@@ -169,6 +170,7 @@ async function changeUser(user: User, method: string, path: string, body?: unkno
       </CardContent>
     </Card>
   </div>
+  <PageSkeleton v-else :rows="1" :failed="failed" @retry="load" />
   <Dialog v-model:open="link.open">
     <DialogContent>
       <DialogHeader>

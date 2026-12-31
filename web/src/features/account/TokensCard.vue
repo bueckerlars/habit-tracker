@@ -3,6 +3,7 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyField from '@/components/CopyField.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -17,7 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { hourText, locale, t } from '@/lib/i18n'
 import type { ApiToken } from '@/lib/types'
 
@@ -32,9 +33,9 @@ const opener = useTemplateRef('opener')
 const target = ref<ApiToken>()
 const revoking = ref(false)
 
-async function load() {
+const [failed, load] = useLoad(async () => {
   tokens.value = await api('GET', '/me/tokens')
-}
+})
 onMounted(load)
 
 function open() {
@@ -57,8 +58,11 @@ const [busy, create] = useBusy(async () => {
     await load().catch(() => {}) // only the answer may have been lost, then there is a token to revoke
     throw error
   }
-  await load()
 })
+async function submit() {
+  await create()
+  await load() // no longer busy, or the button could not take the focus back
+}
 function askToRevoke(token: ApiToken) {
   target.value = token
   revoking.value = true
@@ -98,7 +102,9 @@ const createdOn = (token: ApiToken) =>
         ></CardAction
       >
     </CardHeader>
-    <CardContent v-if="tokens?.length">
+    <!-- Most people have none, so nothing holds their place while they load. -->
+    <CardContent v-if="!tokens && failed"><PageSkeleton failed @retry="load" /></CardContent>
+    <CardContent v-else-if="tokens?.length">
       <ul class="grid grid-cols-[minmax(0,1fr)] gap-3">
         <li v-for="token in tokens" :key="token.id" class="flex min-h-9 items-center gap-2">
           <div class="min-w-0 flex-1">
@@ -122,7 +128,7 @@ const createdOn = (token: ApiToken) =>
   </Card>
   <Dialog v-model:open="creating">
     <DialogContent class="max-h-[90dvh] overflow-y-auto">
-      <form class="grid gap-4" @submit.prevent="create">
+      <form class="grid gap-4" @submit.prevent="submit">
         <DialogHeader>
           <DialogTitle>{{ t('createToken') }}</DialogTitle>
           <DialogDescription>{{ t('createTokenText') }}</DialogDescription>

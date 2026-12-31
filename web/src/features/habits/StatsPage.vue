@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api } from '@/lib/api'
+import { useLoad } from '@/lib/busy'
 import { outdated, sent } from '@/lib/changes'
 import { today } from '@/lib/clock'
 import { t } from '@/lib/i18n'
@@ -39,7 +40,8 @@ async function loadHabits() {
   habits.value = await api<Progress[]>('GET', '/habits')
 }
 // Together, so that a lost connection is reported once.
-watch([today, outdated, sent], () => Promise.all([load(), loadHabits()]), { immediate: true })
+const [failed, loadAll] = useLoad(() => Promise.all([load(), loadHabits()]))
+watch([today, outdated, sent], loadAll, { immediate: true })
 
 const years = computed(() => {
   const current = Number(today.value.slice(0, 4))
@@ -54,7 +56,7 @@ const years = computed(() => {
       ><RouterLink :to="`/review/${today.slice(0, 4)}`"><CalendarDays /> {{ t('review') }}</RouterLink></Button
     >
   </PageHeader>
-  <PageSkeleton v-if="!rolling" :rows="2" />
+  <PageSkeleton v-if="!rolling" :rows="2" :failed="failed" @retry="loadAll" />
   <EmptyState v-else-if="!rolling.first_day" :title="t('noStats')" :text="t('noStatsText')" />
   <div v-else-if="grid" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <Card>

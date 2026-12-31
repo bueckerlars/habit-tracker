@@ -86,7 +86,7 @@ test('the statistics fit a narrow phone in German', async ({ page }) => {
 test('without a connection the archive loads later', async ({ page, context }) => {
   await context.setOffline(true)
   await navigate(page, 'Archive')
-  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByRole('heading', { name: 'The archive is empty' })).toBeVisible()
 })

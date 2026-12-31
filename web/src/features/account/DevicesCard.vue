@@ -3,10 +3,11 @@ import { LogOut } from '@lucide/vue'
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { api, ApiError } from '@/lib/api'
-import { useBusy } from '@/lib/busy'
+import { useBusy, useLoad } from '@/lib/busy'
 import { hourText, t } from '@/lib/i18n'
 import { syncPush } from '@/lib/push'
 import type { Device } from '@/lib/types'
@@ -16,16 +17,16 @@ const target = ref<Device>() // none means all others
 const confirming = ref(false)
 const others = useTemplateRef('others')
 
-async function load() {
+const [failed, load] = useLoad(async () => {
   devices.value = await api('GET', '/me/sessions')
-}
+})
 onMounted(load)
 
 function ask(device?: Device) {
   target.value = device
   confirming.value = true
 }
-const [busy, logOut] = useBusy(async () => {
+const [busy, send] = useBusy(async () => {
   try {
     await api('DELETE', target.value ? `/me/sessions/${target.value.id}` : '/me/sessions')
   } catch (error) {
@@ -36,9 +37,12 @@ const [busy, logOut] = useBusy(async () => {
   }
   toast.success(t(target.value ? 'deviceLoggedOut' : 'othersLoggedOut'))
   if (!target.value) void syncPush() // this device has a new session
-  await nextTick()
-  others.value?.$el.focus() // the button that had it may be gone
 })
+async function logOut() {
+  await send()
+  await nextTick() // until then the button is disabled and cannot take the focus
+  others.value?.$el.focus() // the button that had it may be gone
+}
 const name = (d: Device) =>
   d.browser && d.system ? t('deviceOn', d.browser, d.system) : d.browser || d.system || t('unknownDevice')
 </script>
@@ -75,6 +79,7 @@ const name = (d: Device) =>
         t('logoutOthers')
       }}</Button>
     </CardContent>
+    <CardContent v-else><PageSkeleton :rows="1" :failed="failed" @retry="load" /></CardContent>
   </Card>
   <ConfirmDialog
     v-model:open="confirming"

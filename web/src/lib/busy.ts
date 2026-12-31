@@ -14,3 +14,18 @@ export function useBusy<Args extends unknown[]>(action: (...args: Args) => Promi
   }
   return [busy, run] as const
 }
+
+/** Tells whether loading a page failed, so that it can offer another try. The error is still reported as usual. */
+export function useLoad(action: () => Promise<unknown>) {
+  const failed = ref(false)
+  async function load() {
+    failed.value = false
+    try {
+      await action()
+    } catch (error) {
+      failed.value = true
+      throw error
+    }
+  }
+  return [failed, load] as const
+}
