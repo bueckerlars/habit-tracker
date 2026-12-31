@@ -108,7 +108,13 @@ async function move(section: Progress[], index: number, offset: number) {
         ><Archive /> <span class="max-sm:sr-only">{{ t('archive') }}</span></RouterLink
       ></Button
     >
-    <Button v-if="pausable.length" variant="ghost" size="lg" :title="t('breakForAll')" @click="pausing = true"
+    <Button
+      v-if="pausable.length"
+      variant="ghost"
+      size="lg"
+      :title="t('breakForAll')"
+      :aria-label="t('breakForAll')"
+      @click="pausing = true"
       ><Pause /> <span class="max-sm:sr-only">{{ t('break') }}</span></Button
     >
     <Button size="lg" :aria-label="t('newHabit')" @click="creating = true"
