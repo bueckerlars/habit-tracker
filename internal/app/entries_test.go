@@ -225,7 +225,7 @@ func TestFeedShowsWhatTheGroupsShow(t *testing.T) {
 	core, owner, member, outsider, group := newGroup(t)
 	var picture bytes.Buffer
 	expect(t, jpeg.Encode(&picture, image.NewGray(image.Rect(0, 0, 8, 8)), nil), nil)
-	photo := func(actor app.Actor, habit int64, day string) {
+	photo := func(actor app.Actor, habit string, day string) {
 		t.Helper()
 		log(t, core, actor, habit, day)
 		expect(t, core.SetPhoto(t.Context(), actor, domain.EntryID{HabitID: habit, UserID: actor.UserID, Day: day}, picture.Bytes(), true), nil)

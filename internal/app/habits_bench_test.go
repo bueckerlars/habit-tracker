@@ -31,7 +31,7 @@ func BenchmarkStatistics(b *testing.B) {
 	core, actor := tracked(b, 200, 10)
 	for i := range 50 {
 		day := streak.AddDays(actor.Today, -70*i-10)
-		if err := core.AddBreak(b.Context(), actor, 0, day, streak.AddDays(day, 6)); err != nil {
+		if err := core.AddBreak(b.Context(), actor, "", day, streak.AddDays(day, 6)); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -106,7 +106,7 @@ func BenchmarkGroup(b *testing.B) {
 	}
 	var owner app.Actor
 	var group domain.Group
-	var habits []int64
+	var habits []string
 	for i := range 10 {
 		u, err := core.Register(b.Context(), "client", fmt.Sprint("user", i), "password1", "")
 		check(err)
