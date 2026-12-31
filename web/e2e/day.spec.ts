@@ -47,7 +47,10 @@ test('after midnight the day goes on until it is ended, on all devices', async (
   const phone = await device(browser, baseURL, page)
   const laptop = await device(browser, baseURL, page)
   const { yesterday, calendar } = await dates(phone)
-  const count = async (day: string) => (await api(phone, 'GET', `/habits/${id}`)).days[day]?.count ?? 0
+  // From 13:00 UTC on, the night is on a date that the server only knows from the device.
+  const headers = { 'X-Today': calendar.day }
+  const count = async (day: string) =>
+    (await (await phone.request.get(`/api/habits/${id}`, { headers })).json()).days[day]?.count ?? 0
 
   await expect(notice(phone)).toContainText(yesterday.weekday)
   await expect(notice(laptop)).toBeVisible()
