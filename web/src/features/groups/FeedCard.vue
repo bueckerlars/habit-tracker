@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Heart, MessageCircle } from '@lucide/vue'
-import { nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { RouterLink } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -16,6 +17,11 @@ import type { FeedItem } from '@/lib/types'
 defineProps<{ wanted?: boolean }>()
 const item = defineModel<FeedItem>('item', { required: true })
 const path = `/habits/${item.value.habit.id}/entries/${item.value.user.id}/${item.value.day}`
+const habitTo = computed(() => {
+  if (item.value.user.id === session.user?.id) return `/habits/${item.value.habit.id}`
+  if (item.value.habit.group_id) return `/groups/${item.value.habit.group_id}`
+  return undefined
+})
 const reactions = useTemplateRef('reactions')
 const comments = useTemplateRef('comments')
 const writing = ref(false)
@@ -65,7 +71,14 @@ function tap(event: MouseEvent) {
         >{{ item.habit.emoji }}</span
       >
       <div class="min-w-0">
-        <h2 class="text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
+        <RouterLink
+          v-if="habitTo"
+          :to="habitTo"
+          class="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <h2 class="text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
+        </RouterLink>
+        <h2 v-else class="text-lg leading-snug font-semibold wrap-break-word">{{ item.habit.name }}</h2>
         <p v-if="item.relapse" class="text-sm">{{ t('relapse') }}</p>
       </div>
     </div>
